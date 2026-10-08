@@ -1,4 +1,4 @@
-# --- build output ---
+# --- salida de build ---
 build/
 *.o
 *.a
@@ -19,6 +19,6 @@ location.hh
 Thumbs.db
 .hermes/
 
-# imagen grande, no necesaria para compilar (usar docs/ + Git LFS si se versiona)
+# imagen grande, no necesaria para compilar (docs/ + Git LFS si se versiona)
 *.png
 Class Diagram2.png

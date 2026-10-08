@@ -1,7 +1,7 @@
 %{
     using namespace std;
 
-    #include "constants.hh"
+    #include "hpdl/common/constants.hh"
     #include <string>
     #include <iostream>
     #include <stdio.h>
@@ -12,38 +12,38 @@
     #include <math.h>
     #include <malloc.h>
     #include <ctype.h>
-    #include "MyLexer.hh"
-    #include "domain.hh"
-    #include "problem.hh"
-    #include "type.hh"
-    #include "andGoal.hh"
-    #include "papi.hh"
-    #include "function.hh"
-    #include "pyDefFunction.hh"
-    #include "comparationGoal.hh"
-    #include "fluentNumber.hh"
-    #include "fluentOperator.hh"
-    #include "fluentVar.hh"
-    #include "forallgoal.hh"
-    #include "existsgoal.hh"
-    #include "foralleffect.hh"
-    #include "cutgoal.hh"
-    #include "sortgoal.hh"
-    #include "undoARLiteralState.hh"
-    #include "fluentEffect.hh"
-    #include "wheneffect.hh"
-    #include "fluentLiteral.hh"
-    #include "literalgoal.hh"
-    #include "orGoal.hh"
-    #include "boundGoal.hh"
-    #include "implyGoal.hh"
-    #include "fluentConstant.hh"
-    #include "timeInterval.hh"
-    #include "printGoal.hh"
-    #include "debugger.hh"
-    #include "timeLineLitEffect.hh"
-    #include "plan.hh"
-    #include "textTag.hh"
+    #include "hpdl/parser/MyLexer.hh"
+    #include "hpdl/domain/domain.hh"
+    #include "hpdl/domain/problem.hh"
+    #include "hpdl/common/type.hh"
+    #include "hpdl/lang/goals/andGoal.hh"
+    #include "hpdl/parser/papi.hh"
+    #include "hpdl/lang/function.hh"
+    #include "hpdl/py/pyDefFunction.hh"
+    #include "hpdl/lang/goals/comparationGoal.hh"
+    #include "hpdl/lang/fluentNumber.hh"
+    #include "hpdl/lang/fluentOperator.hh"
+    #include "hpdl/lang/fluentVar.hh"
+    #include "hpdl/lang/goals/forallgoal.hh"
+    #include "hpdl/lang/goals/existsgoal.hh"
+    #include "hpdl/lang/effects/foralleffect.hh"
+    #include "hpdl/lang/goals/cutgoal.hh"
+    #include "hpdl/lang/goals/sortgoal.hh"
+    #include "hpdl/undo/undoARLiteralState.hh"
+    #include "hpdl/lang/effects/fluentEffect.hh"
+    #include "hpdl/lang/effects/wheneffect.hh"
+    #include "hpdl/lang/fluentLiteral.hh"
+    #include "hpdl/lang/goals/literalgoal.hh"
+    #include "hpdl/lang/goals/orGoal.hh"
+    #include "hpdl/lang/goals/boundGoal.hh"
+    #include "hpdl/lang/goals/implyGoal.hh"
+    #include "hpdl/lang/fluentConstant.hh"
+    #include "hpdl/constraints/timeInterval.hh"
+    #include "hpdl/lang/goals/printGoal.hh"
+    #include "hpdl/debug/debugger.hh"
+    #include "hpdl/lang/effects/timeLineLitEffect.hh"
+    #include "hpdl/planner/plan.hh"
+    #include "hpdl/parser/textTag.hh"
 
     #define yytrue true
     #define yyfalse false
@@ -230,7 +230,7 @@ struct TestType {
 %token PDDL_STRIPS
 %token PDDL_TYPING
 %token PDDL_NEGATIVE_PRECONDITIONS
-%token PDDL_DISJUNTIVE_PRECONDITIONS
+%token PDDL_DISJUNCTIVE_PRECONDITIONS
 %token PDDL_EQUALITY
 %token PDDL_EXISTENTIAL_PRECONDITIONS
 %token PDDL_UNIVERSAL_PRECONDITIONS
@@ -565,8 +565,8 @@ require_key:                    PDDL_STRIPS
                                 { parser_api->domain->addRequirement(":typing");}
                                 |PDDL_NEGATIVE_PRECONDITIONS
                                 { parser_api->domain->addRequirement(":negative-preconditions");}
-                                |PDDL_DISJUNTIVE_PRECONDITIONS
-                                { parser_api->domain->addRequirement(":disjuntive-preconditions");}
+                                |PDDL_DISJUNCTIVE_PRECONDITIONS
+                                { parser_api->domain->addRequirement(":disjunctive-preconditions");}
                                 |PDDL_EQUALITY
                                 { parser_api->domain->addRequirement(":equality");}
                                 |PDDL_EXISTENTIAL_PRECONDITIONS
@@ -1923,10 +1923,10 @@ simple_goal_def:                LEFTPAR PDDL_AND
                                 | LEFTPAR PDDL_IMPLY goal_def goal_def RIGHTPAR
                                 {
                                 $$ = new ImplyGoal((Goal *) $3, (Goal *) $4);
-                                    if(!parser_api->domain->errdisjuntive && !parser_api->domain->hasRequirement(":disjuntive-preconditions"))
+                                    if(!parser_api->domain->errdisjunctive && !parser_api->domain->hasRequirement(":disjunctive-preconditions"))
                                     {
-                                        parser_api->domain->errdisjuntive = true;
-                                        yyerror("Using a clause that requires `:disjuntive-preconditions' and is not declared in requirements clause");
+                                        parser_api->domain->errdisjunctive = true;
+                                        yyerror("Using a clause that requires `:disjunctive-preconditions' and is not declared in requirements clause");
                                     }
                                 }
                                 | LEFTPAR PDDL_EXISTS
