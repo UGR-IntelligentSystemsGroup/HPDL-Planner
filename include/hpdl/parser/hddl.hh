@@ -38,6 +38,8 @@ struct DomainInfo {
     std::vector<std::string> typeMembers;
     /// jerarquia de tipos (tipo -> supertipo inmediato)
     std::map<std::string, std::string> typeParents;
+    /// constantes del dominio: (nombre, tipo)
+    std::vector<std::pair<std::string, std::string> > constants;
 
     DomainInfo(void) {}
 };

@@ -195,6 +195,8 @@ public:
     vector<string> typeMemberTypes;
     /// jerarquia de tipos (tipo -> supertipo) para los hechos del problema
     map<string, string> typeParents;
+    /// constantes del dominio con su tipo (para las guardas del problema)
+    vector<pair<string, string> > constTypes;
 
     Builder(Domain * d, Problem * p, Diagnostics * g, int fid)
         : dom(d), prob(p), diag(g), fileid(fid), sameId(-1), noopId(-1) {
@@ -387,20 +389,6 @@ public:
         cg->setFirst(a);
         cg->setSecond(b);
         return cg;
-    }
-
-    /// Nombres de variable que aparecen en un subarbol.
-    void collectVarNames(const Node & n, set<string> * out, bool positiveOnly = false) {
-        if (!n.list) {
-            if (isVariableName(n.atom))
-                out->insert(n.atom);
-            return;
-        }
-        // una variable bajo `not` no queda ligada por la precondicion
-        if (positiveOnly && head(n) == "not")
-            return;
-        for (size_t i = 0; i < n.kids.size(); i++)
-            collectVarNames(n.kids[i], out, positiveOnly);
     }
 
     /**
@@ -857,8 +845,10 @@ public:
                 i++;
             }
             vector<pkey> keys;
-            for (size_t k = 0; k < names.size(); k++)
+            for (size_t k = 0; k < names.size(); k++) {
                 keys.push_back(constant(names[k]));
+                constTypes.push_back(make_pair(names[k], t));
+            }
             vector<string> types;
             if (!t.empty() && sexp::lower(t) != "object")
                 types.push_back(t);
@@ -1254,6 +1244,7 @@ bool loadDomain(const std::string & text, const std::string & origin, Domain * d
     if (info) {
         info->typeMembers = b.typeMemberTypes;
         info->typeParents = b.typeParents;
+        info->constants = b.constTypes;
     }
     return diag->errors == 0;
 }
@@ -1294,7 +1285,6 @@ bool loadProblem(const std::string & text, const std::string & origin, Problem *
         objects = typedPairs(objSec->kids, 1);
 
     size_t i = 0;
-    vector<string> allObjects;
     while (i < objects.size()) {
         vector<string> names;
         string t = objects[i].type;
@@ -1303,10 +1293,8 @@ bool loadProblem(const std::string & text, const std::string & origin, Problem *
             i++;
         }
         vector<pkey> keys;
-        for (size_t k = 0; k < names.size(); k++) {
+        for (size_t k = 0; k < names.size(); k++)
             keys.push_back(b.constant(names[k]));
-            allObjects.push_back(names[k]);
-        }
         vector<string> types;
         if (!t.empty() && sexp::lower(t) != "object")
             types.push_back(t);
@@ -1328,12 +1316,18 @@ bool loadProblem(const std::string & text, const std::string & origin, Problem *
     }
 
     // --- guardas de tipo: hechos type_member_<tipo> ------------------------
+    // Hay que cubrir tanto los objetos del problema como las constantes del
+    // dominio (`small`, `smooth`... viven en (:constants) del dominio, no en
+    // (:objects)), o las guardas no unificarian con nada.
+    vector<TypedItem> terms = objects;
+    for (size_t k = 0; k < info.constants.size(); k++)
+        terms.push_back(TypedItem(info.constants[k].first, info.constants[k].second));
     for (size_t t = 0; t < info.typeMembers.size(); t++) {
         const string & tp = info.typeMembers[t];
         int id = b.typeMemberId(tp);
-        for (size_t k = 0; k < objects.size(); k++) {
-            // ¿el tipo declarado del objeto cuelga de `tp`?
-            string cur = objects[k].type;
+        for (size_t k = 0; k < terms.size(); k++) {
+            // ¿el tipo declarado del termino cuelga de `tp`?
+            string cur = terms[k].type;
             bool member = false;
             for (int guard = 0; guard < 32 && !cur.empty() && cur != "object"; guard++) {
                 if (sexp::lower(cur) == sexp::lower(tp)) {
@@ -1347,7 +1341,7 @@ bool loadProblem(const std::string & text, const std::string & origin, Problem *
             if (!member)
                 continue;
             LiteralEffect * g = new LiteralEffect(id, b.newMeta("type_member_" + sanitize(tp)));
-            g->addParameter(b.constant(objects[k].name));
+            g->addParameter(b.constant(terms[k].name));
             problem->addToInitialState(g);
         }
     }
@@ -1355,10 +1349,10 @@ bool loadProblem(const std::string & text, const std::string & origin, Problem *
     // --- igualdad entre objetos -------------------------------------------
     if (SearchDictionary(&dom->ldictionary, "same") != dom->ldictionary.end()) {
         int id = SearchDictionary(&dom->ldictionary, "same")->second;
-        for (size_t k = 0; k < allObjects.size(); k++) {
+        for (size_t k = 0; k < terms.size(); k++) {
             LiteralEffect * s = new LiteralEffect(id, b.newMeta("same"));
-            s->addParameter(b.constant(allObjects[k]));
-            s->addParameter(b.constant(allObjects[k]));
+            s->addParameter(b.constant(terms[k].name));
+            s->addParameter(b.constant(terms[k].name));
             problem->addToInitialState(s);
         }
     }

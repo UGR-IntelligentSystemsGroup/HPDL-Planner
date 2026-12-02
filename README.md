@@ -152,12 +152,22 @@ que estar en `(:htn ...)`).
 
 ### Estado con los benchmarks IPC de `unified_planning`
 
-27 instancias HDDL pasadas tal cual (tope 30 s): **19 con plan, 7 sin plan, 1 sin
-clasificar** (`2020-to-Factories-simple`). Referencia: el mismo conjunto traducido
-antes con `pandaPIparser`/script daba 20 con plan; de los dos que faltan,
-`2020-to-Woodworking` se queda en `Empty stack` al expandir `cut_board` y
-`2020-to-Factories-simple` no llega a plan. Un caso mejora: `2020-to-Snake` (3
-acciones) resuelve ahora y antes no.
+28 instancias HDDL pasadas tal cual (tope 30 s): **18 con plan y 10 sin plan**. La
+misma bateria traducida a HPDL con el script de apoyo que se uso antes del frontend
+da el mismo veredicto en 27 de las 28; la unica diferencia es `2020-to-Robot`, que
+solo resuelve por la via nativa. Sin plan: PCP, Assembly, Blocksworld-HPDDL,
+Elevator, Factories-simple, Hiking, Logistics, Multiarm, Satellite-GTOHP y Snake.
+
+Esos diez no fallan por lectura: en los casos revisados (Snake, Factories-simple,
+Woodworking) la traza del frontend nativo es identica a la del `.hpdl` equivalente,
+y el veredicto de la bateria completa coincide con el de esa via en 27 de 28. El
+problema es de busqueda: en `2020-to-Factories-simple` la recursion
+(`m_get_resource` -> `construct_factory` -> `m_get_resource`) agota la pila; en los
+`*-Learned` y `GTOHP` el objetivo real esta en el `:goal` plano que SIADEX no usa.
+
+El orden de las guardas influye en la busqueda (es un heuristico, no semantica):
+con las guardas al final Childsnack y Entertainment no encuentran plan; con ellas
+al principio, Snake lo pierde. Se deja al principio, como pandaPIparser.
 
 Para desactivar el frontend HDDL esta `PAPI::setHddlInput(false)`; desde la linea
 de ordenes no hay opcion porque la deteccion es automatica. Los avisos salen por
@@ -202,7 +212,7 @@ nombre suelto, asi que basta con anadir `include/` al *include path*.
 
 ## Tests
 
-Bateria de tests de integracion (24 tests, sin dependencias externas), pensada para
+Bateria de tests de integracion (25 tests, sin dependencias externas), pensada para
 detectar regresiones en el build, el parser, la planificacion y la estructura del repo:
 
 ```bash

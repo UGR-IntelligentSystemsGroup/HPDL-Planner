@@ -114,7 +114,7 @@ if(HPDL_BUILD_TESTS)
   enable_testing()
   set(HPDL_TESTS
     binario_existe ayuda sin_argumentos parse_blocks parse_move
-    plan_blocks plan_move plan_hddl parse_hddl plan_bloques determinismo
+    plan_blocks plan_move plan_hddl plan_hddl_const parse_hddl plan_bloques determinismo
     rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
     salida_texto salida_xml arbol format_output
     includes_resueltos gramatica_sincronizada sin_python2 layout
