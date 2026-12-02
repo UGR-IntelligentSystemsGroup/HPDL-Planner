@@ -210,15 +210,10 @@ class PAPI {
     int n_domain_errors;
     int n_domain_warnings;
 
-    // traduccion HDDL -> HPDL (ver hpdl/parser/hddl.hh)
+    // traduccion HDDL (ver hpdl/parser/hddl.hh)
     bool hddlInput;
     bool hddlDomain;
-    hddl::DomainMeta hddlMeta;
-
-    /// Lee `fileName`; si es HDDL y la traduccion esta activa, devuelve el
-    /// texto HPDL equivalente y deja `hddlDomain`/`hddlMeta` actualizados.
-    bool readDomainText(const char * fileName, std::string * text, bool * converted);
-    bool readProblemText(const char * fileName, std::string * text, bool * converted);
+    hddl::DomainInfo hddlInfo;
 };
 
 extern PAPI * parser_api;

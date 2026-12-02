@@ -1,7 +1,11 @@
 /**
  * @file hddl.cpp
- * @brief Traduccion HDDL -> HPDL para que SIADEX lea dominios de la competicion
- *        IPC directamente (ver hddl.hh para la correspondencia completa).
+ * @brief Frontend HDDL -> Domain/Problem (ver hddl.hh).
+ *
+ * Este fichero es la capa de "compilacion" del frontend: recorre el arbol de
+ * expresiones S y construye los objetos internos del planificador llamando a la
+ * misma API que usa la gramatica HPDL (Domain::addTask, addLiteral, TermTable,
+ * CompoundTask/Method/TaskNetwork...). No hay texto intermedio ni reparseo.
  */
 
 #include "hpdl/parser/hddl.hh"
@@ -9,182 +13,117 @@
 #include <algorithm>
 #include <cctype>
 #include <fstream>
+#include <map>
+#include <set>
 #include <sstream>
+#include <vector>
+
+#include "hpdl/common/constants.hh"
+#include "hpdl/common/constantSymbol.hh"
+#include "hpdl/common/termTable.hh"
+#include "hpdl/common/type.hh"
+#include "hpdl/common/variableSymbol.hh"
+#include "hpdl/htn/task.hh"
+#include "hpdl/common/meta.hh"
+#include "hpdl/domain/domain.hh"
+#include "hpdl/domain/problem.hh"
+#include "hpdl/htn/compoundtask.hh"
+#include "hpdl/htn/method.hh"
+#include "hpdl/htn/primitivetask.hh"
+#include "hpdl/htn/taskheader.hh"
+#include "hpdl/htn/tasknetwork.hh"
+#include "hpdl/lang/effects/andEffect.hh"
+#include "hpdl/lang/effects/literaleffect.hh"
+#include "hpdl/lang/fluentConstant.hh"
+#include "hpdl/lang/fluentNumber.hh"
+#include "hpdl/lang/fluentVar.hh"
+#include "hpdl/lang/goals/andGoal.hh"
+#include "hpdl/lang/goals/comparationGoal.hh"
+#include "hpdl/lang/goals/cutgoal.hh"
+#include "hpdl/lang/goals/existsgoal.hh"
+#include "hpdl/lang/goals/forallgoal.hh"
+#include "hpdl/lang/goals/implyGoal.hh"
+#include "hpdl/lang/goals/literalgoal.hh"
+#include "hpdl/lang/goals/orGoal.hh"
+#include "hpdl/parser/sexp.hh"
+
+using namespace std;
+using namespace sexp;
+
+extern int idCounter;
 
 namespace hddl {
 
+// ---------------------------------------------------------------------------
+// Diagnostico
+// ---------------------------------------------------------------------------
+
+Diagnostics::Diagnostics(ostream * o) : out(o), errors(0), warnings(0) {}
+
+void Diagnostics::error(const std::string & msg) {
+    errors++;
+    if (out)
+        *out << file << ": error: " << msg << endl;
+}
+
+void Diagnostics::warning(const std::string & msg) {
+    warnings++;
+    if (out)
+        *out << file << ": warning: " << msg << endl;
+}
+
+// ---------------------------------------------------------------------------
+// Utilidades del arbol
+// ---------------------------------------------------------------------------
+
 namespace {
 
-// --------------------------------------------------------------------------
-// Arbol de expresiones S
-// --------------------------------------------------------------------------
-
-struct Node {
-    bool list;
-    std::string atom;
-    std::vector<Node> kids;
-
-    Node(void) : list(false) {}
-};
-
-Node makeAtom(const std::string & s) {
-    Node n;
-    n.list = false;
-    n.atom = s;
-    return n;
+bool isKeyword(const Node & n) {
+    return !n.list && !n.atom.empty() && n.atom[0] == ':';
 }
 
-Node makeList(void) {
-    Node n;
-    n.list = true;
-    return n;
+const Node * findSection(const vector<Node> & body, const string & kw) {
+    for (size_t i = 0; i < body.size(); i++)
+        if (body[i].list && head(body[i]) == kw)
+            return &body[i];
+    return 0;
 }
 
-const std::string & head(const Node & n) {
-    static const std::string empty;
-    if (!n.list || n.kids.empty() || n.kids[0].list)
-        return empty;
-    return n.kids[0].atom;
-}
-
-std::string lower(const std::string & s) {
-    std::string r(s);
-    for (size_t i = 0; i < r.size(); i++)
-        r[i] = (char) std::tolower((unsigned char) r[i]);
+vector<const Node *> findSections(const vector<Node> & body, const string & kw) {
+    vector<const Node *> r;
+    for (size_t i = 0; i < body.size(); i++)
+        if (body[i].list && head(body[i]) == kw)
+            r.push_back(&body[i]);
     return r;
 }
 
-/// Trocea el texto en parentesis y atomos, descartando comentarios `;`.
-bool tokenize(const std::string & text, std::vector<std::string> * toks) {
-    size_t i = 0, n = text.size();
-    while (i < n) {
-        char c = text[i];
-        if (c == ';') {
-            while (i < n && text[i] != '\n')
-                i++;
-        }
-        else if (c == '(' || c == ')') {
-            toks->push_back(std::string(1, c));
-            i++;
-        }
-        else if (std::isspace((unsigned char) c)) {
-            i++;
-        }
-        else {
-            size_t j = i;
-            while (j < n && !std::isspace((unsigned char) text[j]) && text[j] != '(' &&
-                   text[j] != ')' && text[j] != ';')
-                j++;
-            toks->push_back(text.substr(i, j - i));
-            i = j;
-        }
+/// Extrae los pares "clave :valor" de una seccion (metodo, :htn...).
+map<string, Node> fieldsOf(const Node & sec, size_t from) {
+    map<string, Node> f;
+    for (size_t i = from; i + 1 < sec.kids.size(); i++) {
+        if (isKeyword(sec.kids[i]))
+            f[sec.kids[i].atom] = sec.kids[i + 1];
     }
-    return true;
+    return f;
 }
-
-bool parseForms(const std::string & text, std::vector<Node> * forms, std::string * error) {
-    std::vector<std::string> toks;
-    tokenize(text, &toks);
-    size_t pos = 0;
-
-    // recorrido recursivo con pila explicita (evita recursion profunda)
-    std::vector<Node> stack;
-    std::vector<Node> out;
-    for (size_t t = 0; t < toks.size(); t++) {
-        const std::string & tok = toks[t];
-        if (tok == "(") {
-            stack.push_back(makeList());
-        }
-        else if (tok == ")") {
-            if (stack.empty()) {
-                if (error)
-                    *error = "parentesis de cierre sin abrir";
-                return false;
-            }
-            Node closed = stack.back();
-            stack.pop_back();
-            if (stack.empty())
-                out.push_back(closed);
-            else
-                stack.back().kids.push_back(closed);
-        }
-        else {
-            if (stack.empty())
-                continue; // atomo suelto en la raiz: se ignora
-            stack.back().kids.push_back(makeAtom(tok));
-        }
-        pos = t;
-    }
-    (void) pos;
-    if (!stack.empty()) {
-        if (error)
-            *error = "parentesis sin cerrar al final del fichero";
-        return false;
-    }
-    *forms = out;
-    return true;
-}
-
-// --------------------------------------------------------------------------
-// Impresion
-// --------------------------------------------------------------------------
-
-std::string dump(const Node & n) {
-    if (!n.list)
-        return n.atom;
-    std::string r = "(";
-    for (size_t i = 0; i < n.kids.size(); i++) {
-        if (i)
-            r += " ";
-        r += dump(n.kids[i]);
-    }
-    r += ")";
-    return r;
-}
-
-/// Copia de `n` renombrando variables segun `map`.
-Node renameNode(const Node & n, const std::map<std::string, std::string> & map) {
-    if (!n.list) {
-        std::map<std::string, std::string>::const_iterator it = map.find(n.atom);
-        return makeAtom(it == map.end() ? n.atom : it->second);
-    }
-    Node r = makeList();
-    for (size_t i = 0; i < n.kids.size(); i++)
-        r.kids.push_back(renameNode(n.kids[i], map));
-    return r;
-}
-
-/// Recorre el arbol recogiendo los nombres de variable que aparecen.
-void collectVars(const Node & n, std::vector<std::string> * vars) {
-    if (!n.list) {
-        if (!n.atom.empty() && n.atom[0] == '?')
-            vars->push_back(n.atom);
-        return;
-    }
-    for (size_t i = 0; i < n.kids.size(); i++)
-        collectVars(n.kids[i], vars);
-}
-
-// --------------------------------------------------------------------------
-// Listas tipadas PDDL:  (?x ?y - tipo ?z - otro)
-// --------------------------------------------------------------------------
 
 struct TypedItem {
-    std::string name;
-    std::string type; // vacio si no se declaro
-    TypedItem(const std::string & n, const std::string & t) : name(n), type(t) {}
+    string name;
+    string type;
+    TypedItem(const string & n, const string & t) : name(n), type(t) {}
 };
 
-std::vector<TypedItem> typedPairs(const std::vector<Node> & items, size_t from) {
-    std::vector<TypedItem> out;
-    std::vector<std::string> pending;
+/// Lista tipada PDDL: `?x ?y - tipo ?z - otro`.
+vector<TypedItem> typedPairs(const vector<Node> & items, size_t from) {
+    vector<TypedItem> out;
+    vector<string> pending;
     for (size_t i = from; i < items.size(); i++) {
         const Node & e = items[i];
         if (!e.list && e.atom == "-") {
             if (i + 1 < items.size()) {
                 const Node & t = items[i + 1];
-                std::string tn = t.list ? (t.kids.size() > 1 ? dump(t.kids[1]) : "object")
-                                        : t.atom;
+                string tn = t.list ? (t.kids.size() > 1 ? sexp::dump(t.kids[1]) : "object")
+                                   : t.atom;
                 for (size_t k = 0; k < pending.size(); k++)
                     out.push_back(TypedItem(pending[k], tn));
                 pending.clear();
@@ -200,354 +139,1017 @@ std::vector<TypedItem> typedPairs(const std::vector<Node> & items, size_t from) 
     return out;
 }
 
-std::map<std::string, std::string> varTypes(const std::vector<Node> & items, size_t from) {
-    std::map<std::string, std::string> m;
-    std::vector<TypedItem> tp = typedPairs(items, from);
-    for (size_t i = 0; i < tp.size(); i++)
-        if (!tp[i].name.empty() && tp[i].name[0] == '?')
-            m[tp[i].name] = tp[i].type;
-    return m;
+bool isVariableName(const string & s) {
+    return !s.empty() && s[0] == '?';
 }
 
-// --------------------------------------------------------------------------
-// Tipos
-// --------------------------------------------------------------------------
+bool isNumber(const Node & n) {
+    if (n.list || n.atom.empty())
+        return false;
+    size_t i = 0;
+    if (n.atom[i] == '+' || n.atom[i] == '-')
+        i++;
+    if (i >= n.atom.size())
+        return false;
+    bool dot = false;
+    for (; i < n.atom.size(); i++) {
+        if (n.atom[i] == '.' && !dot) {
+            dot = true;
+            continue;
+        }
+        if (!isdigit((unsigned char) n.atom[i]))
+            return false;
+    }
+    return true;
+}
 
-std::string sanitize(const std::string & t) {
-    std::string r(t);
+/// Nombre valido en HPDL para un tipo (los guiones no valen como identificador).
+string sanitize(const string & t) {
+    string r(t);
     for (size_t i = 0; i < r.size(); i++)
         if (r[i] == '-')
             r[i] = '_';
     return r;
 }
 
-/// Cadena de supertipos de `t` (de la mas especifica a la mas general).
-std::vector<std::string> ancestors(const std::string & t,
-                                   const std::map<std::string, std::string> & parents) {
-    std::vector<std::string> out;
-    std::string cur = t;
-    for (int guard = 0; guard < 64; guard++) {
-        std::map<std::string, std::string>::const_iterator it = parents.find(cur);
-        if (it == parents.end())
-            break;
-        bool repeated = false;
-        for (size_t i = 0; i < out.size() && !repeated; i++)
-            repeated = lower(out[i]) == lower(cur);
-        if (repeated)
-            break;
-        out.push_back(cur);
-        cur = it->second;
+} // namespace
+
+// ---------------------------------------------------------------------------
+// Constructor
+// ---------------------------------------------------------------------------
+
+namespace {
+
+class Builder {
+public:
+    Domain * dom;
+    Problem * prob;
+    TermTable * tt;
+    Diagnostics * diag;
+    int fileid;
+    /// id del predicado `same` si se ha sintetizado
+    int sameId;
+    /// id de la accion `noop-empty` si algun metodo no tiene subtareas
+    int noopId;
+    /// tipos para los que se ha declarado `type_member_<tipo>`
+    vector<string> typeMemberTypes;
+    /// jerarquia de tipos (tipo -> supertipo) para los hechos del problema
+    map<string, string> typeParents;
+
+    Builder(Domain * d, Problem * p, Diagnostics * g, int fid)
+        : dom(d), prob(p), diag(g), fileid(fid), sameId(-1), noopId(-1) {
+        tt = parser_api->termtable;
     }
-    bool repeated = false;
-    for (size_t i = 0; i < out.size() && !repeated; i++)
-        repeated = lower(out[i]) == lower(cur);
-    if (!repeated && lower(cur) != "object")
-        out.push_back(cur);
-    return out;
-}
 
-// --------------------------------------------------------------------------
-// Redes de tareas
-// --------------------------------------------------------------------------
-
-struct Subtask {
-    std::string id; // etiqueta del :ordering ("" si no la tiene)
-    Node atom;      // (nombre ?x ?y)
-    Subtask(void) : atom(makeAtom("")) {}
-};
-
-/// Cuerpo de `:subtasks` / `:ordered-subtasks` (se le puede pasar la seccion
-/// completa o solo su lista de elementos).
-std::vector<Subtask> subtasks(const Node & section) {
-    std::vector<Node> body;
-    for (size_t i = 0; i < section.kids.size(); i++) {
-        const Node & k = section.kids[i];
-        if (!k.list && !k.atom.empty() && k.atom[0] == ':')
-            continue; // la propia palabra clave
-        body.push_back(k);
+    // --- simbolos ---------------------------------------------------------
+    int newMeta(const string & name) {
+        int mid = (int) dom->metainfo.size();
+        dom->metainfo.push_back(new Meta(name.c_str(), 0, fileid));
+        return mid;
     }
-    if (body.size() == 1 && body[0].list && head(body[0]) == "and")
-        body.assign(body[0].kids.begin() + 1, body[0].kids.end());
-    else if (!body.empty() && !body[0].list && body[0].atom == "and")
-        body.erase(body.begin());
-    if (!body.empty() && !body[0].list) {
-        Subtask s;
-        s.atom = makeList();
-        s.atom.kids = body;
-        std::vector<Subtask> r;
-        r.push_back(s);
+
+    /// Meta de una cabecera de tarea (necesita `candidates` para la resolucion).
+    int newMetaTH(const string & name) {
+        int mid = (int) dom->metainfo.size();
+        dom->metainfo.push_back(new MetaTH(name.c_str(), 0, fileid));
+        return mid;
+    }
+
+    /// Identificador del nombre (compartido por predicados, acciones y tareas).
+    int nameId(const string & name) {
+        ldictionaryit it = SearchDictionary(&dom->ldictionary, name.c_str());
+        if (it != dom->ldictionary.end())
+            return it->second;
+        int id = idCounter++;
+        dom->ldictionary.insert(make_pair(name, id));
+        return id;
+    }
+
+    /// Crea una variable nueva y devuelve su clave de termino.
+    pkey makeVar(const string & name) {
+        int mid = (int) dom->metainfo.size();
+        VariableSymbol * v = new VariableSymbol(-1, mid);
+        pkey k = tt->addVariable(v);
+        dom->metainfo.push_back(new Meta(name.c_str(), 0, fileid));
+        return k;
+    }
+
+    void setTypes(const pkey & k, const vector<Type *> & types) {
+        if (types.empty())
+            return;
+        tt->getVariable(k)->addTypes2((vector<Type *> *) &types);
+    }
+
+    Type * type(const string & name) {
+        const Type * t = dom->addType(name.c_str());
+        return dom->getModificableType(t->getId());
+    }
+
+    /// Constante del problema/dominio (se registra una sola vez).
+    pkey constant(const string & name) {
+        ConstantSymbol * existing = tt->getConstantFromName(name.c_str());
+        if (existing)
+            return make_pair(existing->getId(), 0);
+        ConstantSymbol * c = new ConstantSymbol(name.c_str());
+        pkey k = tt->addConstant(c);
+        c->setFileId(fileid);
+        return k;
+    }
+
+    /**
+     * Tipos que declara el predicado `id` en la posicion `pos` (vacio si el
+     * predicado no existe o no declara tipo ahi).
+     */
+    vector<Type *> predicateTypes(int id, int pos) {
+        vector<Type *> r;
+        LiteralTableRange range = dom->getLiteralRange(id);
+        for (literaltablecit it = range.first; it != range.second; ++it) {
+            Literal * p = it->second;
+            if (pos >= p->sizep())
+                continue;
+            pkey k = p->getParameter(pos);
+            if (!tt->isVariable(k))
+                continue;
+            vctype * types = tt->getVariable(k)->getTypes();
+            for (size_t i = 0; i < types->size(); i++)
+                if (find(r.begin(), r.end(), (*types)[i]) == r.end())
+                    r.push_back((*types)[i]);
+        }
         return r;
     }
 
-    std::vector<Subtask> out;
-    for (size_t i = 0; i < body.size(); i++) {
-        const Node & item = body[i];
-        if (!item.list || item.kids.empty())
-            continue;
-        Subtask s;
-        // (id (tarea ...)) frente a (tarea ...)
-        if (item.kids.size() >= 2 && item.kids[1].list && !item.kids[0].list) {
-            s.id = item.kids[0].atom;
-            s.atom = item.kids[1];
+    // --- ambito de variables ---------------------------------------------
+    struct Scope {
+        map<string, pkey> vars;
+
+        bool find(const string & name, pkey * out) const {
+            map<string, pkey>::const_iterator it = vars.find(name);
+            if (it == vars.end())
+                return false;
+            *out = it->second;
+            return true;
         }
-        else {
-            s.atom = item;
+    };
+
+    pkey term(const Node & n, Scope * sc, bool * ok) {
+        *ok = true;
+        if (n.list) {
+            diag->error("se esperaba un termino simple: " + sexp::dump(n));
+            *ok = false;
+            return make_pair(-2, 0);
         }
-        out.push_back(s);
+        if (isVariableName(n.atom)) {
+            pkey k;
+            if (sc->find(n.atom, &k))
+                return k;
+            k = makeVar(n.atom);
+            sc->vars[n.atom] = k;
+            return k;
+        }
+        return constant(n.atom);
     }
-    return out;
-}
 
-/// Pares (antes, despues) de `:ordering`.
-std::vector<std::pair<std::string, std::string> > ordering(const Node * section) {
-    std::vector<std::pair<std::string, std::string> > out;
-    if (!section || !section->list)
-        return out;
-    std::vector<Node> body;
-    for (size_t i = 0; i < section->kids.size(); i++) {
-        const Node & k = section->kids[i];
-        if (!k.list && !k.atom.empty() && k.atom[0] == ':')
-            continue;
-        body.push_back(k);
+    // --- goals ------------------------------------------------------------
+    Goal * goal(const Node & n, Scope * sc);
+
+    Goal * literalGoal(const Node & n, Scope * sc, bool polarity) {
+        if (n.kids.empty())
+            return 0;
+        string name = n.kids[0].atom;
+        ldictionaryit it = SearchDictionary(&dom->ldictionary, name.c_str());
+        if (it == dom->ldictionary.end()) {
+            diag->error("predicado no declarado: `" + name + "'");
+            return 0;
+        }
+        LiteralGoal * lit = new LiteralGoal(it->second, newMeta(name));
+        lit->setPolarity(polarity);
+        for (size_t i = 1; i < n.kids.size(); i++) {
+            bool ok = true;
+            pkey k = term(n.kids[i], sc, &ok);
+            if (!ok)
+                return 0;
+            if (tt->isVariable(k))
+                setTypes(k, predicateTypes(it->second, (int) i - 1));
+            lit->addParameter(k);
+        }
+        return lit;
     }
-    if (body.size() == 1 && body[0].list && head(body[0]) == "and")
-        body.assign(body[0].kids.begin() + 1, body[0].kids.end());
-    else if (!body.empty() && !body[0].list && body[0].atom == "and")
-        body.erase(body.begin());
-    for (size_t i = 0; i < body.size(); i++) {
-        const Node & it = body[i];
-        if (!it.list)
-            continue;
-        if (head(it) == "<" && it.kids.size() >= 3)
-            out.push_back(std::make_pair(dump(it.kids[1]), dump(it.kids[2])));
-        else if (it.kids.size() == 3 && !it.kids[1].list && it.kids[1].atom == "<")
-            out.push_back(std::make_pair(dump(it.kids[0]), dump(it.kids[2])));
+
+    Node rewriteEquality(const Node & n) {
+        // (= ?a ?b) entre objetos -> (same ?a ?b); con numeros se deja igual
+        if (!n.list)
+            return n;
+        Node r = sexp::list();
+        for (size_t i = 0; i < n.kids.size(); i++)
+            r.kids.push_back(rewriteEquality(n.kids[i]));
+        if (head(r) == "=" && r.kids.size() == 3 && !isNumber(r.kids[1]) &&
+            !isNumber(r.kids[2]) && !r.kids[1].list && !r.kids[2].list) {
+            r.kids[0] = sexp::atom("same");
+        }
+        return r;
     }
-    return out;
-}
 
-/// Agrupa las subtareas por nivel de camino maximo respetando el orden parcial.
-bool layering(const std::vector<Subtask> & entries,
-              const std::vector<std::pair<std::string, std::string> > & pairs,
-              std::vector<std::vector<size_t> > * levels, std::string * error) {
-    int n = (int) entries.size();
-    std::vector<int> level(n, 0);
-    std::vector<std::vector<int> > succ(n);
+    Evaluable * evaluable(const Node & n, Scope * sc) {
+        if (isNumber(n))
+            return new FluentNumber(atof(n.atom.c_str()));
+        bool ok = true;
+        pkey k = term(n, sc, &ok);
+        if (!ok)
+            return 0;
+        if (tt->isVariable(k))
+            return new FluentVar(&k);
+        return new FluentConstant(k);
+    }
 
-    for (size_t p = 0; p < pairs.size(); p++) {
-        for (int i = 0; i < n; i++) {
-            if (entries[i].id.empty() || entries[i].id != pairs[p].first)
+    Goal * comparation(const Node & n, Scope * sc) {
+        Comparator cmp = CEQUAL;
+        if (head(n) == ">")
+            cmp = CGREATHER;
+        else if (head(n) == "<")
+            cmp = CLESS;
+        else if (head(n) == ">=")
+            cmp = CGREATHER_EQUAL;
+        else if (head(n) == "<=")
+            cmp = CLESS_EQUAL;
+        else if (head(n) == "!=" || head(n) == "<>")
+            cmp = CDISTINCT;
+        if (n.kids.size() != 3)
+            return 0;
+        Evaluable * a = evaluable(n.kids[1], sc);
+        Evaluable * b = evaluable(n.kids[2], sc);
+        if (!a || !b) {
+            delete a;
+            delete b;
+            return 0;
+        }
+        ComparationGoal * cg = new ComparationGoal();
+        cg->setComparator(cmp);
+        cg->setFirst(a);
+        cg->setSecond(b);
+        return cg;
+    }
+
+    /// Nombres de variable que aparecen en un subarbol.
+    void collectVarNames(const Node & n, set<string> * out, bool positiveOnly = false) {
+        if (!n.list) {
+            if (isVariableName(n.atom))
+                out->insert(n.atom);
+            return;
+        }
+        // una variable bajo `not` no queda ligada por la precondicion
+        if (positiveOnly && head(n) == "not")
+            return;
+        for (size_t i = 0; i < n.kids.size(); i++)
+            collectVarNames(n.kids[i], out, positiveOnly);
+    }
+
+    /**
+     * Una variable de la red de tareas que no aparece en la precondicion del
+     * metodo quedaria libre al expandir (el motor no renombra las locales), y
+     * al aplicar el efecto abortaria. Se ligan con guardas de tipo, igual que
+     * hace pandaPIparser.
+     */
+    void addTypeGuards(Goal ** pre, TaskNetwork * tn, const vector<pkey> & locals,
+                       const set<int> & skip) {
+        vector<Goal *> guards;
+        set<int> done;
+        // 1) parametros propios del metodo: uno a uno, como pandaPIparser
+        for (size_t i = 0; i < locals.size(); i++) {
+            if (!tt->isVariable(locals[i]) || done.count(locals[i].first))
                 continue;
-            for (int j = 0; j < n; j++) {
-                if (!entries[j].id.empty() && entries[j].id == pairs[p].second)
-                    succ[i].push_back(j);
+            done.insert(locals[i].first);
+            vctype * types = tt->getVariable(locals[i])->getTypes();
+            if (types->empty())
+                continue;
+            string tname = (*types)[0]->getName();
+            if (sexp::lower(tname) == "object")
+                continue;
+            int id = typeMemberId(tname);
+            LiteralGoal * g = new LiteralGoal(id, newMeta("type_member_" + sanitize(tname)));
+            g->addParameter(locals[i]);
+            guards.push_back(g);
+        }
+        // 2) variables que solo aparecen en la red de tareas
+        for (int i = 0; i < tn->getNumOfNodes(); i++) {
+            const Task * t = tn->getTask(i);
+            for (keylistcit k = t->parametersBegin(); k != t->parametersEnd(); k++) {
+                if (!tt->isVariable(*k))
+                    continue;
+                VariableSymbol * v = tt->getVariable(*k);
+                if (done.count(k->first) || skip.count(k->first))
+                    continue;
+                vctype * types = v->getTypes();
+                if (types->empty())
+                    continue;
+                done.insert(k->first);
+                string tname = (*types)[0]->getName();
+                if (sexp::lower(tname) == "object")
+                    continue;
+                int id = typeMemberId(tname);
+                LiteralGoal * g = new LiteralGoal(id, newMeta("type_member_" + sanitize(tname)));
+                g->addParameter(*k);
+                guards.push_back(g);
             }
         }
-    }
-
-    // deteccion de ciclos (relajacion de Bellman-Ford acotada)
-    std::vector<int> dist(n, 0);
-    for (int it = 0; it < n; it++) {
-        bool changed = false;
-        for (int i = 0; i < n; i++)
-            for (size_t k = 0; k < succ[i].size(); k++) {
-                int j = succ[i][k];
-                if (dist[j] < dist[i] + 1) {
-                    dist[j] = dist[i] + 1;
-                    changed = true;
-                }
-            }
-        if (!changed)
-            break;
-        if (it == n - 1) {
-            if (error)
-                *error = "el :ordering del metodo tiene un ciclo";
-            return false;
-        }
-    }
-
-    int maxl = 0;
-    for (int i = 0; i < n; i++)
-        maxl = std::max(maxl, dist[i]);
-    levels->assign(maxl + 1, std::vector<size_t>());
-    for (int i = 0; i < n; i++)
-        (*levels)[dist[i]].push_back((size_t) i);
-    return true;
-}
-
-/// Emite la red: `( a b )` secuencial, `[ a b ]` en paralelo y una lista de
-/// niveles cuando hay orden parcial.
-std::string emitNetwork(const std::vector<Subtask> & entries, bool ordered,
-                        const std::vector<std::pair<std::string, std::string> > & pairs,
-                        std::string * error) {
-    (void) error;
-    if (entries.empty())
-        return "()";
-    if (entries.size() == 1)
-        return dump(entries[0].atom);
-
-    std::vector<std::string> atoms;
-    for (size_t i = 0; i < entries.size(); i++)
-        atoms.push_back(dump(entries[i].atom));
-
-    if (ordered) {
-        std::string r = "( ";
-        for (size_t i = 0; i < atoms.size(); i++) {
-            if (i)
-                r += " ";
-            r += atoms[i];
-        }
-        return r + " )";
-    }
-
-    std::vector<std::vector<size_t> > levels;
-    std::string lerr;
-    if (pairs.empty()) {
-        levels.push_back(std::vector<size_t>());
-        for (size_t i = 0; i < entries.size(); i++)
-            levels.back().push_back(i);
-    }
-    else if (!layering(entries, pairs, &levels, &lerr)) {
-        // ante un orden ciclico se degrada a paralelo (el caso es degenerado)
-        levels.clear();
-        levels.push_back(std::vector<size_t>());
-        for (size_t i = 0; i < entries.size(); i++)
-            levels.back().push_back(i);
-    }
-
-    if (levels.size() == 1) {
-        std::string r = "[ ";
-        for (size_t i = 0; i < levels[0].size(); i++) {
-            if (i)
-                r += " ";
-            r += atoms[levels[0][i]];
-        }
-        return r + " ]";
-    }
-
-    std::string r = "( ";
-    for (size_t l = 0; l < levels.size(); l++) {
-        if (l)
-            r += " ";
-        if (levels[l].size() == 1) {
-            r += atoms[levels[l][0]];
-        }
-        else {
-            r += "[ ";
-            for (size_t i = 0; i < levels[l].size(); i++) {
-                if (i)
-                    r += " ";
-                r += atoms[levels[l][i]];
-            }
-            r += " ]";
-        }
-    }
-    return r + " )";
-}
-
-/// Red de un metodo o de la seccion `:htn` del problema.
-std::string methodNetwork(const std::map<std::string, Node> & fields, std::string * error) {
-    std::map<std::string, Node>::const_iterator it;
-    it = fields.find(":ordered-subtasks");
-    if (it == fields.end())
-        it = fields.find(":ordered-tasks");
-    if (it != fields.end())
-        return emitNetwork(subtasks(it->second), true,
-                           std::vector<std::pair<std::string, std::string> >(), error);
-
-    it = fields.find(":subtasks");
-    if (it == fields.end())
-        it = fields.find(":tasks");
-    if (it == fields.end())
-        return "()";
-    std::map<std::string, Node>::const_iterator ord = fields.find(":ordering");
-    return emitNetwork(subtasks(it->second), false,
-                       ordering(ord == fields.end() ? 0 : &ord->second), error);
-}
-
-// --------------------------------------------------------------------------
-// Utilidades de secciones
-// --------------------------------------------------------------------------
-
-const Node * section(const std::vector<Node> & body, const std::string & kw) {
-    for (size_t i = 0; i < body.size(); i++)
-        if (body[i].list && head(body[i]) == kw)
-            return &body[i];
-    return 0;
-}
-
-std::vector<const Node *> sections(const std::vector<Node> & body, const std::string & kw) {
-    std::vector<const Node *> r;
-    for (size_t i = 0; i < body.size(); i++)
-        if (body[i].list && head(body[i]) == kw)
-            r.push_back(&body[i]);
-    return r;
-}
-
-/// Convierte `(= ?a ?b)` (igualdad entre objetos) en `(same ?a ?b)`.
-Node rewriteEquality(const Node & n, bool * used) {
-    if (!n.list)
-        return n;
-    Node r = makeList();
-    for (size_t i = 0; i < n.kids.size(); i++)
-        r.kids.push_back(rewriteEquality(n.kids[i], used));
-    if (head(r) == "=" && r.kids.size() == 3) {
-        const Node & a = r.kids[1];
-        const Node & b = r.kids[2];
-        bool numeric = false;
-        const Node * pair[2] = { &a, &b };
-        for (int k = 0; k < 2; k++) {
-            if (!pair[k]->list) {
-                const std::string & s = pair[k]->atom;
-                size_t i = 0;
-                if (i < s.size() && (s[i] == '+' || s[i] == '-'))
-                    i++;
-                bool digits = i < s.size();
-                bool dot = false;
-                for (; i < s.size(); i++) {
-                    if (s[i] == '.' && !dot)
-                        dot = true;
-                    else if (!std::isdigit((unsigned char) s[i]))
-                        digits = false;
-                }
-                if (digits)
-                    numeric = true;
+        if (guards.empty())
+            return;
+        // las guardas van primero: es el orden que usa pandaPIparser y el que
+        // aprovecha mejor la restriccion de tipos al unificar
+        AndGoal * ag = new AndGoal();
+        for (size_t i = 0; i < guards.size(); i++)
+            ag->addGoalByRef(guards[i]);
+        if (*pre) {
+            if ((*pre)->isAndGoal()) {
+                AndGoal * old = (AndGoal *) *pre;
+                goalcit it = old->getBegin();
+                for (; it != old->getEnd(); it++)
+                    ag->addGoalByRef((Goal *) *it);
             }
             else {
-                numeric = true; // expresion aritmetica
+                ag->addGoalByRef(*pre);
             }
         }
-        if (!numeric) {
-            Node same = makeList();
-            same.kids.push_back(makeAtom("same"));
-            same.kids.push_back(a);
-            same.kids.push_back(b);
-            if (used)
-                *used = true;
-            return same;
+        *pre = ag;
+    }
+    void ensureSamePredicate() {
+        if (SearchDictionary(&dom->ldictionary, "same") != dom->ldictionary.end())
+            return;
+        int id = nameId("same");
+        LiteralEffect * p = new LiteralEffect(id, newMeta("same"));
+        pkey a = makeVar("?a"), b = makeVar("?b");
+        p->addParameter(a);
+        p->addParameter(b);
+        dom->addLiteral(p);
+        sameId = id;
+    }
+
+    /// true si el literal es el `same` sintetizado (o una comparacion de objetos).
+    bool isSameLiteral(const Node & n) {
+        return n.list && !n.kids.empty() && !n.kids[0].list && n.kids[0].atom == "same";
+    }
+
+    /**
+     * Declara `(type_member_<tipo> ?v - object)` y devuelve su id.
+     *
+     * El motor liga las variables locales de un metodo solo a traves de su
+     * precondicion (no las renombra al expandir), asi que una variable que no
+     * aparezca en ningun literal quedaria libre y el efecto no se podria
+     * aplicar. Estas guardas la ligan a las constantes de su tipo, que es lo
+     * mismo que hace pandaPIparser al aplanar HDDL.
+     */
+    int typeMemberId(const string & type) {
+        string name = "type_member_" + sanitize(type);
+        if (SearchDictionary(&dom->ldictionary, name.c_str()) != dom->ldictionary.end())
+            return SearchDictionary(&dom->ldictionary, name.c_str())->second;
+        int id = nameId(name);
+        LiteralEffect * p = new LiteralEffect(id, newMeta(name));
+        p->addParameter(makeVar("?v"));
+        dom->addLiteral(p);
+        typeMemberTypes.push_back(type);
+        return id;
+    }
+
+    // --- efectos ----------------------------------------------------------
+    /**
+     * Construye un literal de efecto (o de estado inicial). Devuelve el tipo
+     * concreto para no tener que convertir entre bases (`Effect` y `Literal`
+     * son bases distintas de LiteralEffect y un C-cast entre ellas NO ajusta
+     * el puntero: leeria memoria desplazada).
+     */
+    LiteralEffect * makeLiteral(const Node & lit, Scope * sc, bool polarity) {
+        if (!lit.list || lit.kids.empty())
+            return 0;
+        string name = lit.kids[0].atom;
+        ldictionaryit it = SearchDictionary(&dom->ldictionary, name.c_str());
+        if (it == dom->ldictionary.end()) {
+            diag->error("predicado no declarado en un efecto: `" + name + "'");
+            return 0;
+        }
+        LiteralEffect * le = new LiteralEffect(it->second, newMeta(name));
+        le->setPolarity(polarity);
+        for (size_t i = 1; i < lit.kids.size(); i++) {
+            bool ok = true;
+            pkey k = term(lit.kids[i], sc, &ok);
+            if (!ok)
+                return 0;
+            if (tt->isVariable(k))
+                setTypes(k, predicateTypes(it->second, (int) i - 1));
+            le->addParameter(k);
+        }
+        return le;
+    }
+
+    /// Literal de `:init` (o del predicado sintetizado `same`).
+    Literal * initialLiteral(const Node & lit, Scope * sc) {
+        Node n = lit;
+        bool polarity = true;
+        if (head(n) == "not" && n.kids.size() == 2) {
+            polarity = false;
+            n = n.kids[1];
+        }
+        return makeLiteral(n, sc, polarity);
+    }
+
+    Effect * effect(const Node & n, Scope * sc) {
+        if (!n.list)
+            return 0;
+        string h = head(n);
+        if (n.kids.empty())
+            return 0;
+        if (h == "and") {
+            AndEffect * ae = new AndEffect();
+            for (size_t i = 1; i < n.kids.size(); i++) {
+                Effect * e = effect(n.kids[i], sc);
+                if (e)
+                    ae->addEffectByRef(e);
+            }
+            return ae;
+        }
+        if (h == "when") {
+            diag->warning("efecto condicional (:when) omitido: no soportado por el frontend HDDL");
+            return 0;
+        }
+        bool polarity = true;
+        const Node * lit = &n;
+        Node tmp;
+        if (h == "not" && n.kids.size() == 2) {
+            polarity = false;
+            tmp = n.kids[1];
+            lit = &tmp;
+        }
+        return makeLiteral(*lit, sc, polarity);
+    }
+
+    // --- redes de tareas --------------------------------------------------
+    struct Subtask {
+        string id;
+        string label;
+        int name;
+        vector<pkey> params;
+    };
+
+    /**
+     * Recorre una lista de subtareas. `:subtasks (and (id (t ...)) ...)` o la
+     * forma abreviada `(t ?x)`.
+     */
+    vector<Subtask> subtasks(const Node & section, Scope * sc) {
+        vector<Node> body;
+        for (size_t i = 0; i < section.kids.size(); i++)
+            if (!isKeyword(section.kids[i]))
+                body.push_back(section.kids[i]);
+        if (!body.empty() && !body[0].list && body[0].atom == "and")
+            body.erase(body.begin());
+        else if (body.size() == 1 && body[0].list && head(body[0]) == "and")
+            body.assign(body[0].kids.begin() + 1, body[0].kids.end());
+
+        // forma abreviada: `:subtasks (tarea ?x ?y)`
+        if (!body.empty() && !body[0].list) {
+            Subtask st;
+            st.label = body[0].atom;
+            st.name = nameId(st.label);
+            for (size_t k = 1; k < body.size(); k++) {
+                bool ok = true;
+                st.params.push_back(term(body[k], sc, &ok));
+            }
+            vector<Subtask> one;
+            one.push_back(st);
+            return one;
+        }
+
+        vector<Subtask> out;
+        for (size_t i = 0; i < body.size(); i++) {
+            const Node & item = body[i];
+            if (!item.list || item.kids.empty())
+                continue;
+            const Node * atom = &item;
+            Node inner;
+            Subtask st;
+            // (id (tarea ...)) frente a (tarea ...)
+            if (item.kids.size() >= 2 && item.kids[1].list && !item.kids[0].list) {
+                st.id = item.kids[0].atom;
+                inner = item.kids[1];
+                atom = &inner;
+            }
+            if (atom->kids.empty() || atom->kids[0].list)
+                continue;
+            st.label = atom->kids[0].atom;
+            st.name = nameId(st.label);
+            for (size_t k = 1; k < atom->kids.size(); k++) {
+                bool ok = true;
+                st.params.push_back(term(atom->kids[k], sc, &ok));
+            }
+            out.push_back(st);
+        }
+        return out;
+    }
+
+    vector<pair<string, string> > ordering(const Node * section) {
+        vector<pair<string, string> > pairs;
+        if (!section)
+            return pairs;
+        vector<Node> body;
+        for (size_t i = 1; i < section->kids.size(); i++)
+            if (!isKeyword(section->kids[i]))
+                body.push_back(section->kids[i]);
+        if (body.size() == 1 && body[0].list && head(body[0]) == "and")
+            body.assign(body[0].kids.begin() + 1, body[0].kids.end());
+        for (size_t i = 0; i < body.size(); i++) {
+            const Node & it = body[i];
+            if (!it.list)
+                continue;
+            if (head(it) == "<" && it.kids.size() >= 3)
+                pairs.push_back(make_pair(sexp::dump(it.kids[1]), sexp::dump(it.kids[2])));
+        }
+        return pairs;
+    }
+
+    /// Accion vacia para metodos sin subtareas (el motor no expande una red vacia).
+    int noopActionId() {
+        if (noopId >= 0)
+            return noopId;
+        noopId = nameId("noop-empty");
+        PrimitiveTask * t = new PrimitiveTask(noopId, newMeta("noop-empty"));
+        t->setPrecondition(0);
+        t->setEffect(0);
+        dom->addTask(t);
+        return noopId;
+    }
+
+    TaskNetwork * network(const map<string, Node> & fields, Scope * sc) {
+        map<string, Node>::const_iterator it;
+        bool ordered = false;
+        it = fields.find(":ordered-subtasks");
+        if (it == fields.end())
+            it = fields.find(":ordered-tasks");
+        if (it != fields.end())
+            ordered = true;
+        else {
+            it = fields.find(":subtasks");
+            if (it == fields.end())
+                it = fields.find(":tasks");
+        }
+        if (it == fields.end())
+            return new TaskNetwork();
+
+        vector<Node> one;
+        Node section = sexp::list();
+        section.kids.push_back(sexp::atom(":subtasks"));
+        for (size_t i = 0; i < it->second.kids.size(); i++)
+            section.kids.push_back(it->second.kids[i]);
+
+        vector<Subtask> subs = subtasks(section, sc);
+
+        if (subs.empty()) {
+            // metodo sin subtareas: el motor no sabe expandir una red vacia
+            TaskNetwork * tn = new TaskNetwork();
+            TaskHeader * th = new TaskHeader(noopActionId(), newMetaTH("noop-empty"));
+            tn->addTask(th);
+            tn->fixTaskNetwork();
+            return tn;
+        }
+
+        TaskNetwork * tn = new TaskNetwork();
+        vector<int> index;
+        for (size_t i = 0; i < subs.size(); i++) {
+            TaskHeader * th = new TaskHeader(subs[i].name, newMetaTH(subs[i].label));
+            for (size_t k = 0; k < subs[i].params.size(); k++) {
+                th->addParameter(subs[i].params[k]);
+                if (tt->isVariable(subs[i].params[k]))
+                    setTypes(subs[i].params[k], predicateTypes(subs[i].name, (int) k));
+            }
+            index.push_back(tn->addTask(th));
+        }
+        if (ordered) {
+            for (size_t i = 0; i + 1 < index.size(); i++)
+                tn->link(index[i], index[i + 1]);
+        }
+        else {
+            map<string, Node>::const_iterator ord = fields.find(":ordering");
+            vector<pair<string, string> > pairs =
+                ordering(ord == fields.end() ? 0 : &ord->second);
+            vector<string> ids;
+            for (size_t i = 0; i < subs.size(); i++)
+                ids.push_back(subs[i].id);
+            for (size_t p = 0; p < pairs.size(); p++) {
+                int a = -1, b = -1;
+                for (size_t i = 0; i < ids.size(); i++) {
+                    if (ids[i] == pairs[p].first)
+                        a = index[i];
+                    if (ids[i] == pairs[p].second)
+                        b = index[i];
+                }
+                if (a > 0 && b > 0)
+                    tn->link(a, b);
+                else
+                    diag->warning(":ordering hace referencia a una subtarea inexistente: (" +
+                                  pairs[p].first + " < " + pairs[p].second + ")");
+            }
+        }
+        tn->fixTaskNetwork();
+        return tn;
+    }
+
+    // --- dominio ----------------------------------------------------------
+    void buildTypes(const Node * sec, vector<string> * order,
+                    map<string, string> * parents) {
+        if (!sec)
+            return;
+        vector<TypedItem> tp = typedPairs(sec->kids, 1);
+        for (size_t i = 0; i < tp.size(); i++) {
+            if (sexp::lower(tp[i].name) == "object")
+                continue;
+            type(tp[i].name);
+            (*order).push_back(tp[i].name);
+            (*parents)[tp[i].name] = tp[i].type.empty() ? "object" : tp[i].type;
+        }
+        // supertipos citados sin declarar
+        for (size_t i = 0; i < order->size(); i++) {
+            string p = (*parents)[(*order)[i]];
+            if (sexp::lower(p) == "object")
+                continue;
+            if (find(order->begin(), order->end(), p) == order->end()) {
+                type(p);
+                order->push_back(p);
+                (*parents)[p] = "object";
+            }
+        }
+        for (size_t i = 0; i < order->size(); i++) {
+            Type * sub = dom->getModificableType((*order)[i].c_str());
+            Type * sup = dom->getModificableType((*parents)[(*order)[i]].c_str());
+            if (sub && sup && sub != sup)
+                dom->setSuperType(sub, sup);
+        }
+        // tabla de herencia: la usan las unificaciones con tipos (isSubType)
+        dom->buildTypeRelations();
+        typeParents = *parents;
+    }
+
+    void buildPredicates(const Node * sec, vector<string> * order,
+                         const map<string, string> & parents) {
+        if (!sec)
+            return;
+        for (size_t i = 1; i < sec->kids.size(); i++) {
+            const Node & p = sec->kids[i];
+            if (!p.list || p.kids.empty())
+                continue;
+            string name = p.kids[0].atom;
+            int id = nameId(name);
+            LiteralEffect * lit = new LiteralEffect(id, newMeta(name));
+            Scope sc;
+            vector<TypedItem> args = typedPairs(p.kids, 1);
+            for (size_t k = 0; k < args.size(); k++) {
+                pkey v = makeVar(args[k].name);
+                if (!args[k].type.empty() && sexp::lower(args[k].type) != "object") {
+                    vector<Type *> ts;
+                    Type * t = dom->getModificableType(args[k].type.c_str());
+                    if (!t)
+                        t = const_cast<Type *>(dom->addType(args[k].type.c_str()));
+                    if (t)
+                        ts.push_back(t);
+                    setTypes(v, ts);
+                }
+                lit->addParameter(v);
+            }
+            dom->addLiteral(lit);
+        }
+        (void) order;
+        (void) parents;
+    }
+
+    /// Declaracion de tipos para constantes/objetos: registra las referencias
+    /// inversas que usan forall/exists.
+    void typeConstants(const vector<pkey> & keys, const vector<string> & types) {
+        vector<ConstantSymbol *> syms;
+        for (size_t i = 0; i < keys.size(); i++) {
+            if (!tt->isConstant(keys[i]))
+                continue;
+            ConstantSymbol * c = tt->getConstant(keys[i]);
+            syms.push_back(c);
+            if (types.empty())
+                continue;
+            vector<Type *> ts;
+            for (size_t k = 0; k < types.size(); k++) {
+                Type * t = dom->getModificableType(types[k].c_str());
+                if (t)
+                    ts.push_back(t);
+            }
+            if (!ts.empty())
+                c->addTypes2(&ts);
+        }
+        for (size_t k = 0; k < types.size(); k++) {
+            Type * t = dom->getModificableType(types[k].c_str());
+            if (t && !syms.empty())
+                t->addRefsBy(&syms);
         }
     }
-    return r;
+
+    void buildConstants(const Node * sec) {
+        if (!sec)
+            return;
+        vector<TypedItem> items = typedPairs(sec->kids, 1);
+        size_t i = 0;
+        while (i < items.size()) {
+            // agrupa los consecutivos que comparten tipo
+            vector<string> names;
+            string t = items[i].type;
+            while (i < items.size() && items[i].type == t) {
+                names.push_back(items[i].name);
+                i++;
+            }
+            vector<pkey> keys;
+            for (size_t k = 0; k < names.size(); k++)
+                keys.push_back(constant(names[k]));
+            vector<string> types;
+            if (!t.empty() && sexp::lower(t) != "object")
+                types.push_back(t);
+            typeConstants(keys, types);
+        }
+    }
+
+    void buildActions(const vector<Node> & body) {
+        const char * keys[] = { ":action", 0 };
+        for (int k = 0; keys[k]; k++) {
+            vector<const Node *> acts = findSections(body, keys[k]);
+            for (size_t a = 0; a < acts.size(); a++) {
+                const Node & sec = *acts[a];
+                string name = sec.kids.size() > 1 ? sec.kids[1].atom : "";
+                map<string, Node> f = fieldsOf(sec, 2);
+                int id = nameId(name);
+                PrimitiveTask * task = new PrimitiveTask(id, newMeta(name));
+                Scope sc;
+                map<string, Node>::const_iterator pit = f.find(":parameters");
+                if (pit != f.end()) {
+                    vector<TypedItem> ps = typedPairs(pit->second.kids, 0);
+                    for (size_t i = 0; i < ps.size(); i++) {
+                        pkey v = makeVar(ps[i].name);
+                        sc.vars[ps[i].name] = v;
+                        if (!ps[i].type.empty() && sexp::lower(ps[i].type) != "object") {
+                            vector<Type *> ts;
+                            Type * t = dom->getModificableType(ps[i].type.c_str());
+                            if (t)
+                                ts.push_back(t);
+                            setTypes(v, ts);
+                        }
+                        task->addParameter(v);
+                    }
+                }
+                map<string, Node>::const_iterator g = f.find(":precondition");
+                if (g != f.end())
+                    task->setPrecondition(goal(g->second, &sc));
+                g = f.find(":effect");
+                task->setEffect(g == f.end() ? 0 : effect(g->second, &sc));
+                dom->addTask(task);
+            }
+        }
+    }
+
+    void buildTasks(const vector<Node> & body) {
+        // 1) cabeceras y parametros
+        map<string, CompoundTask *> tasks;
+        vector<const Node *> decls = findSections(body, ":task");
+        for (size_t i = 0; i < decls.size(); i++) {
+            const Node & sec = *decls[i];
+            string name = sec.kids.size() > 1 ? sec.kids[1].atom : "";
+            if (tasks.count(name))
+                continue;
+            // una accion primitiva con el mismo nombre es un error de dominio
+            CompoundTask * ct = new CompoundTask(nameId(name), newMeta(name));
+            map<string, Node> f = fieldsOf(sec, 2);
+            map<string, Node>::const_iterator pit = f.find(":parameters");
+            if (pit != f.end()) {
+                vector<TypedItem> ps = typedPairs(pit->second.kids, 0);
+                for (size_t k = 0; k < ps.size(); k++) {
+                    pkey v = makeVar(ps[k].name);
+                    if (!ps[k].type.empty() && sexp::lower(ps[k].type) != "object") {
+                        vector<Type *> ts;
+                        Type * t = dom->getModificableType(ps[k].type.c_str());
+                        if (t)
+                            ts.push_back(t);
+                        setTypes(v, ts);
+                    }
+                    ct->addParameter(v);
+                }
+            }
+            tasks[name] = ct;
+        }
+
+        // 2) metodos: se agrupan por la tarea de su :task
+        struct PendingMethod {
+            string mname;
+            Method * method;
+        };
+        vector<const Node *> meths = findSections(body, ":method");
+        for (size_t i = 0; i < meths.size(); i++) {
+            const Node & sec = *meths[i];
+            string mname = sec.kids.size() > 1 ? sec.kids[1].atom : "";
+            map<string, Node> f = fieldsOf(sec, 2);
+            map<string, Node>::const_iterator tit = f.find(":task");
+            if (tit == f.end()) {
+                diag->warning("metodo " + mname + " sin :task, se omite");
+                continue;
+            }
+            const Node & taskHead = tit->second;
+            if (taskHead.kids.empty())
+                continue;
+            string tname = taskHead.kids[0].atom;
+            if (!tasks.count(tname)) {
+                diag->warning("metodo " + mname + " para tarea no declarada: " + tname);
+                CompoundTask * ct = new CompoundTask(nameId(tname), newMeta(tname));
+                tasks[tname] = ct;
+            }
+            CompoundTask * ct = tasks[tname];
+
+            Method * m = new Method(newMeta(mname), ct);
+            // los parametros de la tarea ya estan en el metodo (renombrados)
+            KeyList base = *m->getParameters();
+
+            Scope sc;
+            // argumentos del :task -> parametros de la tarea
+            for (size_t pos = 0; pos + 1 < taskHead.kids.size() && pos < base.size(); pos++) {
+                const Node & arg = taskHead.kids[pos + 1];
+                if (!arg.list && isVariableName(arg.atom))
+                    sc.vars[arg.atom] = base[pos];
+            }
+            // parametros propios del metodo (los que no aporta la tarea)
+            vector<pkey> locals;
+            // los de la tarea ya estan ligados: no necesitan guarda
+            set<int> taskParams;
+            for (size_t i = 0; i < base.size(); i++)
+                taskParams.insert(base[i].first);
+            map<string, Node>::const_iterator pit = f.find(":parameters");
+            if (pit != f.end()) {
+                vector<TypedItem> ps = typedPairs(pit->second.kids, 0);
+                for (size_t k = 0; k < ps.size(); k++) {
+                    if (sc.vars.count(ps[k].name))
+                        continue;
+                    pkey v = makeVar(ps[k].name);
+                    sc.vars[ps[k].name] = v;
+                    locals.push_back(v);
+                    // NO se anaden como parametros del metodo: en HPDL los
+                    // parametros del metodo son los de su tarea y el motor
+                    // empareja ambas listas posicion a posicion. Las variables
+                    // propias del metodo viven solo en su red/precondicion.
+                    if (!ps[k].type.empty() && sexp::lower(ps[k].type) != "object") {
+                        vector<Type *> ts;
+                        Type * t = dom->getModificableType(ps[k].type.c_str());
+                        if (t)
+                            ts.push_back(t);
+                        setTypes(v, ts);
+                    }
+                }
+            }
+            map<string, Node>::const_iterator g = f.find(":precondition");
+            Goal * pre = 0;
+            if (g != f.end())
+                pre = goal(g->second, &sc);
+            if (f.count(":constraints"))
+                diag->warning("metodo " + mname + ": :constraints omitidas (HPDL no las expresa)");
+            TaskNetwork * tn = network(f, &sc);
+            addTypeGuards(&pre, tn, locals, taskParams);
+            m->setPrecondition(pre);
+            m->setTaskNetwork(tn);
+            ct->addMethod(m);
+        }
+
+        for (map<string, CompoundTask *>::iterator it = tasks.begin(); it != tasks.end(); ++it)
+            dom->addTask(it->second);
+    }
+};
+
+// ---------------------------------------------------------------------------
+// Goals (fuera de la clase para poder recursar con varios tipos)
+// ---------------------------------------------------------------------------
+
+Goal * Builder::goal(const Node & original, Scope * sc) {
+    Node n = rewriteEquality(original);
+    if (!n.list)
+        return 0;
+    string h = head(n);
+
+    if (h == "same" || (h == "=" && n.kids.size() == 3 && !isNumber(n.kids[1]) &&
+                        !isNumber(n.kids[2]))) {
+        // igualdad entre objetos: se declara `same` y se usa como literal
+        ensureSamePredicate();
+        Node same = n;
+        same.kids[0] = sexp::atom("same");
+        return literalGoal(same, sc, true);
+    }
+
+    if (n.kids.empty())
+        return 0;
+
+    if (h == "and") {
+        AndGoal * ag = new AndGoal();
+        for (size_t i = 1; i < n.kids.size(); i++) {
+            Goal * g = goal(n.kids[i], sc);
+            if (g)
+                ag->addGoalByRef(g);
+        }
+        return ag;
+    }
+    if (h == "or") {
+        OrGoal * og = new OrGoal();
+        for (size_t i = 1; i < n.kids.size(); i++) {
+            Goal * g = goal(n.kids[i], sc);
+            if (g)
+                og->addGoalByRef(g);
+        }
+        return og;
+    }
+    if (h == "not" && n.kids.size() == 2) {
+        Goal * g = goal(n.kids[1], sc);
+        if (g)
+            g->setPolarity(!g->getPolarity());
+        return g;
+    }
+    if (h == "imply" && n.kids.size() == 3) {
+        return new ImplyGoal((Goal *) goal(n.kids[1], sc), (Goal *) goal(n.kids[2], sc));
+    }
+    if (h == "forall" && n.kids.size() == 3) {
+        ForallGoal * fg = new ForallGoal();
+        vector<TypedItem> vs = typedPairs(n.kids[1].kids, 0);
+        for (size_t i = 0; i < vs.size(); i++) {
+            pkey v = makeVar(vs[i].name);
+            sc->vars[vs[i].name] = v;
+            fg->addParameter(v);
+            if (!vs[i].type.empty() && sexp::lower(vs[i].type) != "object") {
+                vector<Type *> ts;
+                Type * t = dom->getModificableType(vs[i].type.c_str());
+                if (t)
+                    ts.push_back(t);
+                setTypes(v, ts);
+            }
+        }
+        fg->setGoal(goal(n.kids[2], sc));
+        return fg;
+    }
+    if (h == "exists" && n.kids.size() == 3) {
+        ExistsGoal * eg = new ExistsGoal();
+        vector<TypedItem> vs = typedPairs(n.kids[1].kids, 0);
+        for (size_t i = 0; i < vs.size(); i++) {
+            pkey v = makeVar(vs[i].name);
+            sc->vars[vs[i].name] = v;
+            eg->addParameter(v);
+            if (!vs[i].type.empty() && sexp::lower(vs[i].type) != "object") {
+                vector<Type *> ts;
+                Type * t = dom->getModificableType(vs[i].type.c_str());
+                if (t)
+                    ts.push_back(t);
+                setTypes(v, ts);
+            }
+        }
+        eg->setGoal(goal(n.kids[2], sc));
+        return eg;
+    }
+    if (h == "!" && n.kids.size() == 2) {
+        CutGoal * cg = new CutGoal();
+        cg->setGoal(goal(n.kids[1], sc));
+        return cg;
+    }
+    if (h == "=" || h == "!=" || h == "<>" || h == "<" || h == "<=" || h == ">" || h == ">=") {
+        if (h == "=" || h == "same") {
+            // igualdad entre objetos: se declara `same` y se deja como literal
+            ensureSamePredicate();
+            Node same = n;
+            same.kids[0] = sexp::atom("same");
+            return literalGoal(same, sc, true);
+        }
+        if (h == "same")
+            return literalGoal(n, sc, true);
+        return comparation(n, sc);
+    }
+    if (h == "same")
+        return literalGoal(n, sc, true);
+
+    return literalGoal(n, sc, true);
 }
 
 } // namespace
 
-// --------------------------------------------------------------------------
-// Deteccion
-// --------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// API publica
+// ---------------------------------------------------------------------------
 
-bool looksLikeHddl(const std::string & text) {
-    std::vector<Node> forms;
-    std::string err;
-    if (!parseForms(text, &forms, &err)) {
-        // sin arbol fiable, heuristica textual sobre marcas exclusivas de HDDL
-        std::string low = lower(text);
-        return low.find(":hierarchy") != std::string::npos ||
-               low.find(":ordered-subtasks") != std::string::npos ||
-               low.find(":ordered-tasks") != std::string::npos ||
-               low.find("method-preconditions") != std::string::npos;
+bool readWholeFile(const char * fileName, std::string * content) {
+    ifstream f(fileName, ios::in | ios::binary);
+    if (!f.is_open())
+        return false;
+    ostringstream ss;
+    ss << f.rdbuf();
+    *content = ss.str();
+    return true;
+}
+
+bool looksLike(const std::string & text) {
+    vector<Node> forms;
+    string err;
+    if (!parse(text, &forms, &err)) {
+        string low = sexp::lower(text);
+        return low.find(":hierarchy") != string::npos ||
+               low.find(":ordered-subtasks") != string::npos ||
+               low.find(":ordered-tasks") != string::npos ||
+               low.find("method-preconditions") != string::npos;
     }
-
     const Node * define = 0;
     for (size_t i = 0; i < forms.size() && !define; i++)
         if (head(forms[i]) == "define")
@@ -555,536 +1157,234 @@ bool looksLikeHddl(const std::string & text) {
     if (!define)
         return false;
 
-    std::vector<Node> body;
+    vector<Node> body;
     for (size_t i = 2; i < define->kids.size(); i++)
         if (define->kids[i].list)
             body.push_back(define->kids[i]);
 
-    // marcas de HDDL en los requisitos
-    const Node * reqSec = section(body, ":requirements");
-    if (reqSec) {
-        for (size_t k = 1; k < reqSec->kids.size(); k++) {
-            if (reqSec->kids[k].list)
+    const Node * req = findSection(body, ":requirements");
+    if (req) {
+        for (size_t k = 1; k < req->kids.size(); k++) {
+            if (req->kids[k].list)
                 continue;
-            std::string r = lower(reqSec->kids[k].atom);
+            string r = sexp::lower(req->kids[k].atom);
             if (r == ":hierarchy" || r == ":ordered-subtasks" || r == ":ordered-tasks" ||
                 r == ":method-preconditions" || r == ":task-preconditions")
                 return true;
         }
     }
-
-    // `(:htn ...)` en el problema
-    if (section(body, ":htn"))
+    if (findSection(body, ":htn"))
+        return true;
+    if (findSection(body, ":method"))
         return true;
 
-    // metodos en la raiz del dominio (en HPDL van dentro de su (:task ...))
-    if (section(body, ":method"))
-        return true;
-
-    // tareas declaradas sin metodos anidados ni red de tareas
-    std::vector<const Node *> taskSecs = sections(body, ":task");
-    for (size_t i = 0; i < taskSecs.size(); i++) {
-        bool htnBody = false;
-        for (size_t k = 2; k < taskSecs[i]->kids.size() && !htnBody; k++)
-            if (taskSecs[i]->kids[k].list && head(taskSecs[i]->kids[k]) == ":method")
-                htnBody = true;
-        if (!htnBody)
+    vector<const Node *> ts = findSections(body, ":task");
+    for (size_t i = 0; i < ts.size(); i++) {
+        bool nested = false;
+        for (size_t k = 2; k < ts[i]->kids.size() && !nested; k++)
+            if (ts[i]->kids[k].list && head(ts[i]->kids[k]) == ":method")
+                nested = true;
+        if (!nested)
             return true;
     }
     return false;
 }
 
-bool readWholeFile(const char * fileName, std::string * content) {
-    std::ifstream f(fileName, std::ios::in | std::ios::binary);
-    if (!f.is_open())
+bool loadDomain(const std::string & text, const std::string & origin, Domain * domain,
+                Diagnostics * diag, DomainInfo * info) {
+    diag->file = origin;
+    vector<Node> forms;
+    string err;
+    if (!parse(text, &forms, &err)) {
+        diag->error("HDDL: " + err);
         return false;
-    std::ostringstream ss;
-    ss << f.rdbuf();
-    *content = ss.str();
-    return true;
-}
-
-// --------------------------------------------------------------------------
-// Dominio
-// --------------------------------------------------------------------------
-
-bool convertDomain(const std::string & text, std::string * outDomain, DomainMeta * meta,
-                   std::vector<std::string> * warnings, std::string * error) {
-    std::vector<Node> forms;
-    if (!parseForms(text, &forms, error))
-        return false;
-
+    }
     const Node * define = 0;
     for (size_t i = 0; i < forms.size() && !define; i++)
         if (head(forms[i]) == "define")
             define = &forms[i];
     if (!define || define->kids.size() < 2 || !define->kids[1].list) {
-        if (error)
-            *error = "no se encontro (define (domain ...)) en el dominio";
+        diag->error("HDDL: no se encontro (define (domain ...))");
         return false;
     }
-    std::string name = "domain";
-    if (define->kids[1].kids.size() > 1)
-        name = define->kids[1].kids[1].atom;
 
-    std::vector<Node> body;
+    domain->setDomainName(define->kids[1].kids.size() > 1
+                              ? define->kids[1].kids[1].atom.c_str()
+                              : "domain");
+    domain->loaded = true;
+
+    vector<Node> body;
     for (size_t i = 2; i < define->kids.size(); i++)
         if (define->kids[i].list)
             body.push_back(define->kids[i]);
 
-    DomainMeta dm;
+    Builder b(domain, 0, diag, (int) parser_api->files.size());
 
-    // --- tipos -------------------------------------------------------------
-    const Node * typesSec = section(body, ":types");
-    std::vector<TypedItem> tpairs;
-    if (typesSec)
-        tpairs = typedPairs(typesSec->kids, 1);
-    for (size_t i = 0; i < tpairs.size(); i++) {
-        if (lower(tpairs[i].name) == "object")
-            continue;
-        dm.types.push_back(tpairs[i].name);
-        dm.parents[tpairs[i].name] = tpairs[i].type.empty() ? "object" : tpairs[i].type;
-    }
-    // supertipos citados pero no declarados: se anaden como hijos de object
-    std::vector<std::string> extra;
-    for (size_t i = 0; i < dm.types.size(); i++) {
-        std::string p = dm.parents[dm.types[i]];
-        if (lower(p) == "object")
-            continue;
-        if (std::find(dm.types.begin(), dm.types.end(), p) != dm.types.end())
-            continue;
-        if (std::find(extra.begin(), extra.end(), p) != extra.end())
-            continue;
-        extra.push_back(p);
-        dm.parents[p] = "object";
-    }
-    for (size_t i = 0; i < extra.size(); i++)
-        dm.types.push_back(extra[i]);
+    vector<string> typeOrder;
+    map<string, string> typeParents;
+    b.buildTypes(findSection(body, ":types"), &typeOrder, &typeParents);
+    b.buildConstants(findSection(body, ":constants"));
+    b.buildPredicates(findSection(body, ":predicates"), &typeOrder, typeParents);
+    b.buildActions(body);
+    b.buildTasks(body);
 
-    // --- constantes --------------------------------------------------------
-    const Node * constSec = section(body, ":constants");
-    if (constSec) {
-        std::vector<TypedItem> cs = typedPairs(constSec->kids, 1);
-        for (size_t i = 0; i < cs.size(); i++)
-            dm.constants.push_back(std::make_pair(cs[i].name, cs[i].type));
-    }
+    // requisitos: el motor solo necesita saber que hay HTN
+    domain->addRequirement("strips");
+    domain->addRequirement(":htn-expansion");
 
-    // --- igualdad ----------------------------------------------------------
-    bool usesSame = false;
-    // se activa si algun metodo no tiene subtareas (ver mas abajo)
-    bool needsNoop = false;
-
-    // --- tareas y metodos --------------------------------------------------
-    struct TaskDef {
-        std::string name;
-        std::vector<std::string> params;
-        std::vector<std::string> methods;
-    };
-    std::vector<TaskDef> tasks;
-    std::map<std::string, size_t> taskIndex;
-
-    std::vector<const Node *> taskSecs = sections(body, ":task");
-    for (size_t i = 0; i < taskSecs.size(); i++) {
-        const Node & sec = *taskSecs[i];
-        TaskDef td;
-        td.name = sec.kids.size() > 1 ? sec.kids[1].atom : "";
-        Node psec = makeList();
-        for (size_t k = 2; k + 1 < sec.kids.size(); k++) {
-            if (!sec.kids[k].list && sec.kids[k].atom == ":parameters") {
-                psec = sec.kids[k + 1];
-                break;
-            }
-        }
-        std::vector<TypedItem> ps = typedPairs(psec.kids, 0);
-        for (size_t k = 0; k < ps.size(); k++)
-            td.params.push_back(ps[k].name);
-        taskIndex[td.name] = tasks.size();
-        tasks.push_back(td);
-    }
-
-    // nombre de metodo -> texto HPDL, agrupado por tarea
-    std::vector<std::pair<std::string, std::string> > methodOut;
-    std::vector<const Node *> methodSecs = sections(body, ":method");
-    for (size_t i = 0; i < methodSecs.size(); i++) {
-        const Node & sec = *methodSecs[i];
-        std::string mname = sec.kids.size() > 1 ? sec.kids[1].atom : "";
-
-        std::map<std::string, Node> fields;
-        for (size_t k = 2; k + 1 < sec.kids.size(); k++) {
-            if (!sec.kids[k].list && !sec.kids[k].atom.empty() && sec.kids[k].atom[0] == ':')
-                fields[sec.kids[k].atom] = sec.kids[k + 1];
-        }
-
-        std::map<std::string, std::string> pmap;
-        std::map<std::string, Node>::const_iterator pit = fields.find(":parameters");
-        if (pit != fields.end())
-            pmap = varTypes(pit->second.kids, 0);
-
-        std::map<std::string, Node>::const_iterator tit = fields.find(":task");
-        if (tit == fields.end()) {
-            if (warnings)
-                warnings->push_back("metodo " + mname + " sin :task, se omite");
-            continue;
-        }
-        const Node & taskHead = tit->second;
-        if (taskHead.kids.empty())
-            continue;
-        std::string tname = taskHead.kids[0].atom;
-
-        // variables usadas en el metodo
-        std::vector<std::string> usedv;
-        const char * keys[] = { ":precondition", ":subtasks", ":ordered-subtasks",
-                                ":tasks", ":ordered-tasks", 0 };
-        for (int k = 0; keys[k]; k++) {
-            std::map<std::string, Node>::const_iterator f = fields.find(keys[k]);
-            if (f != fields.end())
-                collectVars(f->second, &usedv);
-        }
-        std::map<std::string, std::string>::const_iterator pm;
-        for (pm = pmap.begin(); pm != pmap.end(); pm++)
-            usedv.push_back(pm->first);
-
-        // renombrado: los argumentos del :task toman los nombres de los
-        // parametros declarados por la tarea, para que el metodo enlace con
-        // ella; el resto de variables se conserva.
-        std::map<std::string, std::string> rename;
-        std::vector<std::string> declParams;
-        std::map<std::string, size_t>::const_iterator ti = taskIndex.find(tname);
-        if (ti != taskIndex.end())
-            declParams = tasks[ti->second].params;
-        for (size_t pos = 0; pos + 1 < taskHead.kids.size(); pos++) {
-            const Node & arg = taskHead.kids[pos + 1];
-            if (!arg.list && !arg.atom.empty() && arg.atom[0] == '?' && pos < declParams.size())
-                rename[arg.atom] = declParams[pos];
-        }
-        std::vector<std::string> taken;
-        for (size_t k = 0; k < declParams.size(); k++)
-            taken.push_back(declParams[k]);
-        std::map<std::string, std::string>::const_iterator rn;
-        for (rn = rename.begin(); rn != rename.end(); rn++)
-            taken.push_back(rn->second);
-
-        std::sort(usedv.begin(), usedv.end());
-        usedv.erase(std::unique(usedv.begin(), usedv.end()), usedv.end());
-        for (size_t k = 0; k < usedv.size(); k++) {
-            const std::string & v = usedv[k];
-            if (rename.find(v) != rename.end())
+    // comprobacion de redes, igual que hace la gramatica HPDL
+    bool changes = true;
+    while (changes) {
+        changes = false;
+        tasktablecit i, e = domain->getEndTask();
+        for (i = domain->getBeginTask(); i != e; i++) {
+            if (!(*i).second->isCompoundTask())
                 continue;
-            std::string nv = v;
-            int suffix = 0;
-            while (std::find(taken.begin(), taken.end(), nv) != taken.end()) {
-                suffix++;
-                std::ostringstream os;
-                os << v << "_m" << suffix;
-                nv = os.str();
-            }
-            rename[v] = nv;
-            taken.push_back(nv);
-        }
-
-        // el conjunto de variables que ya aporta la cabecera de la tarea
-        std::vector<std::string> bound;
-        for (size_t pos = 0; pos + 1 < taskHead.kids.size(); pos++) {
-            const Node & arg = taskHead.kids[pos + 1];
-            if (!arg.list && !arg.atom.empty() && arg.atom[0] == '?') {
-                std::map<std::string, std::string>::const_iterator r = rename.find(arg.atom);
-                bound.push_back(r == rename.end() ? arg.atom : r->second);
+            CompoundTask * ct = (CompoundTask *) (*i).second;
+            methodcit j, em = ct->getEndMethod();
+            for (j = ct->getBeginMethod(); j != em; j++) {
+                TaskNetwork * tn = (*j)->getTaskNetwork();
+                if (tn && !tn->isWellDefined(diag->out, &changes)) {
+                    diag->error(string("red de tareas mal definida en la tarea `") +
+                                ct->getName() + "'");
+                }
             }
         }
-
-        // guardas de tipo para las variables que el metodo introduce
-        std::vector<std::string> guards;
-        for (size_t k = 0; k < usedv.size(); k++) {
-            std::string nv = rename[usedv[k]];
-            if (std::find(bound.begin(), bound.end(), nv) != bound.end())
-                continue;
-            std::string t = pmap.count(usedv[k]) ? pmap[usedv[k]] : std::string();
-            if (!t.empty() && lower(t) != "object")
-                guards.push_back("(type_member_" + sanitize(t) + " " + nv + " - " + t + ")");
-        }
-
-        // precondicion
-        std::string preTxt;
-        std::map<std::string, Node>::const_iterator pre = fields.find(":precondition");
-        std::vector<std::string> parts = guards;
-        if (pre != fields.end()) {
-            Node rp = rewriteEquality(renameNode(pre->second, rename), &usesSame);
-            if (head(rp) == "and") {
-                for (size_t k = 1; k < rp.kids.size(); k++)
-                    parts.push_back(dump(rp.kids[k]));
-            }
-            else if (!rp.kids.empty()) {
-                parts.push_back(dump(rp));
-            }
-        }
-        if (parts.size() == 1) {
-            preTxt = parts[0];
-        }
-        else if (!parts.empty()) {
-            preTxt = "(and";
-            for (size_t k = 0; k < parts.size(); k++)
-                preTxt += " " + parts[k];
-            preTxt += ")";
-        }
-
-        // red de subtareas (renombrando sus variables)
-        std::string nerr;
-        std::string net = methodNetwork(fields, &nerr);
-        if (!nerr.empty() && warnings)
-            warnings->push_back("metodo " + mname + ": " + nerr);
-        if (net == "()") {
-            // un metodo sin subtareas deja la red vacia; HPDL lo representa con
-            // una tarea `()` que el motor no sabe expandir, asi que se usa una
-            // accion vacia explicita (misma semantica: no hay nada que hacer)
-            net = "(noop-empty)";
-            needsNoop = true;
-        }
-        if (!rename.empty()) {
-            Node parsed = makeList();
-            std::vector<Node> nf;
-            std::string perr;
-            if (parseForms(net, &nf, &perr) && nf.size() == 1)
-                parsed = renameNode(nf[0], rename);
-            net = dump(parsed);
-        }
-
-        if (fields.find(":constraints") != fields.end() && warnings) {
-            const Node & c = fields.find(":constraints")->second;
-            if (!(c.kids.size() == 1 && head(c) == "and"))
-                warnings->push_back("metodo " + mname +
-                                    ": :constraints ignoradas (no expresables en HPDL)");
-        }
-
-        std::string txt = "(:method " + mname + "\n  ";
-        if (!preTxt.empty())
-            txt += ":precondition " + preTxt + "\n  ";
-        txt += ":tasks " + net + ")";
-        methodOut.push_back(std::make_pair(tname, txt));
     }
-
-    for (size_t i = 0; i < methodOut.size(); i++) {
-        if (taskIndex.find(methodOut[i].first) == taskIndex.end()) {
-            if (warnings)
-                warnings->push_back("metodo para tarea no declarada: " + methodOut[i].first +
-                                    " (se crea una tarea vacia)");
-            TaskDef td;
-            td.name = methodOut[i].first;
-            taskIndex[td.name] = tasks.size();
-            tasks.push_back(td);
-        }
-        tasks[taskIndex[methodOut[i].first]].methods.push_back(methodOut[i].second);
+    if (info) {
+        info->typeMembers = b.typeMemberTypes;
+        info->typeParents = b.typeParents;
     }
-
-    // --- acciones (se completa :effect si falta) ---------------------------
-    std::vector<Node> actions;
-    const char * actionKeys[] = { ":action", ":durative-action", 0 };
-    for (int k = 0; actionKeys[k]; k++) {
-        std::vector<const Node *> as = sections(body, actionKeys[k]);
-        for (size_t i = 0; i < as.size(); i++) {
-            Node a = *as[i];
-            bool hasEffect = false;
-            for (size_t j = 2; j + 1 < a.kids.size(); j++) {
-                if (a.kids[j].list)
-                    continue;
-                if (a.kids[j].atom == ":precondition")
-                    a.kids[j + 1] = rewriteEquality(a.kids[j + 1], &usesSame);
-                if (a.kids[j].atom == ":effect")
-                    hasEffect = true;
-            }
-            if (!hasEffect) {
-                a.kids.push_back(makeAtom(":effect"));
-                a.kids.push_back(makeList());
-            }
-            actions.push_back(a);
-        }
-    }
-
-    // --- requisitos --------------------------------------------------------
-    std::vector<std::string> reqs;
-    const Node * reqSec = section(body, ":requirements");
-    if (reqSec) {
-        for (size_t k = 1; k < reqSec->kids.size(); k++) {
-            if (reqSec->kids[k].list)
-                continue;
-            std::string r = lower(reqSec->kids[k].atom);
-            if (r == ":hierarchy" || r == ":htn" || r == ":method-preconditions" ||
-                r == ":ordered-subtasks" || r == ":ordered-tasks" || r == ":task-preconditions" ||
-                r == ":multi-agent")
-                continue;
-            if (std::find(reqs.begin(), reqs.end(), r) != reqs.end())
-                continue;
-            reqs.push_back(r);
-        }
-    }
-    if (!dm.types.empty() && std::find(reqs.begin(), reqs.end(), ":typing") == reqs.end())
-        reqs.insert(reqs.begin(), ":typing");
-    reqs.push_back(":htn-expansion");
-
-    // --- salida ------------------------------------------------------------
-    std::ostringstream out;
-    out << "(define (domain " << name << ")\n";
-    out << "  (:requirements";
-    for (size_t i = 0; i < reqs.size(); i++)
-        out << " " << reqs[i];
-    out << ")\n";
-
-    if (!dm.types.empty()) {
-        out << "  (:types";
-        for (size_t i = 0; i < dm.types.size(); i++) {
-            const std::string & t = dm.types[i];
-            const std::string & p = dm.parents[t];
-            out << " " << t << " - " << (p.empty() ? "object" : p);
-        }
-        out << ")\n";
-    }
-    if (constSec)
-        out << "  " << dump(*constSec) << "\n";
-
-    const Node * predsSec = section(body, ":predicates");
-    out << "  (:predicates\n";
-    if (predsSec) {
-        for (size_t k = 1; k < predsSec->kids.size(); k++)
-            out << "    " << dump(predsSec->kids[k]) << "\n";
-    }
-    for (size_t i = 0; i < dm.types.size(); i++)
-        out << "    (type_member_" << sanitize(dm.types[i]) << " ?v - object)\n";
-    if (usesSame)
-        out << "    (same ?a - object ?b - object)\n";
-    out << "  )\n";
-
-    for (size_t i = 0; i < actions.size(); i++)
-        out << "  " << dump(actions[i]) << "\n";
-    if (needsNoop)
-        out << "  (:action noop-empty :parameters () :precondition () :effect ())\n";
-
-    const char * otherKeys[] = { ":functions", ":derived", 0 };
-    for (int k = 0; otherKeys[k]; k++) {
-        std::vector<const Node *> os = sections(body, otherKeys[k]);
-        for (size_t i = 0; i < os.size(); i++)
-            out << "  " << dump(*os[i]) << "\n";
-    }
-
-    for (size_t i = 0; i < tasks.size(); i++) {
-        if (tasks[i].methods.empty()) {
-            if (warnings)
-                warnings->push_back("tarea sin metodos, se omite: " + tasks[i].name);
-            continue;
-        }
-        out << "  (:task " << tasks[i].name << "\n    :parameters (";
-        for (size_t k = 0; k < tasks[i].params.size(); k++) {
-            if (k)
-                out << " ";
-            out << tasks[i].params[k];
-        }
-        out << ")\n";
-        for (size_t k = 0; k < tasks[i].methods.size(); k++)
-            out << "    " << tasks[i].methods[k] << "\n";
-        out << "  )\n";
-    }
-    out << ")\n";
-
-    dm.usesSame = usesSame;
-    dm.name = name;
-    *outDomain = out.str();
-    *meta = dm;
-    return true;
+    return diag->errors == 0;
 }
 
-// --------------------------------------------------------------------------
-// Problema
-// --------------------------------------------------------------------------
-
-bool convertProblem(const std::string & text, const DomainMeta & meta,
-                    std::string * outProblem, std::vector<std::string> * warnings,
-                    std::string * error) {
-    std::vector<Node> forms;
-    if (!parseForms(text, &forms, error))
+bool loadProblem(const std::string & text, const std::string & origin, Problem * problem,
+                 Diagnostics * diag, const DomainInfo & info) {
+    diag->file = origin;
+    vector<Node> forms;
+    string err;
+    if (!parse(text, &forms, &err)) {
+        diag->error("HDDL: " + err);
         return false;
-
+    }
     const Node * define = 0;
     for (size_t i = 0; i < forms.size() && !define; i++)
         if (head(forms[i]) == "define")
             define = &forms[i];
     if (!define || define->kids.size() < 2 || !define->kids[1].list) {
-        if (error)
-            *error = "no se encontro (define (problem ...)) en el problema";
+        diag->error("HDDL: no se encontro (define (problem ...))");
         return false;
     }
-    std::string name = "problem";
-    if (define->kids[1].kids.size() > 1)
-        name = define->kids[1].kids[1].atom;
+    problem->setProblemName(define->kids[1].kids.size() > 1
+                                ? define->kids[1].kids[1].atom.c_str()
+                                : "problem");
 
-    std::vector<Node> body;
+    vector<Node> body;
     for (size_t i = 2; i < define->kids.size(); i++)
         if (define->kids[i].list)
             body.push_back(define->kids[i]);
 
-    // --- objetivos HTN -----------------------------------------------------
-    std::string nerr;
-    std::string net = "()";
-    const Node * htnSec = section(body, ":htn");
-    if (htnSec) {
-        std::map<std::string, Node> fields;
-        for (size_t k = 1; k + 1 < htnSec->kids.size(); k++) {
-            if (!htnSec->kids[k].list && !htnSec->kids[k].atom.empty() &&
-                htnSec->kids[k].atom[0] == ':')
-                fields[htnSec->kids[k].atom] = htnSec->kids[k + 1];
-        }
-        net = methodNetwork(fields, &nerr);
-        std::map<std::string, Node>::const_iterator c = fields.find(":constraints");
-        if (c != fields.end() && warnings) {
-            if (!(c->second.kids.size() == 1 && head(c->second) == "and"))
-                warnings->push_back("problema: :constraints del :htn ignoradas");
-        }
-    }
-    else if (warnings) {
-        warnings->push_back("problema sin seccion :htn");
-    }
+    Domain * dom = parser_api->domain;
+    Builder b(dom, problem, diag, (int) parser_api->files.size());
 
-    if (section(body, ":goal") && warnings)
-        warnings->push_back("problema: el :goal PDDL se ignora (SIADEX solo planifica "
-                            "redes de tareas)");
-
-    // --- salida ------------------------------------------------------------
-    std::ostringstream out;
-    out << "(define (problem " << name << ")\n";
-    if (!meta.name.empty())
-        out << "  (:domain " << meta.name << ")\n";
-
-    const Node * objSec = section(body, ":objects");
-    std::vector<TypedItem> objects;
-    if (objSec) {
-        out << "  " << dump(*objSec) << "\n";
+    // --- objetos -----------------------------------------------------------
+    const Node * objSec = findSection(body, ":objects");
+    vector<TypedItem> objects;
+    if (objSec)
         objects = typedPairs(objSec->kids, 1);
+
+    size_t i = 0;
+    vector<string> allObjects;
+    while (i < objects.size()) {
+        vector<string> names;
+        string t = objects[i].type;
+        while (i < objects.size() && objects[i].type == t) {
+            names.push_back(objects[i].name);
+            i++;
+        }
+        vector<pkey> keys;
+        for (size_t k = 0; k < names.size(); k++) {
+            keys.push_back(b.constant(names[k]));
+            allObjects.push_back(names[k]);
+        }
+        vector<string> types;
+        if (!t.empty() && sexp::lower(t) != "object")
+            types.push_back(t);
+        b.typeConstants(keys, types);
     }
 
-    out << "  (:init\n";
-    const Node * initSec = section(body, ":init");
+    // --- estado inicial ----------------------------------------------------
+    const Node * initSec = findSection(body, ":init");
     if (initSec) {
-        for (size_t k = 1; k < initSec->kids.size(); k++)
-            out << "    " << dump(initSec->kids[k]) << "\n";
+        for (size_t k = 1; k < initSec->kids.size(); k++) {
+            const Node & lit = initSec->kids[k];
+            if (!lit.list || lit.kids.empty())
+                continue;
+            Builder::Scope sc;
+            Literal * initLit = b.initialLiteral(initSec->kids[k], &sc);
+            if (initLit)
+                problem->addToInitialState(initLit);
+        }
     }
-    for (size_t i = 0; i < objects.size(); i++) {
-        if (objects[i].type.empty())
-            continue;
-        std::vector<std::string> anc = ancestors(objects[i].type, meta.parents);
-        for (size_t k = 0; k < anc.size(); k++)
-            out << "    (type_member_" << sanitize(anc[k]) << " " << objects[i].name << ")\n";
-    }
-    if (meta.usesSame) {
-        for (size_t i = 0; i < objects.size(); i++)
-            out << "    (same " << objects[i].name << " " << objects[i].name << ")\n";
-        for (size_t i = 0; i < meta.constants.size(); i++)
-            out << "    (same " << meta.constants[i].first << " "
-                << meta.constants[i].first << ")\n";
-    }
-    out << "  )\n";
 
-    out << "  (:tasks-goal\n    :tasks " << net << ")\n";
-    out << ")\n";
+    // --- guardas de tipo: hechos type_member_<tipo> ------------------------
+    for (size_t t = 0; t < info.typeMembers.size(); t++) {
+        const string & tp = info.typeMembers[t];
+        int id = b.typeMemberId(tp);
+        for (size_t k = 0; k < objects.size(); k++) {
+            // ¿el tipo declarado del objeto cuelga de `tp`?
+            string cur = objects[k].type;
+            bool member = false;
+            for (int guard = 0; guard < 32 && !cur.empty() && cur != "object"; guard++) {
+                if (sexp::lower(cur) == sexp::lower(tp)) {
+                    member = true;
+                    break;
+                }
+                if (!info.typeParents.count(cur))
+                    break;
+                cur = info.typeParents.at(cur);
+            }
+            if (!member)
+                continue;
+            LiteralEffect * g = new LiteralEffect(id, b.newMeta("type_member_" + sanitize(tp)));
+            g->addParameter(b.constant(objects[k].name));
+            problem->addToInitialState(g);
+        }
+    }
 
-    *outProblem = out.str();
-    return true;
+    // --- igualdad entre objetos -------------------------------------------
+    if (SearchDictionary(&dom->ldictionary, "same") != dom->ldictionary.end()) {
+        int id = SearchDictionary(&dom->ldictionary, "same")->second;
+        for (size_t k = 0; k < allObjects.size(); k++) {
+            LiteralEffect * s = new LiteralEffect(id, b.newMeta("same"));
+            s->addParameter(b.constant(allObjects[k]));
+            s->addParameter(b.constant(allObjects[k]));
+            problem->addToInitialState(s);
+        }
+    }
+
+    // --- objetivo HTN ------------------------------------------------------
+    const Node * htn = findSection(body, ":htn");
+    if (!htn) {
+        diag->error("el problema no tiene seccion :htn (SIADEX solo planifica redes de tareas)");
+        return false;
+    }
+    map<string, Node> fields = fieldsOf(*htn, 1);
+    Builder::Scope sc;
+    TaskNetwork * goalNet = b.network(fields, &sc);
+    if (fields.count(":constraints"))
+        diag->warning(":constraints del :htn omitidas (HPDL no las expresa)");
+    if (findSection(body, ":goal"))
+        diag->warning("el :goal PDDL se ignora: SIADEX planifica la red de tareas de :htn");
+
+    bool changes = true;
+    while (changes) {
+        changes = false;
+        if (!goalNet->isWellDefined(diag->out, &changes))
+            diag->error("red de tareas objetivo mal definida");
+    }
+    problem->setInitialGoal(goalNet);
+    return diag->errors == 0;
 }
 
 } // namespace hddl

@@ -1,86 +1,84 @@
 /**
  * @file hddl.hh
- * @brief Lectura de dominios y problemas en HDDL (HTN Planning Definition
- *        Language, el usado en las competiciones IPC 2020).
+ * @brief Frontend HDDL: lee dominios y problemas HDDL (IPC) y los convierte en
+ *        las estructuras internas del planificador (Domain / Problem).
  *
- * SIADEX parsea HPDL. Este modulo traduce un fichero HDDL al dialecto HPDL
- * equivalente en memoria, de forma que el planificador acepta indistintamente
- * `.hpdl` y `.hddl` sin necesitar pandaPIparser ni ningun paso previo.
+ * Capas del parser (ver README, seccion "Arquitectura de entrada"):
  *
- * Correspondencia HDDL -> HPDL (la misma que produce `pandaPIparser -H`, para
- * que los dominios ya traducidos y los leidos directamente se comporten igual):
+ *   1. `sexp`         lee el texto parentizado y produce un arbol.
+ *   2. `hddl` (aqui)  recorre el arbol y CONSTRUYE Domain/Problem llamando a la
+ *                     misma API que usa la gramatica HPDL. No genera texto
+ *                     intermedio ni vuelve a parsear nada.
+ *   3. `hpdl` (bison) el otro frontend: escribe en las mismas estructuras.
+ *   4. nucleo         Plan, agenda, causalidad, restricciones... solo ve
+ *                     Domain/Problem, asi que no depende del lenguaje de entrada.
  *
- *  - `(:task t :parameters (?x - s))` sin metodos  -> `(:task t :parameters (?x - s))`
- *  - `(:method m ... :task (t ...))` en la raiz    -> metodo dentro de su tarea
- *  - `:subtasks` + `:ordering`                     -> red parcial `( ... )` por niveles
- *  - `:ordered-subtasks`                           -> red secuencial `( a b c )`
- *  - `:subtasks` sin orden                         -> red en paralelo `[ a b c ]`
- *  - problema `(:htn ...)`                         -> `(:tasks-goal :tasks ...)`
- *  - tipado                                        -> predicados `(type_member_<tipo> ?v - object)`
- *                                                     mas los hechos correspondientes en `:init`
- *  - `(= ?a ?b)` sobre objetos                     -> `(same ?a ?b)` con `(same x x)` en `:init`
- *  - `:goal` PDDL plano                            -> se ignora con aviso (SIADEX no lo soporta)
- *  - `:constraints` de metodos/HTN                 -> se ignoran con aviso
+ * Consecuencia: un dominio HDDL puede usar el tipado nativo del motor. No hacen
+ * falta los predicados `type_member_*` que introduce pandaPIparser, que existen
+ * solo porque el lenguaje HPDL no permite declarar el tipo de las variables
+ * locales de un metodo.
  */
 
 #ifndef HPDL_PARSER_HDDL_HH
 #define HPDL_PARSER_HDDL_HH
 
 #include <map>
+#include <ostream>
 #include <string>
 #include <vector>
 
+class Domain;
+class Problem;
+
 namespace hddl {
 
-/**
- * Informacion del dominio necesaria para traducir despues el problema
- * (jerarquia de tipos, constantes y si se ha usado `same`).
- */
-struct DomainMeta {
-    /// nombre del dominio (se reutiliza en el problema: el parser comprueba que coincidan)
-    std::string name;
-    /// tipo -> supertipo inmediato (`object` si no tiene)
-    std::map<std::string, std::string> parents;
-    /// tipos en orden de declaracion (incluidos los implicados)
-    std::vector<std::string> types;
-    /// constantes del dominio: (nombre, tipo)
-    std::vector<std::pair<std::string, std::string> > constants;
-    /// true si algun sitio usa igualdad entre objetos
-    bool usesSame;
+/// Lo que el frontend del dominio deja para el del problema.
+struct DomainInfo {
+    /// tipos para los que se ha declarado `type_member_<tipo>`
+    std::vector<std::string> typeMembers;
+    /// jerarquia de tipos (tipo -> supertipo inmediato)
+    std::map<std::string, std::string> typeParents;
 
-    DomainMeta(void) : usesSame(false) {}
+    DomainInfo(void) {}
+};
+
+/// Acumula los mensajes del frontend y cuenta errores/avisos.
+struct Diagnostics {
+    std::ostream * out;
+    std::string file;
+    int errors;
+    int warnings;
+
+    explicit Diagnostics(std::ostream * o);
+
+    void error(const std::string & msg);
+    void warning(const std::string & msg);
 };
 
 /**
- * @brief Devuelve true si el texto parece un fichero HDDL y no HPDL.
+ * @brief Decide si un texto es HDDL y no HPDL.
  *
- * Se apoya en construcciones que solo existen en HDDL: `:hierarchy`,
- * `:ordered-subtasks`, `:ordered-tasks`, `:subtasks`, una seccion `(:htn` en el
- * problema o la declaracion `(:task ...)` sin bloque de metodos anidado.
+ * Mira la estructura, no la extension: `:hierarchy`/`:ordered-subtasks`/
+ * `:method-preconditions` en los requisitos, metodos en la raiz del dominio,
+ * `(:htn ...)` en el problema o `(:task ...)` sin metodos anidados.
  */
-bool looksLikeHddl(const std::string & text);
+bool looksLike(const std::string & text);
 
 /**
- * @brief Convierte un dominio HDDL a HPDL.
- * @param text contenido del fichero HDDL
- * @param outDomain texto HPDL resultante
- * @param meta informacion que hara falta para el problema
- * @param warnings avisos sobre construcciones omitidas
- * @param error descripcion del fallo si devuelve false
+ * @brief Rellena `domain` a partir de un dominio HDDL.
+ * @param text contenido del fichero
+ * @param origin nombre del fichero (para los mensajes)
+ * @param domain objeto ya creado por PAPI que se va a rellenar
  */
-bool convertDomain(const std::string & text, std::string * outDomain,
-                   DomainMeta * meta, std::vector<std::string> * warnings,
-                   std::string * error);
+bool loadDomain(const std::string & text, const std::string & origin, Domain * domain,
+                Diagnostics * diag, DomainInfo * info);
 
 /**
- * @brief Convierte un problema HDDL a HPDL.
- * @param text contenido del fichero HDDL
- * @param meta informacion devuelta por convertDomain
- * @param outProblem texto HPDL resultante
+ * @brief Rellena `problem` a partir de un problema HDDL.
+ * El dominio tiene que estar cargado en el mismo PAPI.
  */
-bool convertProblem(const std::string & text, const DomainMeta & meta,
-                    std::string * outProblem, std::vector<std::string> * warnings,
-                    std::string * error);
+bool loadProblem(const std::string & text, const std::string & origin, Problem * problem,
+                 Diagnostics * diag, const DomainInfo & info);
 
 /**
  * @brief Lee un fichero completo. Devuelve false si no puede abrirlo.

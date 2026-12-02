@@ -95,29 +95,73 @@ basta pasarle el dominio y el problema tal como vienen de la competicion (o de
 ./build/planner -d domain.hddl -p instance.1.pb.hddl -o plan.txt
 ```
 
-La traduccion a HPDL se hace en memoria y reproduce lo que generaba
-`pandaPIparser -H`, para que un mismo dominio se comporte igual por las dos vias:
+### Arquitectura de entrada
 
-| HDDL | HPDL |
+La entrada esta separada en capas; el **nucleo de planificacion** (`planner/`,
+`constraints/`, `unify/`, `undo/`) solo conoce `Domain` y `Problem` y no cambia
+al anadir un lenguaje:
+
+```
+        texto                         IR (estructuras internas)      nucleo
+  ─────────────────────           ─────────────────────────────   ─────────────
+  HPDL ──[yacc/parser.yy]──────┐
+                               ├──▶ Domain  +  Problem  ────────▶  Plan, agenda,
+  HDDL ──[sexp]──[hddl]────────┘        (tipos, tareas,               causalidad,
+          lexer    builder              metodos, red inicial)         restricciones
+```
+
+- `parser/sexp.{hh,cpp}`: lector generico de expresiones S (solo construye el arbol).
+- `parser/hddl.{hh,cpp}`: frontend HDDL. **Construye `Domain`/`Problem` llamando a
+  la misma API que la gramatica HPDL** (`Domain::addTask/addLiteral/addType`,
+  `CompoundTask`, `Method`, `TaskNetwork`, `TermTable`...). No genera texto
+  intermedio ni vuelve a parsear nada.
+- `yacc/parser.yy`: frontend HPDL (bison), escribe en las mismas estructuras.
+- `PAPI::loadDomain/loadProblem` (`parser/papi.cpp`) es el unico punto que elige
+  frontend: lee el fichero, mira su estructura (`hddl::looksLike`) y delega.
+
+Anadir un tercer lenguaje (por ejemplo un JSON de un LLM) seria otro frontend que
+rellene `Domain`/`Problem`; nada del nucleo cambia.
+
+### Equivalencias y decisiones
+
+| HDDL | Estructura interna |
 |---|---|
-| `(:task t :parameters (...))` + `(:method ...)` en la raiz | metodos anidados dentro de su `(:task ...)` |
-| `:ordered-subtasks` | red secuencial `( a b c )` |
-| `:subtasks` + `:ordering` | red parcial `( [a b] c )`, agrupada por niveles |
-| `:subtasks` sin orden | red en paralelo `[ a b ]` |
-| `(:htn :tasks ...)` en el problema | `(:tasks-goal :tasks ...)` |
-| tipado de objetos | predicados `(type_member_<tipo> ?v - object)` y sus hechos en `:init` |
-| `(= ?a ?b)` sobre objetos | `(same ?a ?b)`, con `(same x x)` en `:init` |
+| `(:task t :parameters (...))` + `(:method ...)` en la raiz | `CompoundTask` + sus `Method` |
+| `:task (t ?a ?b)` de un metodo | los argumentos se mapean a los parametros de la tarea |
+| `:ordered-subtasks` | red secuencial (`TaskNetwork::link` en cadena) |
+| `:subtasks` + `:ordering` | red de orden parcial (`link` por cada `<`) |
+| `:subtasks` sin orden | red en paralelo |
+| `(:htn :tasks ...)` en el problema | red de tareas objetivo |
+| tipado de objetos | tipos reales del motor, sin aplanar |
 | metodo sin subtareas (`:ordered-subtasks (and)`) | accion vacia `noop-empty` |
 
-Si un dominio tiene `(:task ...)` sin metodos, se descarta con aviso; con los
-`:constraints` (que HPDL no puede expresar) pasa lo mismo. El `:goal` PDDL plano
-de algunos problemas IPC no se usa: SIADEX solo planifica redes de tareas, asi que
-el problema debe traer su objetivo en `(:htn ...)`.
+Dos cosas que **no** son traduccion de sintaxis sino necesidades del motor:
 
-Para desactivar la traduccion (por ejemplo para depurar el parser HPDL puro) esta
-`PAPI::setHddlInput(false)`; desde la linea de ordenes no hay opcion porque la
-deteccion es automatica. Los avisos de la traduccion salen por stderr con el
-prefijo `(hddl) warning:`.
+- **Guardas de tipo.** `Plan` no renombra las variables locales de un metodo al
+  expandirlo: solo quedan ligadas las que aparecen en un literal **positivo** de su
+  precondicion. Para las demas se sintetiza `(type_member_<tipo> ?v)` en la
+  precondicion y sus hechos en `:init` (lo mismo que hace `pandaPIparser`, y por el
+  mismo motivo). Las guardas van primero, que es el orden con el que el motor
+  aprovecha la restriccion de tipos.
+- **`same`.** HPDL no expresa igualdad entre objetos, asi que `(= ?a ?b)` se
+  convierte en `(same ?a ?b)` con `(same x x)` en `:init`.
+
+Se ignoran con aviso: `:constraints` (HPDL no las expresa) y el `:goal` PDDL plano
+de algunos problemas IPC (SIADEX solo planifica redes de tareas: el objetivo tiene
+que estar en `(:htn ...)`).
+
+### Estado con los benchmarks IPC de `unified_planning`
+
+27 instancias HDDL pasadas tal cual (tope 30 s): **19 con plan, 7 sin plan, 1 sin
+clasificar** (`2020-to-Factories-simple`). Referencia: el mismo conjunto traducido
+antes con `pandaPIparser`/script daba 20 con plan; de los dos que faltan,
+`2020-to-Woodworking` se queda en `Empty stack` al expandir `cut_board` y
+`2020-to-Factories-simple` no llega a plan. Un caso mejora: `2020-to-Snake` (3
+acciones) resuelve ahora y antes no.
+
+Para desactivar el frontend HDDL esta `PAPI::setHddlInput(false)`; desde la linea
+de ordenes no hay opcion porque la deteccion es automatica. Los avisos salen por
+stderr con el prefijo `(hddl)`.
 
 ---
 
