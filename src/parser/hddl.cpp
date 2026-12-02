@@ -34,6 +34,7 @@
 #include "hpdl/htn/tasknetwork.hh"
 #include "hpdl/lang/effects/andEffect.hh"
 #include "hpdl/lang/effects/literaleffect.hh"
+#include "hpdl/lang/effects/foralleffect.hh"
 #include "hpdl/lang/fluentConstant.hh"
 #include "hpdl/lang/fluentNumber.hh"
 #include "hpdl/lang/fluentVar.hh"
@@ -172,6 +173,18 @@ string sanitize(const string & t) {
     return r;
 }
 
+/// Copia del arbol sustituyendo atomos segun `m`.
+Node renameNode(const Node & n, const map<string, string> & m) {
+    if (!n.list) {
+        map<string, string>::const_iterator it = m.find(n.atom);
+        return it == m.end() ? n : sexp::atom(it->second);
+    }
+    Node r = sexp::list();
+    for (size_t i = 0; i < n.kids.size(); i++)
+        r.kids.push_back(renameNode(n.kids[i], m));
+    return r;
+}
+
 } // namespace
 
 // ---------------------------------------------------------------------------
@@ -197,6 +210,12 @@ public:
     map<string, string> typeParents;
     /// constantes del dominio con su tipo (para las guardas del problema)
     vector<pair<string, string> > constTypes;
+    /// arbol de la precondicion de cada accion (para compilar :goal)
+    map<int, Node> actPre;
+    /// cache literal -> tarea `__goal_*` ya creada
+    map<string, int> achieverCache;
+    /// nombre de cada tarea `__goal_*` (el TaskHeader lo necesita como meta)
+    map<int, string> achieverName;
 
     Builder(Domain * d, Problem * p, Diagnostics * g, int fid)
         : dom(d), prob(p), diag(g), fileid(fid), sameId(-1), noopId(-1) {
@@ -459,6 +478,264 @@ public:
         }
         *pre = ag;
     }
+    // --- compilacion del :goal a red de tareas ----------------------------
+    /**
+     * Aplana un `(and ...)` en literales.
+     */
+    void flattenLiterals(const Node & n, vector<Node> * out) {
+        if (!n.list || n.kids.empty())
+            return;
+        string h = head(n);
+        if (h == "and") {
+            for (size_t i = 1; i < n.kids.size(); i++)
+                flattenLiterals(n.kids[i], out);
+            return;
+        }
+        out->push_back(n);
+    }
+
+    /// Recorre un efecto recogiendo sus literales.
+    /// (dynamic_cast: los `isAndEffect()` de las subclases no son const y en un
+    /// puntero const se llamaria a la version base, que devuelve false.)
+    void collectLiteralEffects(const Effect * e, vector<const LiteralEffect *> * out) {
+        if (!e)
+            return;
+        if (const AndEffect * ae = dynamic_cast<const AndEffect *>(e)) {
+            for (effectcit i = ae->getBegin(); i != ae->getEnd(); i++)
+                collectLiteralEffects(*i, out);
+            return;
+        }
+        if (const LiteralEffect * le = dynamic_cast<const LiteralEffect *>(e)) {
+            out->push_back(le);
+            return;
+        }
+        if (dynamic_cast<const ForallEffect *>(e))
+            diag->warning("efecto :forall no soportado al compilar el :goal");
+    }
+
+    /// ¿Es un literal positivo atomico? (lo que se puede "lograr")
+    bool isPositiveAtom(const Node & n) {
+        if (!n.list || n.kids.empty() || n.kids[0].list)
+            return false;
+        string h = head(n);
+        return h != "not" && h != "and" && h != "or" && h != "forall" && h != "exists" &&
+               h != "imply" && h != "=" && h != "same";
+    }
+
+    /// Clave canonica de un literal (para el cache y la deteccion de ciclos).
+    string literalKey(const Node & n) { return sexp::lower(sexp::dump(n)); }
+
+    /**
+     * Compila un objetivo PDDL a una red de tareas mediante regresion:
+     *
+     *   __goal_<k>_<pred>   se cumple con un metodo por accion que lo produce;
+     *                       ese metodo exige como subtareas las precondiciones
+     *                       positivas de la accion (que a su vez son
+     *                       `__goal_*`, recursivamente) y despues la accion.
+     *
+     * Ademas cada tarea tiene un metodo `already` (precondicion = el propio
+     * literal, sin subtareas) para el caso de que ya se cumpla.
+     *
+     * Los literales negativos de una precondicion no se pueden "lograr": se
+     * dejan como condicion del metodo. `chain` evita ciclos; `depth` acota la
+     * recursion (si se pasa, la precondicion se deja como condicion normal).
+     */
+    int achieverFor(const Node & lit, set<string> * chain, int depth) {
+        if (!isPositiveAtom(lit) || depth > 6)
+            return -1;
+        string key = literalKey(lit);
+        map<string, int>::const_iterator cached = achieverCache.find(key);
+        if (cached != achieverCache.end())
+            return cached->second;
+        if (chain->count(key))
+            return -1; // ciclo: no se genera achiever para este literal
+
+        const Node & headNode = lit;
+        string pname = headNode.kids[0].atom;
+        ldictionaryit pit = SearchDictionary(&dom->ldictionary, pname.c_str());
+        if (pit == dom->ldictionary.end())
+            return -1;
+        int pid = pit->second;
+
+        vector<pkey> gargs;
+        for (size_t a = 1; a < headNode.kids.size(); a++) {
+            if (headNode.kids[a].list)
+                return -1;
+            // un subobjetivo con variables libres (p.ej. `(on ?x b)` sacado de
+            // la precondicion de otra accion) no es un objetivo concreto: se
+            // deja como condicion y lo ligan las guardas de tipo
+            if (isVariableName(headNode.kids[a].atom))
+                return -1;
+            gargs.push_back(constant(headNode.kids[a].atom));
+        }
+
+        ostringstream tn;
+        tn << "__goal_" << achieverCache.size() << "_" << pname;
+        string tname = tn.str();
+        int tid = nameId(tname);
+        CompoundTask * ct = new CompoundTask(tid, newMeta(tname));
+        // se marca antes de bajar para cortar la recursion
+        achieverCache[key] = tid;
+        achieverName[tid] = tname;
+
+        chain->insert(key);
+
+        // --- metodo "ya se cumple" ----------------------------------------
+        {
+            Scope sc;
+            Goal * pre = goal(headNode, &sc);
+            Method * m = new Method(newMeta("m_already_" + tname), ct);
+            m->setPrecondition(pre);
+            TaskNetwork * tn2 = new TaskNetwork();
+            TaskHeader * th = new TaskHeader(noopActionId(), newMetaTH("noop-empty"));
+            tn2->addTask(th);
+            tn2->fixTaskNetwork();
+            m->setTaskNetwork(tn2);
+            ct->addMethod(m);
+        }
+
+        // --- un metodo por accion que produce el literal -------------------
+        tasktablecit it, e = dom->getEndTask();
+        for (it = dom->getBeginTask(); it != e; ++it) {
+            Task * t = (*it).second;
+            if (!t->isPrimitiveTask() || t->getId() == noopId)
+                continue;
+            PrimitiveTask * act = (PrimitiveTask *) t;
+            vector<const LiteralEffect *> leffs;
+            collectLiteralEffects(act->getEffect(), &leffs);
+            for (size_t m = 0; m < leffs.size(); m++) {
+                const LiteralEffect * le = leffs[m];
+                if (!le->getPol() || le->getId() != pid || le->sizep() != (int) gargs.size())
+                    continue;
+
+                // ligar parametros del efecto con los del objetivo
+                Unifier u;
+                map<string, string> rename;
+                bool compatible = true;
+                for (size_t a = 0; a < gargs.size() && compatible; a++) {
+                    pkey ep = le->getParameter((int) a);
+                    if (tt->isVariable(ep)) {
+                        u.addSubstitution(ep.first, gargs[a]);
+                        if (tt->isConstant(gargs[a]))
+                            rename[tt->getVariable(ep)->getName()] =
+                                tt->getConstant(gargs[a])->getName();
+                    }
+                    else if (ep.first != gargs[a].first) {
+                        compatible = false;
+                    }
+                }
+                if (!compatible)
+                    continue;
+
+                // precondicion de la accion: positivos -> subtareas
+                vector<int> subs;
+                vector<Node> conds;
+                map<int, Node>::const_iterator ap = actPre.find(act->getId());
+                if (ap != actPre.end()) {
+                    vector<Node> lits;
+                    flattenLiterals(ap->second, &lits);
+                    for (size_t l = 0; l < lits.size(); l++) {
+                        Node ln = renameNode(lits[l], rename);
+                        if (isPositiveAtom(ln)) {
+                            int sub = achieverFor(ln, chain, depth + 1);
+                            if (sub > 0)
+                                subs.push_back(sub);
+                            else
+                                conds.push_back(ln);
+                        }
+                        else {
+                            conds.push_back(ln);
+                        }
+                    }
+                }
+
+                ostringstream mn;
+                mn << "m_" << tname << "_" << act->getName();
+                Method * meth = new Method(newMeta(mn.str()), ct);
+
+                Goal * pre = 0;
+                if (!conds.empty()) {
+                    Node all = sexp::list();
+                    all.kids.push_back(sexp::atom("and"));
+                    for (size_t c = 0; c < conds.size(); c++)
+                        all.kids.push_back(conds[c]);
+                    Scope sc;
+                    pre = goal(all, &sc);
+                }
+
+                TaskNetwork * tnw = new TaskNetwork();
+                vector<int> idx;
+                for (size_t s = 0; s < subs.size(); s++) {
+                    TaskHeader * sh = new TaskHeader(
+                        subs[s], newMetaTH(achieverName.count(subs[s])
+                                               ? achieverName[subs[s]]
+                                               : "subgoal"));
+                    idx.push_back(tnw->addTask(sh));
+                }
+                TaskHeader * ah =
+                    new TaskHeader(act->getId(), newMetaTH(act->getName()));
+                for (keylistcit p = act->parametersBegin(); p != act->parametersEnd(); p++)
+                    ah->addParameter(*p);
+                ah->varRenaming(&u, 0);
+                int aidx = tnw->addTask(ah);
+                idx.push_back(aidx);
+                for (size_t s = 0; s + 1 < idx.size(); s++)
+                    tnw->link(idx[s], aidx); // subobjetivos antes que la accion
+                tnw->fixTaskNetwork();
+
+                vector<pkey> noLocals;
+                set<int> noSkip;
+                addTypeGuards(&pre, tnw, noLocals, noSkip);
+
+                meth->setPrecondition(pre);
+                meth->setTaskNetwork(tnw);
+                ct->addMethod(meth);
+            }
+        }
+        chain->erase(key);
+
+        dom->addTask(ct);
+        return tid;
+    }
+
+    /// Compila el `:goal` completo a una red de tareas (paralela).
+    TaskNetwork * compileGoal(const Node & goalNode) {
+        vector<Node> lits;
+        flattenLiterals(goalNode, &lits);
+        if (lits.empty()) {
+            diag->error("el :goal no contiene literales planificables");
+            return 0;
+        }
+        TaskNetwork * net = new TaskNetwork();
+        vector<int> heads;
+        set<string> chain;
+        int skipped = 0;
+        for (size_t i = 0; i < lits.size(); i++) {
+            const Node & lit = lits[i];
+            if (!isPositiveAtom(lit)) {
+                diag->warning("parte del :goal no compilable a tareas, se omite: " +
+                              sexp::dump(lit));
+                skipped++;
+                continue;
+            }
+            int tid = achieverFor(lit, &chain, 0);
+            if (tid < 0) {
+                diag->error("no se pudo compilar el objetivo " + sexp::dump(lit));
+                skipped++;
+                continue;
+            }
+            heads.push_back(net->addTask(
+                new TaskHeader(tid, newMetaTH(achieverName.count(tid) ? achieverName[tid]
+                                                                     : "goal"))));
+        }
+        if (heads.empty()) {
+            delete net;
+            return 0;
+        }
+        net->fixTaskNetwork();
+        return net;
+    }
+
     void ensureSamePredicate() {
         if (SearchDictionary(&dom->ldictionary, "same") != dom->ldictionary.end())
             return;
@@ -659,6 +936,8 @@ public:
         PrimitiveTask * t = new PrimitiveTask(noopId, newMeta("noop-empty"));
         t->setPrecondition(0);
         t->setEffect(0);
+        // inline: no debe aparecer en el plan (solo rellena redes vacias)
+        t->setInline();
         dom->addTask(t);
         return noopId;
     }
@@ -884,8 +1163,10 @@ public:
                     }
                 }
                 map<string, Node>::const_iterator g = f.find(":precondition");
-                if (g != f.end())
+                if (g != f.end()) {
+                    actPre[id] = g->second;
                     task->setPrecondition(goal(g->second, &sc));
+                }
                 g = f.find(":effect");
                 task->setEffect(g == f.end() ? 0 : effect(g->second, &sc));
                 dom->addTask(task);
@@ -1165,6 +1446,10 @@ bool looksLike(const std::string & text) {
     }
     if (findSection(body, ":htn"))
         return true;
+    // un (:goal ...) en el problema indica PDDL/HDDL clasico: HPDL usa
+    // (:tasks-goal ...) y rechaza el goal plano
+    if (findSection(body, ":goal"))
+        return true;
     if (findSection(body, ":method"))
         return true;
 
@@ -1245,6 +1530,8 @@ bool loadDomain(const std::string & text, const std::string & origin, Domain * d
         info->typeMembers = b.typeMemberTypes;
         info->typeParents = b.typeParents;
         info->constants = b.constTypes;
+        for (map<int, Node>::const_iterator a = b.actPre.begin(); a != b.actPre.end(); ++a)
+            info->actionPreconditions.push_back(make_pair(a->first, sexp::dump(a->second)));
     }
     return diag->errors == 0;
 }
@@ -1277,6 +1564,13 @@ bool loadProblem(const std::string & text, const std::string & origin, Problem *
 
     Domain * dom = parser_api->domain;
     Builder b(dom, problem, diag, (int) parser_api->files.size());
+    // recuperar las precondiciones del dominio (hacen falta para compilar :goal)
+    for (size_t a = 0; a < info.actionPreconditions.size(); a++) {
+        vector<Node> forms;
+        string perr;
+        if (sexp::parse(info.actionPreconditions[a].second, &forms, &perr) && forms.size() == 1)
+            b.actPre[info.actionPreconditions[a].first] = forms[0];
+    }
 
     // --- objetos -----------------------------------------------------------
     const Node * objSec = findSection(body, ":objects");
@@ -1315,18 +1609,77 @@ bool loadProblem(const std::string & text, const std::string & origin, Problem *
         }
     }
 
-    // --- guardas de tipo: hechos type_member_<tipo> ------------------------
-    // Hay que cubrir tanto los objetos del problema como las constantes del
-    // dominio (`small`, `smooth`... viven en (:constants) del dominio, no en
-    // (:objects)), o las guardas no unificarian con nada.
+    // --- objetivo ----------------------------------------------------------
+    // Dos formas de decir que hay que hacer:
+    //   (:htn :tasks ...)  red de tareas (lo nativo de HTN)
+    //   (:goal (and ...))  objetivo PDDL, que se compila a una red de tareas
+    //                      con una tarea `__goal_<predicado>` por literal
+    const Node * htn = findSection(body, ":htn");
+    const Node * goalSec = findSection(body, ":goal");
+    TaskNetwork * goalNet = 0;
+
+    if (htn) {
+        map<string, Node> fields = fieldsOf(*htn, 1);
+        Builder::Scope sc;
+        goalNet = b.network(fields, &sc);
+        if (fields.count(":constraints"))
+            diag->warning(":constraints del :htn omitidas (HPDL no las expresa)");
+        if (goalSec)
+            diag->warning("el problema trae :htn y :goal; se planifica el :htn y el :goal "
+                          "se ignora");
+    }
+    else if (goalSec) {
+        if (info.actionPreconditions.empty()) {
+            diag->error("no se puede compilar el :goal: el dominio se ha leido en HPDL, "
+                        "que no expone las precondiciones de las acciones. Usa "
+                        "(:tasks-goal ...) o un dominio HDDL");
+            return false;
+        }
+        diag->warning("el problema no trae :htn: se compila el :goal a una red de tareas");
+        const Node & g = goalSec->kids.size() > 1 ? goalSec->kids[1] : sexp::list();
+        goalNet = b.compileGoal(g);
+        if (!goalNet)
+            return false;
+        // las tareas __goal_* se han creado ahora: hay que resolver sus
+        // candidatos (equivalente al preprocesamiento que hace loadDomain)
+        bool ch = true;
+        while (ch) {
+            ch = false;
+            tasktablecit i, e = dom->getEndTask();
+            for (i = dom->getBeginTask(); i != e; i++) {
+                if (!(*i).second->isCompoundTask())
+                    continue;
+                CompoundTask * c = (CompoundTask *) (*i).second;
+                methodcit j, em = c->getEndMethod();
+                for (j = c->getBeginMethod(); j != em; j++) {
+                    TaskNetwork * tn = (*j)->getTaskNetwork();
+                    if (tn)
+                        tn->isWellDefined(diag->out, &ch);
+                }
+            }
+        }
+    }
+    else {
+        diag->error("el problema no tiene :htn ni :goal");
+        return false;
+    }
+
+    // --- hechos de las guardas de tipo -------------------------------------
+    // Se generan despues de montar el objetivo porque compilar un :goal puede
+    // introducir guardas nuevas (dominios sin metodos, solo acciones).
     vector<TypedItem> terms = objects;
     for (size_t k = 0; k < info.constants.size(); k++)
         terms.push_back(TypedItem(info.constants[k].first, info.constants[k].second));
-    for (size_t t = 0; t < info.typeMembers.size(); t++) {
-        const string & tp = info.typeMembers[t];
+
+    vector<string> guardTypes = info.typeMembers;
+    for (size_t k = 0; k < b.typeMemberTypes.size(); k++)
+        if (find(guardTypes.begin(), guardTypes.end(), b.typeMemberTypes[k]) == guardTypes.end())
+            guardTypes.push_back(b.typeMemberTypes[k]);
+
+    for (size_t t = 0; t < guardTypes.size(); t++) {
+        const string & tp = guardTypes[t];
         int id = b.typeMemberId(tp);
         for (size_t k = 0; k < terms.size(); k++) {
-            // ¿el tipo declarado del termino cuelga de `tp`?
             string cur = terms[k].type;
             bool member = false;
             for (int guard = 0; guard < 32 && !cur.empty() && cur != "object"; guard++) {
@@ -1356,20 +1709,6 @@ bool loadProblem(const std::string & text, const std::string & origin, Problem *
             problem->addToInitialState(s);
         }
     }
-
-    // --- objetivo HTN ------------------------------------------------------
-    const Node * htn = findSection(body, ":htn");
-    if (!htn) {
-        diag->error("el problema no tiene seccion :htn (SIADEX solo planifica redes de tareas)");
-        return false;
-    }
-    map<string, Node> fields = fieldsOf(*htn, 1);
-    Builder::Scope sc;
-    TaskNetwork * goalNet = b.network(fields, &sc);
-    if (fields.count(":constraints"))
-        diag->warning(":constraints del :htn omitidas (HPDL no las expresa)");
-    if (findSection(body, ":goal"))
-        diag->warning("el :goal PDDL se ignora: SIADEX planifica la red de tareas de :htn");
 
     bool changes = true;
     while (changes) {

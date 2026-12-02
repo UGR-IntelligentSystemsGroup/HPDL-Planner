@@ -7,7 +7,7 @@ comportamiento del planificador.
 ## Cómo se ejecuta
 
 ```bash
-# con CTest (25 tests, granulares)
+# con CTest (26 tests, granulares)
 ./build.sh && ctest --test-dir build --output-on-failure
 
 # o compilar y ejecutar de una vez
@@ -28,8 +28,8 @@ fallo).
 |---|---|---|
 | Arranque y CLI | `binario_existe`, `ayuda`, `sin_argumentos` | que el binario no arranque o cambie la interfaz de línea de órdenes |
 | Parser | `parse_blocks`, `parse_move`, `parse_hddl` | que un dominio válido deje de parsear |
-| Planificación (golden) | `plan_blocks`, `plan_move`, `plan_hddl`, `plan_hddl_const`, `plan_bloques`, `determinismo` | que el motor devuelva **otro plan** sin querer |
-| Entradas inválidas | `rechaza_goal_plano`, `rechaza_sintaxis`, `rechaza_dominio_incorrecto` | que se acepten dominios/problemas mal formados o que se genere un plan con ellos |
+| Planificación (golden) | `plan_blocks`, `plan_move`, `plan_hddl`, `plan_hddl_const`, `plan_goal_hddl`, `plan_bloques`, `determinismo` | que el motor devuelva **otro plan** sin querer |
+| Entradas inválidas | `rechaza_goal_plano` (dominio HPDL: el `:goal` no se puede compilar), `rechaza_sintaxis`, `rechaza_dominio_incorrecto` | que se acepten dominios/problemas mal formados o que se genere un plan con ellos |
 | Formatos de salida | `salida_texto` (`-o`), `salida_xml` (`-x`), `arbol` (`-t`), `format_output` | que se rompa la salida en texto, XML o el árbol de descomposición |
 | Python embebido | `plan_bloques` | que el intérprete embebido deje de funcionar (se omite si se compiló sin `python3-dev`) |
 | Invariantes del repo | `includes_resueltos`, `gramatica_sincronizada`, `sin_python2`, `layout`, `sin_flex_bison_en_cmake`, `parser_reproducible` | regresiones del refactor: includes huérfanos, `generated/` desincronizado, vuelta a la API de Python 2, pérdida de la estructura de subsistemas, vuelta a exigir flex/bison |
@@ -48,13 +48,11 @@ cambio altera un plan de forma deliberada, hay que actualizar el golden.
 
 ## Limitaciones conocidas
 
-- **Segfault con *goals* PDDL planos** (`(:goal (and ...))`). El planificador
-  imprime `Los goal 'planos' de pddl no están soportados.` y a continuación
-  muere por señal. Es un fallo **preexistente**, no introducido por estos
-  cambios: la rama de la gramática avisa por `errflow` pero no llama a
-  `yyerror`, así que el error no se contabiliza y el proceso sigue con el
-  objetivo sin definir. El test `rechaza_goal_plano` comprueba el contrato (se
-  avisa y **no** se genera plan), no el fallo.
+- **`:goal` plano con dominio HPDL.** El frontend HDDL compila el `:goal` a una red
+  de tareas, pero necesita las precondiciones de las acciones, que solo conoce si el
+  dominio se ha leído en HDDL. Con un dominio HPDL se emite un error explicando que
+  ahí el objetivo se escribe con `(:tasks-goal ...)` (antes el parser moría con
+  segfault). El test `rechaza_goal_plano` cubre ese caso.
 - **El código de salida del planificador es 0 aunque haya errores de parseo**
   (lo decide así su `main`). Por eso los tests de rechazo comprueban el texto de
   error en lugar del código de retorno.

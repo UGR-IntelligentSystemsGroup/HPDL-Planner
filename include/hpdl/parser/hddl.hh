@@ -40,6 +40,9 @@ struct DomainInfo {
     std::map<std::string, std::string> typeParents;
     /// constantes del dominio: (nombre, tipo)
     std::vector<std::pair<std::string, std::string> > constants;
+    /// precondicion de cada accion serializada (id -> s-expresion), para poder
+    /// compilar un :goal en el frente del problema
+    std::vector<std::pair<int, std::string> > actionPreconditions;
 
     DomainInfo(void) {}
 };

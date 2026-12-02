@@ -132,8 +132,9 @@ rellene `Domain`/`Problem`; nada del nucleo cambia.
 | `:subtasks` + `:ordering` | red de orden parcial (`link` por cada `<`) |
 | `:subtasks` sin orden | red en paralelo |
 | `(:htn :tasks ...)` en el problema | red de tareas objetivo |
+| `(:goal (and ...))` en el problema | red de tareas compilada (ver abajo) |
 | tipado de objetos | tipos reales del motor, sin aplanar |
-| metodo sin subtareas (`:ordered-subtasks (and)`) | accion vacia `noop-empty` |
+| metodo sin subtareas (`:ordered-subtasks (and)`) | accion vacia `noop-empty` (inline) |
 
 Dos cosas que **no** son traduccion de sintaxis sino necesidades del motor:
 
@@ -146,24 +147,46 @@ Dos cosas que **no** son traduccion de sintaxis sino necesidades del motor:
 - **`same`.** HPDL no expresa igualdad entre objetos, asi que `(= ?a ?b)` se
   convierte en `(same ?a ?b)` con `(same x x)` en `:init`.
 
-Se ignoran con aviso: `:constraints` (HPDL no las expresa) y el `:goal` PDDL plano
-de algunos problemas IPC (SIADEX solo planifica redes de tareas: el objetivo tiene
-que estar en `(:htn ...)`).
+Se ignoran con aviso: `:constraints` (HPDL no las expresa).
+
+### `:goal` PDDL
+
+Si el problema trae `(:goal ...)` en vez de `(:htn ...)`, el frontend lo **compila a
+una red de tareas** por regresion, que es lo unico que el motor sabe planificar:
+
+- por cada literal del objetivo se crea `__goal_<k>_<predicado>`;
+- cada tarea tiene un metodo `already` (su precondicion es el propio literal, red
+  vacia) y un metodo por cada accion que produce ese literal;
+- el metodo de una accion exige como **subtareas** sus precondiciones positivas
+  (que se compilan igual, recursivamente) y despues la accion;
+- las precondiciones negativas no se pueden "lograr": quedan como condicion.
+
+Un `chain` de literales en curso corta los ciclos y la recursion se acota a 6
+niveles (lo que no se puede compilar se deja como condicion normal). Solo se
+compilan **conjunciones de literales positivos con argumentos constantes**: `not`,
+`or`, `forall`, `exists` e `imply` se omiten con aviso.
+
+La compilacion necesita las precondiciones de las acciones, asi que **solo esta
+disponible con dominios leidos en HDDL**; con un dominio HPDL se emite un error
+explicando que ahi el objetivo se escribe con `(:tasks-goal ...)`.
+
+```bash
+# dominio y problema en PDDL/HDDL clasico: solo :goal, sin :htn
+./build/planner -d blocks.hddl -p problema.hddl -o plan.txt
+```
 
 ### Estado con los benchmarks IPC de `unified_planning`
 
-28 instancias HDDL pasadas tal cual (tope 30 s): **18 con plan y 10 sin plan**. La
-misma bateria traducida a HPDL con el script de apoyo que se uso antes del frontend
-da el mismo veredicto en 27 de las 28; la unica diferencia es `2020-to-Robot`, que
-solo resuelve por la via nativa. Sin plan: PCP, Assembly, Blocksworld-HPDDL,
-Elevator, Factories-simple, Hiking, Logistics, Multiarm, Satellite-GTOHP y Snake.
+28 instancias HDDL pasadas tal cual (tope 30 s): **18 resueltas** (17 con acciones y
+`2020-to-Robot`, cuyo plan es vacio: su HTN ya no requiere nada) y 10 sin plan. La
+misma bateria traducida a HPDL con el script de apoyo da el mismo veredicto.
 
-Esos diez no fallan por lectura: en los casos revisados (Snake, Factories-simple,
-Woodworking) la traza del frontend nativo es identica a la del `.hpdl` equivalente,
-y el veredicto de la bateria completa coincide con el de esa via en 27 de 28. El
-problema es de busqueda: en `2020-to-Factories-simple` la recursion
-(`m_get_resource` -> `construct_factory` -> `m_get_resource`) agota la pila; en los
-`*-Learned` y `GTOHP` el objetivo real esta en el `:goal` plano que SIADEX no usa.
+Los que quedan sin plan no fallan por lectura: en los casos revisados (Snake,
+Factories-simple, Woodworking) la traza del frontend nativo coincide con la del
+`.hpdl` equivalente. El problema es de busqueda: en `2020-to-Factories-simple` la
+recursion (`m_get_resource` -> `construct_factory` -> `m_get_resource`) agota la
+pila; en los `*-Learned` y `GTOHP` el objetivo real esta en el `:goal` plano, que
+esos problemas acompanan de un `:htn` (y entonces manda el `:htn`).
 
 El orden de las guardas influye en la busqueda (es un heuristico, no semantica):
 con las guardas al final Childsnack y Entertainment no encuentran plan; con ellas
@@ -212,7 +235,7 @@ nombre suelto, asi que basta con anadir `include/` al *include path*.
 
 ## Tests
 
-Bateria de tests de integracion (25 tests, sin dependencias externas), pensada para
+Bateria de tests de integracion (26 tests, sin dependencias externas), pensada para
 detectar regresiones en el build, el parser, la planificacion y la estructura del repo:
 
 ```bash
