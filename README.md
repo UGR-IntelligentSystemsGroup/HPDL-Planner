@@ -1,9 +1,9 @@
 # HPDL-Planner
 
 Planificador/optimizador **HTN** (Hierarchical Task Network) con tareas compuestas de
-orden parcial, planificacion temporal y numerica. El lenguaje de entrada es **HPDL**;
-tambien puedes transformar dominios HDDL con
-[pandaPIparser](https://github.com/panda-planner-dev/pandaPIparser).
+orden parcial, planificacion temporal y numerica. El lenguaje de entrada es **HPDL**,
+pero tambien lee **HDDL** (el de las competiciones IPC) directamente, sin traduccion
+previa: ver [HDDL](#hddl).
 
 Articulo de referencia: <https://www.aaai.org/Papers/ICAPS/2006/ICAPS06-007.pdf>
 
@@ -85,6 +85,42 @@ Los dominios/problemas de ejemplo estan en `examples/` (ver `examples/README.md`
 
 ---
 
+## HDDL
+
+El planificador reconoce el formato HDDL por la estructura del fichero, asi que
+basta pasarle el dominio y el problema tal como vienen de la competicion (o de
+`unified_planning`): no hace falta `pandaPIparser` ni ninguna bandera.
+
+```bash
+./build/planner -d domain.hddl -p instance.1.pb.hddl -o plan.txt
+```
+
+La traduccion a HPDL se hace en memoria y reproduce lo que generaba
+`pandaPIparser -H`, para que un mismo dominio se comporte igual por las dos vias:
+
+| HDDL | HPDL |
+|---|---|
+| `(:task t :parameters (...))` + `(:method ...)` en la raiz | metodos anidados dentro de su `(:task ...)` |
+| `:ordered-subtasks` | red secuencial `( a b c )` |
+| `:subtasks` + `:ordering` | red parcial `( [a b] c )`, agrupada por niveles |
+| `:subtasks` sin orden | red en paralelo `[ a b ]` |
+| `(:htn :tasks ...)` en el problema | `(:tasks-goal :tasks ...)` |
+| tipado de objetos | predicados `(type_member_<tipo> ?v - object)` y sus hechos en `:init` |
+| `(= ?a ?b)` sobre objetos | `(same ?a ?b)`, con `(same x x)` en `:init` |
+| metodo sin subtareas (`:ordered-subtasks (and)`) | accion vacia `noop-empty` |
+
+Si un dominio tiene `(:task ...)` sin metodos, se descarta con aviso; con los
+`:constraints` (que HPDL no puede expresar) pasa lo mismo. El `:goal` PDDL plano
+de algunos problemas IPC no se usa: SIADEX solo planifica redes de tareas, asi que
+el problema debe traer su objetivo en `(:htn ...)`.
+
+Para desactivar la traduccion (por ejemplo para depurar el parser HPDL puro) esta
+`PAPI::setHddlInput(false)`; desde la linea de ordenes no hay opcion porque la
+deteccion es automatica. Los avisos de la traduccion salen por stderr con el
+prefijo `(hddl) warning:`.
+
+---
+
 ## Estructura del codigo
 
 ```
@@ -122,7 +158,7 @@ nombre suelto, asi que basta con anadir `include/` al *include path*.
 
 ## Tests
 
-Bateria de tests de integracion (22 tests, sin dependencias externas), pensada para
+Bateria de tests de integracion (24 tests, sin dependencias externas), pensada para
 detectar regresiones en el build, el parser, la planificacion y la estructura del repo:
 
 ```bash

@@ -13,6 +13,7 @@
 #include <vector>
 #include "hpdl/unify/unify.hh"
 #include "hpdl/py/pythonWrapper.hh"
+#include "hpdl/parser/hddl.hh"
 class Domain;
 class Problem;
 class TermTable;
@@ -167,6 +168,17 @@ class PAPI {
     bool errors;
 
     /**
+    * Traduccion automatica HDDL -> HPDL (ver hpdl/parser/hddl.hh). Los ficheros
+    * HDDL se reconocen por su estructura, asi que no hace falta indicar el
+    * formato: se puede pasar indistintamente un .hpdl o un .hddl.
+    * Se desactiva con setHddlInput(false).
+    */
+    inline void setHddlInput(bool v=true) {hddlInput = v;}
+
+    /// true si el ultimo dominio leido venia en HDDL
+    inline bool wasHddl(void) const {return hddlDomain;}
+
+    /**
     * Devuelve el n�mero de errores detectados en el fichero de problema
     **/
     inline int getNProblemErrors(void) const {return n_problem_errors;};
@@ -197,6 +209,16 @@ class PAPI {
     int n_problem_warnings;
     int n_domain_errors;
     int n_domain_warnings;
+
+    // traduccion HDDL -> HPDL (ver hpdl/parser/hddl.hh)
+    bool hddlInput;
+    bool hddlDomain;
+    hddl::DomainMeta hddlMeta;
+
+    /// Lee `fileName`; si es HDDL y la traduccion esta activa, devuelve el
+    /// texto HPDL equivalente y deja `hddlDomain`/`hddlMeta` actualizados.
+    bool readDomainText(const char * fileName, std::string * text, bool * converted);
+    bool readProblemText(const char * fileName, std::string * text, bool * converted);
 };
 
 extern PAPI * parser_api;

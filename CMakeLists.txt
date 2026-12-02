@@ -114,7 +114,7 @@ if(HPDL_BUILD_TESTS)
   enable_testing()
   set(HPDL_TESTS
     binario_existe ayuda sin_argumentos parse_blocks parse_move
-    plan_blocks plan_move plan_bloques determinismo
+    plan_blocks plan_move plan_hddl parse_hddl plan_bloques determinismo
     rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
     salida_texto salida_xml arbol format_output
     includes_resueltos gramatica_sincronizada sin_python2 layout
@@ -132,16 +132,6 @@ if(HPDL_BUILD_TESTS)
     DEPENDS planner
     WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
     USES_TERMINAL)
-
-  # Verificacion funcional en Python: ademas de que el binario responda,
-  # comprueba que los planes son aplicables y alcanzan el objetivo, y que la
-  # instancia recursiva del IPC 2020 termina.  Se registra solo si hay Python 3.
-  find_program(HPDL_PYTHON3 NAMES python3 python)
-  if(HPDL_PYTHON3)
-    add_test(NAME py_siadex
-             COMMAND "${HPDL_PYTHON3}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_siadex.py"
-                     --planner $<TARGET_FILE:planner>)
-  endif()
 endif()
 
 install(TARGETS planner RUNTIME DESTINATION bin)

@@ -7,7 +7,7 @@ comportamiento del planificador.
 ## Cómo se ejecuta
 
 ```bash
-# con CTest (22 tests, granulares)
+# con CTest (24 tests, granulares)
 ./build.sh && ctest --test-dir build --output-on-failure
 
 # o compilar y ejecutar de una vez
@@ -27,8 +27,8 @@ fallo).
 | Grupo | Tests | Protege contra |
 |---|---|---|
 | Arranque y CLI | `binario_existe`, `ayuda`, `sin_argumentos` | que el binario no arranque o cambie la interfaz de línea de órdenes |
-| Parser | `parse_blocks`, `parse_move` | que un dominio válido deje de parsear |
-| Planificación (golden) | `plan_blocks`, `plan_move`, `plan_bloques`, `determinismo` | que el motor devuelva **otro plan** sin querer |
+| Parser | `parse_blocks`, `parse_move`, `parse_hddl` | que un dominio válido deje de parsear |
+| Planificación (golden) | `plan_blocks`, `plan_move`, `plan_hddl`, `plan_bloques`, `determinismo` | que el motor devuelva **otro plan** sin querer |
 | Entradas inválidas | `rechaza_goal_plano`, `rechaza_sintaxis`, `rechaza_dominio_incorrecto` | que se acepten dominios/problemas mal formados o que se genere un plan con ellos |
 | Formatos de salida | `salida_texto` (`-o`), `salida_xml` (`-x`), `arbol` (`-t`), `format_output` | que se rompa la salida en texto, XML o el árbol de descomposición |
 | Python embebido | `plan_bloques` | que el intérprete embebido deje de funcionar (se omite si se compiló sin `python3-dev`) |

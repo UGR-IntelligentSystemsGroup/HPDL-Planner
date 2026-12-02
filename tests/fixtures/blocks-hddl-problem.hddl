@@ -1,0 +1,16 @@
+(define (problem blocks-hddl-3)
+  (:domain blocks-hddl)
+  (:objects a b c - block)
+
+  (:htn
+    :tasks (and
+      (t1 (do-stack a b))
+      (t2 (do-unstack a b)))
+    :ordering (and
+      (< t1 t2))
+    :constraints ())
+
+  (:init
+    (ontable a) (ontable b) (ontable c)
+    (clear a) (clear b) (clear c)
+    (handempty)))
