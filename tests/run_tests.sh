@@ -158,6 +158,54 @@ t_format_output() {
     local got; got="$(python3 "$ROOT/tools/format_output.py" "$TMP/tree.txt" 2>&1 || true)"
     eq "format_output.py: arbol en formato pandaPIparser" "$got" "$(cat "$EXP/format_output.blocks")"
 }
+# Subtareas repetidas: cada ocurrencia recibe su id (antes se comia el 2)
+t_format_output_repeat() {
+    if ! command -v python3 >/dev/null 2>&1; then
+        skip "format_output.py repeat" "no hay python3"; return
+    fi
+    run -t -d "$FIX/repeat.hpdl" -p "$FIX/repeat-problem.hpdl" > "$TMP/repeat.tree"
+    local got; got="$(python3 "$ROOT/tools/format_output.py" "$TMP/repeat.tree" 2>/dev/null || true)"
+    eq "format_output.py: subtareas repetidas conservan sus ids" "$got" "$(cat "$EXP/format_output.repeat")"
+    has "format_output.py: m-main lista 1 2 3" "$got" "m-main 1 2 3"
+}
+# Orden de expansion: los ids de las hojas siguen la traza, no el nombre
+t_format_output_order() {
+    if ! command -v python3 >/dev/null 2>&1; then
+        skip "format_output.py order" "no hay python3"; return
+    fi
+    run -t -d "$FIX/order.hpdl" -p "$FIX/order-problem.hpdl" > "$TMP/order.tree"
+    local got; got="$(python3 "$ROOT/tools/format_output.py" "$TMP/order.tree" 2>/dev/null || true)"
+    eq "format_output.py: ids en orden de expansion" "$got" "$(cat "$EXP/format_output.order")"
+    has "format_output.py: sub -> m-sub 5" "$got" "2 sub a -> m-sub 5"
+}
+
+panda_parser() {
+    if command -v pandaPIparser >/dev/null 2>&1; then command -v pandaPIparser; return; fi
+    if [ -x "$HOME/tools/pandaPIparser/pandaPIparser" ]; then
+        echo "$HOME/tools/pandaPIparser/pandaPIparser"; return
+    fi
+}
+# pandaPIparser valida los planes formateados de los dos dominios de repro
+t_panda_valida() {
+    if ! command -v python3 >/dev/null 2>&1; then
+        skip "pandaPIparser valida los planes" "no hay python3"; return
+    fi
+    local P; P="$(panda_parser)"
+    if [ -z "$P" ]; then
+        skip "pandaPIparser valida los planes" "pandaPIparser no encontrado"; return
+    fi
+    local d res
+    for d in repeat order; do
+        run -t -d "$FIX/$d.hpdl" -p "$FIX/$d-problem.hpdl" > "$TMP/$d.tree"
+        python3 "$ROOT/tools/format_output.py" "$TMP/$d.tree" > "$TMP/$d.plan" 2>/dev/null || true
+        res="$({ "$P" -v "$FIX/$d.hddl" "$FIX/$d-problem.hddl" "$TMP/$d.plan" 2>&1 || true; } | tr -d '\r' | sed -e 's/\x1b\[[0-9;]*m//g' | tail -1)"
+        has "$d: pandaPIparser valida el plan formateado" "$res" "Plan verification result: true"
+    done
+    # Control negativo: el plan con el id comido se rechaza
+    sed 's/m-main 1 2 3/m-main 1 3/' "$TMP/repeat.plan" > "$TMP/repeat-bad.plan"
+    res="$({ "$P" -v "$FIX/repeat.hddl" "$FIX/repeat-problem.hddl" "$TMP/repeat-bad.plan" 2>&1 || true; } | tr -d '\r' | sed -e 's/\x1b\[[0-9;]*m//g' | tail -1)"
+    has "control negativo: plan con id comido rechazado" "$res" "Plan verification result: false"
+}
 
 # --------------------------------------------------------------------------
 # 17-21  invariantes estructurales (protegen el refactor y la limpieza)
@@ -226,7 +274,8 @@ t_parser_reproducible() {
 # --------------------------------------------------------------------------
 TESTS="binario_existe ayuda sin_argumentos parse_blocks parse_move plan_blocks plan_move
 plan_bloques determinismo rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
-salida_texto salida_xml arbol format_output includes_resueltos gramatica_sincronizada
+salida_texto salida_xml arbol format_output format_output_repeat format_output_order
+panda_valida includes_resueltos gramatica_sincronizada
 sin_python2 layout sin_flex_bison_en_cmake parser_reproducible"
 
 if [ "$ONLY" = "all" ]; then

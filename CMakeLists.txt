@@ -116,7 +116,8 @@ if(HPDL_BUILD_TESTS)
     binario_existe ayuda sin_argumentos parse_blocks parse_move
     plan_blocks plan_move plan_bloques determinismo
     rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
-    salida_texto salida_xml arbol format_output
+    salida_texto salida_xml arbol format_output format_output_repeat
+    format_output_order panda_valida
     includes_resueltos gramatica_sincronizada sin_python2 layout
     sin_flex_bison_en_cmake parser_reproducible)
   foreach(t ${HPDL_TESTS})
