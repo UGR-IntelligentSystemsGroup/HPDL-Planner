@@ -1,6 +1,0 @@
-(define (problem order-1)
-  (:domain order)
-  (:objects a - obj)
-  (:htn :parameters () :subtasks (and (main a)))
-  (:init (ready a))
-  (:goal (and (did a))))

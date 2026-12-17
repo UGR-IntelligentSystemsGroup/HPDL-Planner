@@ -1,9 +1,9 @@
 # HPDL-Planner
 
 Planificador/optimizador **HTN** (Hierarchical Task Network) con tareas compuestas de
-orden parcial, planificacion temporal y numerica. El lenguaje de entrada es **HPDL**;
-tambien puedes transformar dominios HDDL con
-[pandaPIparser](https://github.com/panda-planner-dev/pandaPIparser).
+orden parcial, planificacion temporal y numerica. El lenguaje de entrada es **HPDL**,
+pero tambien lee **HDDL** (el de las competiciones IPC) directamente, sin traduccion
+previa: ver [HDDL](#hddl).
 
 Articulo de referencia: <https://www.aaai.org/Papers/ICAPS/2006/ICAPS06-007.pdf>
 
@@ -85,6 +85,119 @@ Los dominios/problemas de ejemplo estan en `examples/` (ver `examples/README.md`
 
 ---
 
+## HDDL
+
+El planificador reconoce el formato HDDL por la estructura del fichero, asi que
+basta pasarle el dominio y el problema tal como vienen de la competicion (o de
+`unified_planning`): no hace falta `pandaPIparser` ni ninguna bandera.
+
+```bash
+./build/planner -d domain.hddl -p instance.1.pb.hddl -o plan.txt
+```
+
+### Arquitectura de entrada
+
+La entrada esta separada en capas; el **nucleo de planificacion** (`planner/`,
+`constraints/`, `unify/`, `undo/`) solo conoce `Domain` y `Problem` y no cambia
+al anadir un lenguaje:
+
+```
+        texto                         IR (estructuras internas)      nucleo
+  ─────────────────────           ─────────────────────────────   ─────────────
+  HPDL ──[yacc/parser.yy]──────┐
+                               ├──▶ Domain  +  Problem  ────────▶  Plan, agenda,
+  HDDL ──[sexp]──[hddl]────────┘        (tipos, tareas,               causalidad,
+          lexer    builder              metodos, red inicial)         restricciones
+```
+
+- `parser/sexp.{hh,cpp}`: lector generico de expresiones S (solo construye el arbol).
+- `parser/hddl.{hh,cpp}`: frontend HDDL. **Construye `Domain`/`Problem` llamando a
+  la misma API que la gramatica HPDL** (`Domain::addTask/addLiteral/addType`,
+  `CompoundTask`, `Method`, `TaskNetwork`, `TermTable`...). No genera texto
+  intermedio ni vuelve a parsear nada.
+- `yacc/parser.yy`: frontend HPDL (bison), escribe en las mismas estructuras.
+- `PAPI::loadDomain/loadProblem` (`parser/papi.cpp`) es el unico punto que elige
+  frontend: lee el fichero, mira su estructura (`hddl::looksLike`) y delega.
+
+Anadir un tercer lenguaje (por ejemplo un JSON de un LLM) seria otro frontend que
+rellene `Domain`/`Problem`; nada del nucleo cambia.
+
+### Equivalencias y decisiones
+
+| HDDL | Estructura interna |
+|---|---|
+| `(:task t :parameters (...))` + `(:method ...)` en la raiz | `CompoundTask` + sus `Method` |
+| `:task (t ?a ?b)` de un metodo | los argumentos se mapean a los parametros de la tarea |
+| `:ordered-subtasks` | red secuencial (`TaskNetwork::link` en cadena) |
+| `:subtasks` + `:ordering` | red de orden parcial (`link` por cada `<`) |
+| `:subtasks` sin orden | red en paralelo |
+| `(:htn :tasks ...)` en el problema | red de tareas objetivo |
+| `(:goal (and ...))` en el problema | red de tareas compilada (ver abajo) |
+| tipado de objetos | tipos reales del motor, sin aplanar |
+| metodo sin subtareas (`:ordered-subtasks (and)`) | accion vacia `noop-empty` (inline) |
+
+Dos cosas que **no** son traduccion de sintaxis sino necesidades del motor:
+
+- **Guardas de tipo.** `Plan` no renombra las variables locales de un metodo al
+  expandirlo: solo quedan ligadas las que aparecen en un literal **positivo** de su
+  precondicion. Para las demas se sintetiza `(type_member_<tipo> ?v)` en la
+  precondicion y sus hechos en `:init` (lo mismo que hace `pandaPIparser`, y por el
+  mismo motivo). Las guardas van primero, que es el orden con el que el motor
+  aprovecha la restriccion de tipos.
+- **`same`.** HPDL no expresa igualdad entre objetos, asi que `(= ?a ?b)` se
+  convierte en `(same ?a ?b)` con `(same x x)` en `:init`.
+
+Se ignoran con aviso: `:constraints` (HPDL no las expresa).
+
+### `:goal` PDDL
+
+Si el problema trae `(:goal ...)` en vez de `(:htn ...)`, el frontend lo **compila a
+una red de tareas** por regresion, que es lo unico que el motor sabe planificar:
+
+- por cada literal del objetivo se crea `__goal_<k>_<predicado>`;
+- cada tarea tiene un metodo `already` (su precondicion es el propio literal, red
+  vacia) y un metodo por cada accion que produce ese literal;
+- el metodo de una accion exige como **subtareas** sus precondiciones positivas
+  (que se compilan igual, recursivamente) y despues la accion;
+- las precondiciones negativas no se pueden "lograr": quedan como condicion.
+
+Un `chain` de literales en curso corta los ciclos y la recursion se acota a 6
+niveles (lo que no se puede compilar se deja como condicion normal). Solo se
+compilan **conjunciones de literales positivos con argumentos constantes**: `not`,
+`or`, `forall`, `exists` e `imply` se omiten con aviso.
+
+La compilacion necesita las precondiciones de las acciones, asi que **solo esta
+disponible con dominios leidos en HDDL**; con un dominio HPDL se emite un error
+explicando que ahi el objetivo se escribe con `(:tasks-goal ...)`.
+
+```bash
+# dominio y problema en PDDL/HDDL clasico: solo :goal, sin :htn
+./build/planner -d blocks.hddl -p problema.hddl -o plan.txt
+```
+
+### Estado con los benchmarks IPC de `unified_planning`
+
+28 instancias HDDL pasadas tal cual (tope 30 s): **18 resueltas** (17 con acciones y
+`2020-to-Robot`, cuyo plan es vacio: su HTN ya no requiere nada) y 10 sin plan. La
+misma bateria traducida a HPDL con el script de apoyo da el mismo veredicto.
+
+Los que quedan sin plan no fallan por lectura: en los casos revisados (Snake,
+Factories-simple, Woodworking) la traza del frontend nativo coincide con la del
+`.hpdl` equivalente. El problema es de busqueda: en `2020-to-Factories-simple` la
+recursion (`m_get_resource` -> `construct_factory` -> `m_get_resource`) agota la
+pila; en los `*-Learned` y `GTOHP` el objetivo real esta en el `:goal` plano, que
+esos problemas acompanan de un `:htn` (y entonces manda el `:htn`).
+
+El orden de las guardas influye en la busqueda (es un heuristico, no semantica):
+con las guardas al final Childsnack y Entertainment no encuentran plan; con ellas
+al principio, Snake lo pierde. Se deja al principio, como pandaPIparser.
+
+Para desactivar el frontend HDDL esta `PAPI::setHddlInput(false)`; desde la linea
+de ordenes no hay opcion porque la deteccion es automatica. Los avisos salen por
+stderr con el prefijo `(hddl)`.
+
+---
+
 ## Estructura del codigo
 
 ```
@@ -122,7 +235,7 @@ nombre suelto, asi que basta con anadir `include/` al *include path*.
 
 ## Tests
 
-Bateria de tests de integracion (25 tests, sin dependencias externas), pensada para
+Bateria de tests de integracion (26 tests, sin dependencias externas), pensada para
 detectar regresiones en el build, el parser, la planificacion y la estructura del repo:
 
 ```bash

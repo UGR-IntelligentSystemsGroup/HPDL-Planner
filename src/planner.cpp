@@ -35,7 +35,7 @@ extern void check_key(void);
 
 void sintaxis(string progName)
 {
-    *errflow << "Syntax: " << progName << " [options] --domain_file (-d) <domain.pddl> --problem_file (-p) <problem.pddl>" << endl << endl;
+    *errflow << "Syntax: " << progName << " [options] --domain_file (-d) <domain.hpdl|hddl> --problem_file (-p) <problem.hpdl|hddl>" << endl << endl;
     *errflow << "Options:" << endl;
     *errflow << "\t--help (-h):\tShows this screen." << endl;
     *errflow << "\t--debug (-g):\tRuns the planner on debug mode." << endl;

@@ -1,6 +1,0 @@
-(define (problem repeat-1)
-  (:domain repeat)
-  (:objects a - obj)
-  (:htn :parameters () :subtasks (and (main a)))
-  (:init (ready a))
-  (:goal (and (done a))))

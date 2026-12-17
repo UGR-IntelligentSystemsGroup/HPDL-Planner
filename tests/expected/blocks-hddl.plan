@@ -1,0 +1,4 @@
+:action (pick-up a)
+:action (stack a b)
+:action (unstack a b)
+:action (put-down a)
