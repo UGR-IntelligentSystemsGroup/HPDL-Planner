@@ -1,7 +1,0 @@
-(define (problem const-hddl-1)
-  (:domain const-hddl)
-  (:objects office - loc)
-  (:init
-    (at home))
-  (:htn
-    :tasks (go office)))

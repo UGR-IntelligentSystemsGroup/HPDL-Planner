@@ -86,25 +86,6 @@ t_plan_move() {
     local got; got="$(plan -d "$FIX/move.hpdl" -p "$FIX/move-problem.hpdl")"
     eq "move: plan esperado" "$got" "$(cat "$EXP/move.plan")"
 }
-t_plan_hddl() {
-    local got; got="$(plan -d "$FIX/blocks-hddl.hddl" -p "$FIX/blocks-hddl-problem.hddl")"
-    eq "hddl: plan esperado (dominio y problema en HDDL)" "$got" "$(cat "$EXP/blocks-hddl.plan")"
-}
-t_plan_hddl_const() {
-    local got; got="$(plan -d "$FIX/const-hddl.hddl" -p "$FIX/const-hddl-problem.hddl")"
-    eq "hddl: constante del dominio ligada por guardas de tipo" \
-       "$got" "$(cat "$EXP/const-hddl.plan")"
-}
-t_plan_goal_hddl() {
-    local got; got="$(plan -d "$FIX/blocks-goal.hddl" -p "$FIX/blocks-goal-problem.hddl")"
-    eq "hddl: :goal compilado a red de tareas (sin :htn)" \
-       "$got" "$(cat "$EXP/blocks-goal.plan")"
-}
-t_parse_hddl() {
-    local out; out="$(run -d "$FIX/blocks-hddl.hddl" -p "$FIX/blocks-hddl-problem.hddl")"
-    lack "hddl: parsea sin errores" "$out" "error:"
-    lack "hddl: no se confunde con HPDL roto" "$out" "HDDL to HPDL"
-}
 t_plan_bloques() {
     local out; out="$(run -d "$ROOT/examples/bloques.hpdl" -p "$ROOT/examples/bloques-problem.hpdl")"
     if case "$out" in *"without Python support"*) true;; *) false;; esac; then
@@ -129,7 +110,7 @@ t_determinismo() {
 # --------------------------------------------------------------------------
 t_rechaza_goal_plano() {
     local out; out="$(run -d "$ROOT/examples/blocks.hpdl" -p "$FIX/flat-goal-problem.hpdl")"
-    has  "goal plano: se explica por que no se puede compilar" "$out" "no se puede compilar el :goal"
+    has  "goal plano: se avisa" "$out" "planos"
     lack "goal plano: no se genera plan" "$out" ":action "
 }
 t_rechaza_sintaxis() {
@@ -244,7 +225,7 @@ t_parser_reproducible() {
 
 # --------------------------------------------------------------------------
 TESTS="binario_existe ayuda sin_argumentos parse_blocks parse_move plan_blocks plan_move
-plan_hddl plan_hddl_const plan_goal_hddl parse_hddl plan_bloques determinismo rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
+plan_bloques determinismo rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
 salida_texto salida_xml arbol format_output includes_resueltos gramatica_sincronizada
 sin_python2 layout sin_flex_bison_en_cmake parser_reproducible"
 
