@@ -1,0 +1,23 @@
+(define (domain repeat)
+  (:requirements :strips :htn-expansion)
+
+  (:predicates
+     (ready ?x)
+     (did ?x)
+     (done ?x))
+
+  (:action part
+     :parameters (?x)
+     :precondition (ready ?x)
+     :effect (did ?x))
+
+  (:action tick
+     :parameters (?x)
+     :precondition (did ?x)
+     :effect (and (not (did ?x)) (done ?x)))
+
+  (:task main
+     :parameters (?x)
+     (:method m-main
+        :tasks ( (part ?x) (part ?x) (tick ?x) )))
+)

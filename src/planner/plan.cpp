@@ -2,6 +2,8 @@
 #include <string>
 #include <iostream>
 #include <math.h>
+#include <algorithm>
+#include <cstring>
 #include "hpdl/domain/problem.hh"
 #include "hpdl/domain/domain.hh"
 #include "hpdl/planner/causalTable.hh"
@@ -583,16 +585,57 @@ bool Plan::mainLoop(void) {
 //
 // Comprueba si la tarea 'th' -que se va a expandir- es identica (mismo
 // identificador de tarea declarada y mismos argumentos) a alguno de sus
-// ancestros en la rama que se esta explorando. Volver a expandirla solo
-// reproduce un estado de descomposicion ya visitado: con metodos recursivos
-// (p.ej. m-drive-to-via en el dominio Transport) el DFS genera ramas de
-// profundidad infinita, no retrocede nunca y agota la memoria sin llegar a
-// explorar las alternativas que si llevan al plan.
+// ancestros en la rama que se esta explorando Y el estado no ha cambiado
+// desde que ese ancestro se expandio.
+//
+// Lo primero evita la recursion infinita cuando el metodo se llama a si
+// mismo sin avanzar (p.ej. m-drive-to-via del Transport); lo segundo es lo
+// que deja vivir a la recursion legitima de una tarea HTN que modela un
+// procedimiento iterativo: la tarea se repite con los mismos argumentos, pero
+// entre iteracion e iteracion se han ejecutado acciones y el estado ya no es
+// el mismo. Solo se poda cuando tarea, argumentos y estado coinciden: ahi la
+// descomposicion es exactamente la misma que ya se intento.
 //
 // La cadena de ancestros se recorre con Task::getParent(), que apunta a la
 // tarea del metodo que genero a la actual; para cada eslabon se compara la
 // instancia ya instanciada (getParentHeader(), con argumentos en firme).
-static bool isRepeatedInBranch(const Task * th) {
+
+// Huella del estado: FNV-1a de 64 bits sobre los literales de la tabla del
+// estado, ordenados para que no dependa del orden de iteracion de los buckets.
+static unsigned long long stateFingerprint(State * st) {
+    const unsigned long long FNV_OFFSET = 1469598103934665603ULL;
+    const unsigned long long FNV_PRIME = 1099511628211ULL;
+    ISTable * table = st->getLiteralTable();
+    vector<unsigned long long> parts;
+    parts.reserve(table->size());
+    for (ISTable::iterator it = table->begin(); it != table->end(); ++it) {
+        const Literal * lit = it->second;
+        unsigned long long h = FNV_OFFSET;
+        h ^= (unsigned long long)((unsigned int)lit->getId());
+        h *= FNV_PRIME;
+        const KeyList * ps = lit->getParameters();
+        h ^= (unsigned long long)((unsigned int)ps->size());
+        h *= FNV_PRIME;
+        for (KeyList::const_iterator k = ps->begin(); k != ps->end(); ++k) {
+            h ^= (unsigned long long)((unsigned int)k->first);
+            h *= FNV_PRIME;
+            unsigned int bits = 0;
+            memcpy(&bits, &(k->second), sizeof(bits));
+            h ^= (unsigned long long)bits;
+            h *= FNV_PRIME;
+        }
+        parts.push_back(h);
+    }
+    sort(parts.begin(), parts.end());
+    unsigned long long total = FNV_OFFSET;
+    for (size_t i = 0; i < parts.size(); i++) {
+        total ^= parts[i];
+        total *= FNV_PRIME;
+    }
+    return total;
+}
+
+static bool isRepeatedInBranch(const Task * th, unsigned long long currentState) {
     const KeyList * params = th->getParameters();
     const Task * p = th->getParent();
     // Cota de seguridad por si la cadena de ancestros estuviera corrupta
@@ -601,11 +644,17 @@ static bool isRepeatedInBranch(const Task * th) {
         if (instance != 0 && instance != th
                 && instance->getId() == th->getId()
                 && *(instance->getParameters()) == *params) {
-            return true;
+            // Sin huella registrada (ancestro no expandido por selectTask) se
+            // mantiene la poda conservadora de siempre.
+            if (!instance->hasExpansionState()
+                    || instance->getExpansionState() == currentState)
+                return true;
         }
         if (p != th && p->getId() == th->getId()
                 && *(p->getParameters()) == *params) {
-            return true;
+            if (!p->hasExpansionState()
+                    || p->getExpansionState() == currentState)
+                return true;
         }
         p = p->getParent();
     }
@@ -731,10 +780,11 @@ bool Plan::selectTask(StackNode * context) {
                 *errflow << endl;
             }
 
-            // Poda de ciclos: si esta tarea repite un ancestro de la rama no
-            // se expande. Se trata igual que una tarea sin candidatos, para
-            // que el bucle elija otra tarea de la agenda.
-            if (isRepeatedInBranch(thfather)) {
+            // Poda de ciclos: si esta tarea repite un ancestro de la rama con
+            // el mismo estado no se expande. Se trata igual que una tarea sin
+            // candidatos, para que el bucle elija otra tarea de la agenda.
+            unsigned long long hereState = stateFingerprint(state);
+            if (isRepeatedInBranch(thfather, hereState)) {
                 if (FLAG_VERBOSE) {
                     *errflow << "(### " << stack.size()
                         << " ###) FAIL!!: Task already expanded in this"
@@ -743,6 +793,10 @@ bool Plan::selectTask(StackNode * context) {
                 context->offspring = 0;
                 continue;
             }
+
+            // Se guarda el estado en el que se expande: los descendientes
+            // comparan contra el para no confundir progreso con ciclo.
+            thfather->setExpansionState(hereState);
 
             // obtenemos las tareas del dominio que unifican con la definicion
             // de tarea en la red de tareas.
@@ -1554,6 +1608,9 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
                         // registrar de donde provengo
                         TaskHeader * th = ((TaskHeader *) tasknetwork->getTask(
                                     context->taskid));
+                        if (!th->hasExpansionState())
+                            th->setExpansionState(stateFingerprint(state));
+                        t->setExpansionState(th->getExpansionState());
                         t->setParent(th->getParent());
                         t->setParentMethod(th->getParentMethod());
                         t->setParentHeader(th);

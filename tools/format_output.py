@@ -9,24 +9,55 @@ from collections import OrderedDict
 # ------------------------------------------------------------------------------
 # ------------------------------------------------------------------------------
 
-def parse_plan(lines, tasklist):
-    """ Produces the plan part in the final output """
+def parse_plan(lines, tasklist, leaves=None):
+    """ Produces the plan part in the final output
+
+    Los ids salen del orden de expansion: los bloques Tarea:<id> sin :method
+    de la traza son las hojas primitivas en el orden en que el planificador las
+    expandio, asi que se emparejan posicionalmente con las lineas :action. Si
+    las dos secuencias de nombres no coinciden (traza rara, goal_action,
+    backtracking), se avisa por stderr y se cae al emparejado por nombre.
+    """
     output = []
     output.append("==>")
 
     used_ids = []    # List of already included ids
 
+    # Limpia las lineas :action y se queda con las que van al plan
+    actions = []
     for action in lines:
         line = action.replace(":action ", "")
         line = re.sub('_primitive', '', line)
-        identifier_list = get_subtasks_ids([line], tasklist, used_ids, plan=True)
-        identifier = identifier_list[0]
-        
+        # Ignore goal_action
+        if "goal_action" in line[1:-1]:
+            continue
+        actions.append(line)
+
+    ids = None
+    if leaves is not None:
+        leaf_ids = [ident for ident in leaves
+                    if ident in tasklist and "goal_action" not in tasklist[ident]]
+        leaf_names = [re.sub('_primitive', '', tasklist[ident][1:-1])
+                      for ident in leaf_ids]
+        plan_names = [line[1:-1] for line in actions]
+        if leaf_names == plan_names:
+            ids = leaf_ids
+        else:
+            sys.stderr.write(
+                "[format_output] aviso: la traza de hojas %s no cuadra con el "
+                "plan %s; emparejando por nombre\n" % (leaf_names, plan_names))
+
+    for i, line in enumerate(actions):
+        if ids is not None:
+            identifier = ids[i]
+            if identifier in used_ids:
+                identifier = get_subtasks_ids([line], tasklist, used_ids, plan=True)[0]
+        else:
+            identifier = get_subtasks_ids([line], tasklist, used_ids, plan=True)[0]
+
         used_ids.append(identifier)
 
-        # Ignore goal_action
-        if not "goal_action" in line[1:-1]:
-            output.append(str(identifier) + " " + line[1:-1])
+        output.append(str(identifier) + " " + line[1:-1])
 
     return output
 
@@ -46,7 +77,8 @@ def get_DT(output_part):
     roots = remove_goal_action_from_root(roots, tasks_ids)
 
     # Construct the decomposition tree    
-    return parse_DT(tasks_headers, info, roots, tasks_ids), tasks_headers
+    leaves = [task[0] for task in info if task[1] is None]
+    return parse_DT(tasks_headers, info, roots, tasks_ids), tasks_headers, leaves
 
 # ------------------------------------------------------------------------------
 
@@ -69,6 +101,10 @@ def get_tasks(tasks, unif):
     tasks_names = OrderedDict()
 
     for line in lines:
+        # Las lineas :action no son cabeceras de tarea (no tienen id de tarea,
+        # su id es el del plan); contaminarian los candidatos por nombre.
+        if ":action" in line:
+            continue
         identifier =  re.search(r"\[([0-9_]+)\]", line).group(1)
 
         # Instantiate variables
@@ -102,25 +138,21 @@ def get_method_info(text):
     roots = blocks[0].split("Root:")[1].split("-")
     roots.remove('\n')
 
-    # Remove empty lines
-    while '\n' in blocks:
-        blocks.remove('\n')
-
-    # Get unifications, if any
-    unif_text = blocks[-1].split('\n')
-    # Convert to dict
-    unif = {}
-    if not "Tarea" in blocks[-1]: # Make sure there are unifications
-        for u in unif_text:
-            if u:
-                u = u.split(' <- ')
-                unif[u[0]] = u[1]
-
+    # Solo los bloques con Tarea:<id> son tareas; el bloque que va despues de
+    # la ultima tarea (si tiene lineas) son las unificaciones. No se puede
+    # recortar por posicion (blocks[1:-1]): con dos "===" seguidos el ultimo
+    # bloque de tarea quedaba fuera.
     info = []
-    for block in blocks[1:-1:]:
-        if block != '\n':
-            inf = parse_block(block)
-            info.append(inf)
+    unif = {}
+    for block in blocks[1:]:
+        if "Tarea:" in block:
+            info.append(parse_block(block))
+        else:
+            for u in block.split('\n'):
+                u = u.strip()
+                if u and " <- " in u:
+                    var, value = u.split(' <- ', 1)
+                    unif[var] = value
 
     return info, roots, unif
 
@@ -153,19 +185,22 @@ def parse_block(block):
 # ------------------------------------------------------------------------------
 
 def get_subtasks_ids(subtasks, taskslist, used_ids, plan=False):
+    """ Ids de una lista de subtareas, un id distinto por ocurrencia.
+
+    Cada nombre se consume en orden de aparicion en taskslist: con subtareas
+    repetidas la segunda ocurrencia recibe el siguiente id libre con ese
+    nombre (antes un dic decidia por nombre y se comia el id, y pandaPIparser
+    rechazaba el plan por tarea huerfana).
+    """
     ids = []
-    dic = {}  
-    
+    assigned = []  # ids ya asignados en esta misma llamada
+
     for subt in subtasks:
         for ident, name in taskslist.items():
-            if name == subt:
-                if ident not in used_ids: # If id not already used in another task
-                    if not plan:    # If we are not looking ids for the plan part
-                        if not dic.get(name, None):
-                            ids.append(ident)
-                            dic.setdefault(name, ident)                    
-                    else:
-                        ids.append(ident)
+            if name == subt and ident not in used_ids and ident not in assigned:
+                ids.append(ident)
+                assigned.append(ident)
+                break
 
     return ids
 
@@ -184,7 +219,7 @@ def parse_DT(tasks, info, roots, tasks_names):
         method = task[1]
 
         if method != None:
-            used_ids.extend(ident)  # Mark actual id as used
+            used_ids.append(ident)  # Mark actual id as used
             subtasks = get_subtasks_ids(task[2], tasks, used_ids)
             used_ids.extend(subtasks) # Mark subtasks ids as used
 
@@ -222,8 +257,8 @@ def main(argv):
     # Removing empty lines    
     lines = list(filter(None, output_parts[1].splitlines()))
 
-    decomposition, tasklist = get_DT(output_parts[0])
-    plan = parse_plan(lines, tasklist)
+    decomposition, tasklist, leaves = get_DT(output_parts[0])
+    plan = parse_plan(lines, tasklist, leaves)
     plan.extend(decomposition)
 
     # ----------------------------------------------------------------------

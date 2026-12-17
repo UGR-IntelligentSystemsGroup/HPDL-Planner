@@ -1,0 +1,54 @@
+; Dominio HDDL (formato de las competiciones HTN) para comprobar que el
+; planificador lo lee sin necesidad de traducirlo con pandaPIparser.
+(define (domain blocks-hddl)
+  (:requirements :typing :hierarchy :negative-preconditions)
+  (:types block - object)
+
+  (:predicates
+    (on ?x - block ?y - block)
+    (ontable ?x - block)
+    (clear ?x - block)
+    (handempty)
+    (holding ?x - block))
+
+  (:task do-stack :parameters (?x - block ?y - block))
+  (:task do-unstack :parameters (?x - block ?y - block))
+
+  ; orden total declarado con :ordered-subtasks
+  (:method m-do-stack
+    :parameters (?x - block ?y - block)
+    :task (do-stack ?x ?y)
+    :ordered-subtasks (and
+      (pick-up ?x)
+      (stack ?x ?y)))
+
+  ; orden parcial declarado con :subtasks + :ordering
+  (:method m-do-unstack
+    :parameters (?x - block ?y - block)
+    :task (do-unstack ?x ?y)
+    :subtasks (and
+      (t1 (unstack ?x ?y))
+      (t2 (put-down ?x)))
+    :ordering (and
+      (< t1 t2)))
+
+  (:action pick-up
+    :parameters (?x - block)
+    :precondition (and (clear ?x) (ontable ?x) (handempty))
+    :effect (and (not (ontable ?x)) (not (clear ?x)) (not (handempty)) (holding ?x)))
+
+  (:action put-down
+    :parameters (?x - block)
+    :precondition (holding ?x)
+    :effect (and (not (holding ?x)) (clear ?x) (handempty) (ontable ?x)))
+
+  (:action stack
+    :parameters (?x - block ?y - block)
+    :precondition (and (holding ?x) (clear ?y))
+    :effect (and (not (holding ?x)) (not (clear ?y)) (clear ?x) (handempty) (on ?x ?y)))
+
+  (:action unstack
+    :parameters (?x - block ?y - block)
+    :precondition (and (on ?x ?y) (clear ?x) (handempty))
+    :effect (and (holding ?x) (clear ?y) (not (clear ?x)) (not (handempty)) (not (on ?x ?y))))
+)

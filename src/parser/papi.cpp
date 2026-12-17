@@ -1,5 +1,6 @@
 #include "hpdl/parser/papi.hh"
 #include <string>
+#include <sstream>
 #include "hpdl/parser/MyLexer.hh"
 #include "hpdl/domain/problem.hh"
 #include "hpdl/domain/domain.hh"
@@ -33,6 +34,8 @@ PAPI::PAPI(void)
     n_problem_warnings=0;
     n_domain_errors=0;
     n_domain_warnings=0;
+    hddlInput=true;
+    hddlDomain=false;
 };
 
 bool PAPI::parse(const char * domainfile, const char * problemfile, bool fast)
@@ -141,19 +144,43 @@ ofstream * openwfile(const char * fileName)
     return tmp;
 }
 
+/*!
+ * Carga del dominio. Es aqui donde se elige el frontend: se lee el fichero, se
+ * mira su estructura y, si es HDDL, lo compila el frontend nativo
+ * (hddl::loadDomain) sobre el mismo objeto Domain; en otro caso se parsea con
+ * la gramatica HPDL. El resto del programa no sabe de que lenguaje venia.
+ */
 Domain * PAPI::loadDomain(const char * domainfile)
 {
-    ifstream * domainf =NULL;
-    domainf = openfile(domainfile);
     domain= 0;
-    if(domainf){
-    domain= loadDomain(domainf,domainfile);
-    delete domainf;
-    domainf =0;
+
+    std::string text;
+    if(!hddl::readWholeFile(domainfile,&text)){
+        *errflow << "Unable to open file: " << domainfile << "\n";
+        this->errors = true;
+        return domain;
     }
-    else
-    this->errors = true;
-    return domain;
+
+    if(hddlInput && hddl::looksLike(text)){
+        fileid = files.size();
+        files.push_back(domainfile);
+        domain = new Domain();
+        hddl::Diagnostics diag(errflow);
+        hddlDomain = true;
+        hddl::loadDomain(text,domainfile,domain,&diag,&hddlInfo);
+        n_domain_errors = diag.errors;
+        n_domain_warnings = diag.warnings;
+        if(diag.errors){
+            this->errors = true;
+            *errflow << "################################################################################" << endl;
+            *errflow << diag.errors << " errors " << diag.warnings << " warnings parsing domain file: " << domainfile << endl;
+            *errflow << "--------------------------------------------------------------------------------" << endl;
+        }
+        return domain;
+    }
+
+    istringstream flow(text);
+    return loadDomain(&flow,domainfile);
 }
 
 Domain * PAPI::loadDomain(istream * flow, const char * debugname)
@@ -183,18 +210,34 @@ Domain * PAPI::loadDomain(istream * flow, const char * debugname)
 
 Problem * PAPI::loadProblem(const char * problemfile)
 {
-    ifstream * problemf =NULL;
-    problemf = openfile(problemfile);
     problem = 0;
-    if(problemf) {
-    problem =loadProblem(problemf,problemfile);
-    delete problemf;
-    problemf =NULL;
-    }
-    else
-    this->errors =true;
 
-    return problem;
+    std::string text;
+    if(!hddl::readWholeFile(problemfile,&text)){
+        *errflow << "Unable to open file: " << problemfile << "\n";
+        this->errors =true;
+        return problem;
+    }
+
+    if(hddlInput && hddl::looksLike(text)){
+        fileid = files.size();
+        files.push_back(problemfile);
+        problem = new Problem(domain);
+        hddl::Diagnostics diag(errflow);
+        hddl::loadProblem(text,problemfile,problem,&diag,hddlInfo);
+        n_problem_errors = diag.errors;
+        n_problem_warnings = diag.warnings;
+        if(diag.errors){
+            this->errors = true;
+            *errflow << "################################################################################" << endl;
+            *errflow << diag.errors << " errors " << diag.warnings << " warnings parsing problem file: " << problemfile << endl;
+            *errflow << "--------------------------------------------------------------------------------" << endl;
+        }
+        return problem;
+    }
+
+    istringstream flow(text);
+    return loadProblem(&flow,problemfile);
 }
 
 Problem * PAPI::loadProblem(istream * flow, const char * debugname){

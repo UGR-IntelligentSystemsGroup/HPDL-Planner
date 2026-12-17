@@ -1,0 +1,5 @@
+(define (problem order-1)
+  (:domain order)
+  (:objects a)
+  (:init (ready a))
+  (:tasks-goal :tasks (main a)))

@@ -41,9 +41,9 @@ class Task : public Expression, public Header
          * @brief Constructor
          * @param name el nombre de la tarea
          */
-        Task(int id, int mid) :Header(id,mid) {parent=0; parentMethod=0;parentHeader=0; uni =0;};
+        Task(int id, int mid) :Header(id,mid) {parent=0; parentMethod=0;parentHeader=0; uni =0; expansionState=0; expansionStateSet=false;};
 
-        Task(int id, int mid, const KeyList * v) :Header(id,mid,v) {parent=0;parentMethod=0;parentHeader=0;uni=0;};
+        Task(int id, int mid, const KeyList * v) :Header(id,mid,v) {parent=0;parentMethod=0;parentHeader=0;uni=0; expansionState=0; expansionStateSet=false;};
 
         virtual ~Task(void) {};
 
@@ -131,6 +131,18 @@ class Task : public Expression, public Header
         inline void setParentHeader(TaskHeader * h) {parentHeader= h;};
 
         /**
+        * Huella del estado en el momento en que esta tarea se expandio. La poda
+        * de ciclos la usa para distinguir una recursion infinita (misma tarea,
+        * mismos argumentos y mismo estado) de una repeticion legitima en la que
+        * han pasado acciones entre medias.
+        */
+        inline void setExpansionState(unsigned long long h) {expansionState= h; expansionStateSet= true;};
+
+        inline bool hasExpansionState(void) const {return expansionStateSet;};
+
+        inline unsigned long long getExpansionState(void) const {return expansionState;};
+
+        /**
         * Devuelve el unificador que se utiliz� para sustituir a mis variables
         * en caso de que est� totalemente instanciada
         * null en caso de que no exista.
@@ -169,6 +181,8 @@ class Task : public Expression, public Header
         * La TaskHeader a la que sustitu� en la red de tareas.
         */
         TaskHeader * parentHeader;
+        unsigned long long expansionState;
+        bool expansionStateSet;
 
         /**
         * El unificador que se utiliz� para hacer la sustituci�n de mis variables.

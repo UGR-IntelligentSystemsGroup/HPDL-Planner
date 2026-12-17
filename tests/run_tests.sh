@@ -86,6 +86,38 @@ t_plan_move() {
     local got; got="$(plan -d "$FIX/move.hpdl" -p "$FIX/move-problem.hpdl")"
     eq "move: plan esperado" "$got" "$(cat "$EXP/move.plan")"
 }
+t_plan_hddl() {
+    local got; got="$(plan -d "$FIX/blocks-hddl.hddl" -p "$FIX/blocks-hddl-problem.hddl")"
+    eq "hddl: plan esperado (dominio y problema en HDDL)" "$got" "$(cat "$EXP/blocks-hddl.plan")"
+}
+t_plan_hddl_const() {
+    local got; got="$(plan -d "$FIX/const-hddl.hddl" -p "$FIX/const-hddl-problem.hddl")"
+    eq "hddl: constante del dominio ligada por guardas de tipo" \
+       "$got" "$(cat "$EXP/const-hddl.plan")"
+}
+t_plan_goal_hddl() {
+    local got; got="$(plan -d "$FIX/blocks-goal.hddl" -p "$FIX/blocks-goal-problem.hddl")"
+    eq "hddl: :goal compilado a red de tareas (sin :htn)" \
+       "$got" "$(cat "$EXP/blocks-goal.plan")"
+}
+t_plan_iteracion() {
+    # Recursion legitima: la tarea se repite con los mismos argumentos pero el
+    # estado avanza entre iteraciones (a1, a2, fin). La poda de ciclos no debe
+    # confundirla con un ciclo infinito.
+    local got; got="$(plan -d "$FIX/iteracion.hpdl" -p "$FIX/iteracion-problem.hpdl")"
+    eq "iteracion: recursion con progreso da su plan" \
+       "$got" "$(cat "$EXP/iteracion.plan")"
+}
+t_ciclo_sin_avance() {
+    # Recursion que no cambia el estado: se poda y no hay plan (sin colgarse).
+    local out; out="$(run -d "$FIX/ciclo.hpdl" -p "$FIX/ciclo-problem.hpdl")"
+    lack "ciclo: un bucle que no avanza no da plan" "$out" ":action "
+}
+t_parse_hddl() {
+    local out; out="$(run -d "$FIX/blocks-hddl.hddl" -p "$FIX/blocks-hddl-problem.hddl")"
+    lack "hddl: parsea sin errores" "$out" "error:"
+    lack "hddl: no se confunde con HPDL roto" "$out" "HDDL to HPDL"
+}
 t_plan_bloques() {
     local out; out="$(run -d "$ROOT/examples/bloques.hpdl" -p "$ROOT/examples/bloques-problem.hpdl")"
     if case "$out" in *"without Python support"*) true;; *) false;; esac; then
@@ -110,7 +142,7 @@ t_determinismo() {
 # --------------------------------------------------------------------------
 t_rechaza_goal_plano() {
     local out; out="$(run -d "$ROOT/examples/blocks.hpdl" -p "$FIX/flat-goal-problem.hpdl")"
-    has  "goal plano: se avisa" "$out" "planos"
+    has  "goal plano: se explica por que no se puede compilar" "$out" "no se puede compilar el :goal"
     lack "goal plano: no se genera plan" "$out" ":action "
 }
 t_rechaza_sintaxis() {
@@ -157,6 +189,54 @@ t_format_output() {
     run -t -d "$ROOT/examples/blocks.hpdl" -p "$ROOT/examples/blocks-problem.hpdl" > "$TMP/tree.txt"
     local got; got="$(python3 "$ROOT/tools/format_output.py" "$TMP/tree.txt" 2>&1 || true)"
     eq "format_output.py: arbol en formato pandaPIparser" "$got" "$(cat "$EXP/format_output.blocks")"
+}
+# Subtareas repetidas: cada ocurrencia recibe su id (antes se comia el 2)
+t_format_output_repeat() {
+    if ! command -v python3 >/dev/null 2>&1; then
+        skip "format_output.py repeat" "no hay python3"; return
+    fi
+    run -t -d "$FIX/repeat.hpdl" -p "$FIX/repeat-problem.hpdl" > "$TMP/repeat.tree"
+    local got; got="$(python3 "$ROOT/tools/format_output.py" "$TMP/repeat.tree" 2>/dev/null || true)"
+    eq "format_output.py: subtareas repetidas conservan sus ids" "$got" "$(cat "$EXP/format_output.repeat")"
+    has "format_output.py: m-main lista 1 2 3" "$got" "m-main 1 2 3"
+}
+# Orden de expansion: los ids de las hojas siguen la traza, no el nombre
+t_format_output_order() {
+    if ! command -v python3 >/dev/null 2>&1; then
+        skip "format_output.py order" "no hay python3"; return
+    fi
+    run -t -d "$FIX/order.hpdl" -p "$FIX/order-problem.hpdl" > "$TMP/order.tree"
+    local got; got="$(python3 "$ROOT/tools/format_output.py" "$TMP/order.tree" 2>/dev/null || true)"
+    eq "format_output.py: ids en orden de expansion" "$got" "$(cat "$EXP/format_output.order")"
+    has "format_output.py: sub -> m-sub 5" "$got" "2 sub a -> m-sub 5"
+}
+
+panda_parser() {
+    if command -v pandaPIparser >/dev/null 2>&1; then command -v pandaPIparser; return; fi
+    if [ -x "$HOME/tools/pandaPIparser/pandaPIparser" ]; then
+        echo "$HOME/tools/pandaPIparser/pandaPIparser"; return
+    fi
+}
+# pandaPIparser valida los planes formateados de los dos dominios de repro
+t_panda_valida() {
+    if ! command -v python3 >/dev/null 2>&1; then
+        skip "pandaPIparser valida los planes" "no hay python3"; return
+    fi
+    local P; P="$(panda_parser)"
+    if [ -z "$P" ]; then
+        skip "pandaPIparser valida los planes" "pandaPIparser no encontrado"; return
+    fi
+    local d res
+    for d in repeat order; do
+        run -t -d "$FIX/$d.hpdl" -p "$FIX/$d-problem.hpdl" > "$TMP/$d.tree"
+        python3 "$ROOT/tools/format_output.py" "$TMP/$d.tree" > "$TMP/$d.plan" 2>/dev/null || true
+        res="$({ "$P" -v "$FIX/$d.hddl" "$FIX/$d-problem.hddl" "$TMP/$d.plan" 2>&1 || true; } | tr -d '\r' | sed -e 's/\x1b\[[0-9;]*m//g' | tail -1)"
+        has "$d: pandaPIparser valida el plan formateado" "$res" "Plan verification result: true"
+    done
+    # Control negativo: el plan con el id comido se rechaza
+    sed 's/m-main 1 2 3/m-main 1 3/' "$TMP/repeat.plan" > "$TMP/repeat-bad.plan"
+    res="$({ "$P" -v "$FIX/repeat.hddl" "$FIX/repeat-problem.hddl" "$TMP/repeat-bad.plan" 2>&1 || true; } | tr -d '\r' | sed -e 's/\x1b\[[0-9;]*m//g' | tail -1)"
+    has "control negativo: plan con id comido rechazado" "$res" "Plan verification result: false"
 }
 
 # --------------------------------------------------------------------------
@@ -225,8 +305,9 @@ t_parser_reproducible() {
 
 # --------------------------------------------------------------------------
 TESTS="binario_existe ayuda sin_argumentos parse_blocks parse_move plan_blocks plan_move
-plan_bloques determinismo rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
-salida_texto salida_xml arbol format_output includes_resueltos gramatica_sincronizada
+plan_hddl plan_hddl_const plan_goal_hddl plan_iteracion ciclo_sin_avance parse_hddl plan_bloques determinismo rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
+salida_texto salida_xml arbol format_output format_output_repeat format_output_order
+panda_valida includes_resueltos gramatica_sincronizada
 sin_python2 layout sin_flex_bison_en_cmake parser_reproducible"
 
 if [ "$ONLY" = "all" ]; then
