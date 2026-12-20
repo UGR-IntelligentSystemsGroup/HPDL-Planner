@@ -7,6 +7,7 @@
 #include "hpdl/common/constants.hh"
 #include "hpdl/py/pythonWrapper.hh"
 #include "hpdl/parser/papi.hh"
+#include "hpdl/engine/engine.hh"
 #include "hpdl/lang/effects/literaleffect.hh"
 #include "hpdl/domain/domain.hh"
 #include "hpdl/domain/problem.hh"
@@ -24,7 +25,7 @@ using namespace std;
 static PyObject* siadex_ver(PyObject *self, PyObject *args) {
     if(!PyArg_ParseTuple(args, ":numargs"))
         return NULL;
-    return Py_BuildValue("s", parser_api->ver());
+    return Py_BuildValue("s", pythonEngine()->getAPI()->ver());
 };
 
 /**
@@ -38,6 +39,10 @@ static PyObject* siadex_ver(PyObject *self, PyObject *args) {
  * y es de uso interno.
  */
 static Literal * buildLiteral(PyObject * args, bool effect){
+    Engine * engine = pythonEngine();
+    Domain * domain = engine->getDomain();
+    TermTable * termtable = engine->getTermTable();
+    ostream * errflow = PythonWrapper::errOf();
     PyObject * o, * e;
     const char * name;
     Literal * lit=0;
@@ -76,7 +81,7 @@ static Literal * buildLiteral(PyObject * args, bool effect){
 	else
 	{
 	    if(effect)
-		lit = new LiteralEffect(idCounter++,domain->metainfo.size());
+		lit = new LiteralEffect(engine->takeId(),domain->metainfo.size());
 	    else
 		lit = new LiteralGoal(posit->second,domain->metainfo.size());
 	    mt = new Meta(name,0,-1);
@@ -154,10 +159,11 @@ static Literal * buildLiteral(PyObject * args, bool effect){
  * Devuelve 0 si hay éxito. Otro número en otro caso.
  */
 static PyObject * add_literal(PyObject * self, PyObject * args){
+    Engine * engine = pythonEngine();
     LiteralEffect * lit = (LiteralEffect *) buildLiteral(args,true);
     if(lit == 0)
 	return Py_BuildValue("i", -1);
-    current_plan->addToState(lit);
+    engine->getCurrentPlan()->addToState(lit);
     return Py_BuildValue("i", 0);
 }
 
@@ -171,12 +177,13 @@ static PyObject * add_literal(PyObject * self, PyObject * args){
  */
 static PyObject * get_lunifiers(PyObject * self, PyObject * args){
 
+    Engine * engine = pythonEngine();
     pair<unsigned int, unsigned int> p(0,0);
     UnifierTable * ut;
     LiteralGoal * lit = (LiteralGoal *) buildLiteral(args,false);
     if(lit == 0)
 	return Py_BuildValue("()");
-    ut = lit->getUnifiers(current_plan->getState(),0,true,&p);
+    ut = lit->getUnifiers(engine->getCurrentPlan()->getState(),0,true,&p);
     ut->print(&cerr);
     delete ut;
     return Py_BuildValue("()");

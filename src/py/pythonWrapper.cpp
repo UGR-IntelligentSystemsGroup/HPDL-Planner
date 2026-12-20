@@ -10,13 +10,51 @@ bool FLAG_TRUSTED=true;
 #include "hpdl/domain/domain.hh"
 #include "hpdl/domain/problem.hh"
 #include "hpdl/parser/papi.hh"
+#include "hpdl/engine/engine.hh"
 #include "pyAPI.cpp"
 
 using namespace std;
 
+// Sesion a la que pertenecen los tipos siadex del interprete embebido. Los
+// callbacks de Python no reciben contexto; se resuelve por aqui.
+static Engine * python_engine = 0;
+
+Engine * pythonEngine(void)
+{
+    return python_engine;
+}
+
+ostream * PythonWrapper::errOf(void)
+{
+    return python_engine ? python_engine->err() : &cerr;
+}
 
 PythonWrapper::PythonWrapper(void)
+    : engine(0)
 {
+    initInterpreter();
+}
+
+PythonWrapper::PythonWrapper(Engine * e)
+    : engine(e)
+{
+    initInterpreter();
+}
+
+void PythonWrapper::setEngine(Engine * e)
+{
+    engine = e;
+    python_engine = e;
+}
+
+Engine * PythonWrapper::getEngine(void) const
+{
+    return engine;
+}
+
+void PythonWrapper::initInterpreter(void)
+{
+    python_engine = engine;
     Py_Initialize();
 
     // En Python 3 el modulo se crea con PyModule_Create y hay que registrarlo
@@ -34,7 +72,7 @@ PythonWrapper::PythonWrapper(void)
     modules.push_back(PyImport_ImportModule("siadex"));
 
     if(modules[1] == 0){
-        *errflow << "Fatal Error: Python is unable to load module 'siadex'" << endl;
+        *PythonWrapper::errOf() << "Fatal Error: Python is unable to load module 'siadex'" << endl;
         exit(EXIT_FAILURE);
     }
 
@@ -45,7 +83,7 @@ PythonWrapper::PythonWrapper(void)
     // obtener el diccionario de nombres asociado al namespace
     pDict = PyModule_GetDict(modules.front());
     if(pDict == 0){
-        *errflow << "Fatal Error: Python is unable to find dictionary." << endl;
+        *PythonWrapper::errOf() << "Fatal Error: Python is unable to find dictionary." << endl;
         exit(EXIT_FAILURE);
     }
 };
@@ -64,12 +102,12 @@ void PythonWrapper::loadModule(const char * module)
 {
     modules.push_back(PyImport_ImportModule((char *)module));
     if(modules.front() == 0){
-        *errflow << "Fatal Error: Python is unable to load module '" << module << "'" << endl;
+        *PythonWrapper::errOf() << "Fatal Error: Python is unable to load module '" << module << "'" << endl;
         exit(EXIT_FAILURE);
     }
     PyObject * dict = PyModule_GetDict(modules.back());
     if(!dict || PyDict_Merge(pDict,dict,0)!=0){
-        *errflow << "Fatal Error: Python is unable to load dictionary of module '" << module << "'" << endl;
+        *PythonWrapper::errOf() << "Fatal Error: Python is unable to load dictionary of module '" << module << "'" << endl;
         exit(EXIT_FAILURE);
     }
     Py_DECREF(dict);
@@ -84,6 +122,7 @@ PyObject * PythonWrapper::parse(const Header * func, const char * code)
 
     mycode << "def " << func->getName() << "(";
     keylistcit i,b = func->parametersBegin(), e = func->parametersEnd();
+    TermTable * termtable = engine ? engine->getTermTable() : 0;
     for(i = b; i != e; i++){
         ret = termtable->getVariable((*i))->getName();
         if(i!=b)
@@ -133,7 +172,7 @@ PyObject * PythonWrapper::parse(const Header * func, const char * code)
 
     PyObject * obj =Py_CompileString(mycode.str().c_str(),func->getName(),Py_file_input);
     if(!obj){
-        *errflow << "Error: PythonWrapper::parse(): Unable to parse python : " << endl << mycode.str() << endl;
+        *PythonWrapper::errOf() << "Error: PythonWrapper::parse(): Unable to parse python : " << endl << mycode.str() << endl;
     }
 
     return obj;
@@ -141,6 +180,8 @@ PyObject * PythonWrapper::parse(const Header * func, const char * code)
 
 bool PythonWrapper::exec(PyObject * pCode, const Header * func, const Unifier * context, UnifierTable * u, double * res) const
 {
+    TermTable * termtable = engine->getTermTable();
+    ostream * errflow = PythonWrapper::errOf();
     *res = 0;
     char var[5];
 
@@ -268,6 +309,9 @@ bool PythonWrapper::exec(PyObject * pCode, const Header * func, const Unifier * 
 bool PythonWrapper::addUnifier(PyObject * pObj, UnifierTable * ut, int v, int size, bool last) const
 {
     // esto es un metodo de uso interno.
+    TermTable * termtable = engine->getTermTable();
+    Domain * domain = engine->getDomain();
+    ostream * errflow = PythonWrapper::errOf();
 
     // Comprobar el tipo de objeto que deseamos a�adir a la tabla de unificaciones
     pair<int,double> key(-1,0);
@@ -288,6 +332,7 @@ bool PythonWrapper::addUnifier(PyObject * pObj, UnifierTable * ut, int v, int si
         string s = PyUnicode_AsUTF8(pObj);
         // la constante deber�a haberse definido con anterioridad, en otro caso
         // se trata de un error
+        Domain * domain = engine->getDomain();
         ldictionaryit posit = (domain->cdictionary).find(s.c_str());
         if(posit != (domain->ldictionary).end()) {
             // devolver el pkey de la constante
@@ -338,7 +383,7 @@ bool PythonWrapper::addUnifier(PyObject * pObj, UnifierTable * ut, int v, int si
 void PythonWrapper::loadFile(const char * name){
     FILE * fp = fopen(name,"r");
     if(fp == 0){
-        *errflow << "Errof: PythonWrapper:loadFile. File not found:" << name;
+        *PythonWrapper::errOf() << "Errof: PythonWrapper:loadFile. File not found:" << name;
     }
     PyRun_SimpleFile(fp,name);
 };
@@ -347,7 +392,7 @@ int PythonWrapper::loadStr(const char * code){
     if(code){
         PyObject * src = Py_CompileString(code,"<embedded>",Py_single_input);
         if(src == NULL){
-            *errflow << "Error: PythonWrapper::parse(): Unable to parse python : " << endl << code << endl;
+            *PythonWrapper::errOf() << "Error: PythonWrapper::parse(): Unable to parse python : " << endl << code << endl;
             return -1;
         }
         Py_XDECREF (src);
@@ -360,7 +405,7 @@ int PythonWrapper::execQueue(void){
     int s = queue.size();
     for(int i=0; i<s;i++){
         if(PyRun_SimpleString(queue[i].c_str())){
-            *errflow << "Error: PythonWrapper::exec(): Unable to execute python : " << endl << queue[i] << endl;
+            *PythonWrapper::errOf() << "Error: PythonWrapper::exec(): Unable to execute python : " << endl << queue[i] << endl;
             return -1;
         }
     }

@@ -13,15 +13,10 @@
 #include "hpdl/lang/goals/literalgoal.hh"
 #include "pyUTable.cpp"
 #include "hpdl/planner/plan.hh"
+#include "hpdl/engine/engine.hh"
 using namespace std;
 
 #ifdef PYTHON_FOUND
-
-#define domain parser_api->domain
-#define problem parser_api->problem
-#define termtable parser_api->termtable
-
-extern Plan * current_plan;
 
 /**
  * Estructura que define el tipo
@@ -58,6 +53,8 @@ static PyObject * SdxLiteral_new(PyTypeObject *type, PyObject *args, PyObject *k
  */
 static int SdxLiteral_init(SdxLiteral *self, PyObject *args, PyObject *kwds)
 {
+    Engine * engine = pythonEngine();
+    Domain * domain = engine->getDomain();
     PyObject * n;
     const char * name;
     Meta * mt;
@@ -206,6 +203,9 @@ static PyObject * SdxLiteral_set_arg(SdxLiteral * self, PyObject *args){
  * Self puede tener variables por lo tanto puede hacer unificaciones.
  */
 static PyObject * SdxLiteral_get_unifiers(SdxLiteral * self){
+    Engine * engine = pythonEngine();
+    Problem * problem = engine->getProblem();
+    Plan * current_plan = engine->getCurrentPlan();
     UnifierTable * ut;
     pair<unsigned int, unsigned int> p(0,0);
 
@@ -244,6 +244,9 @@ static PyObject * SdxLiteral_get_unifiers(SdxLiteral * self){
 }
 
 static PyObject * SdxLiteral_insert_into_state(SdxLiteral * self){
+    Engine * engine = pythonEngine();
+    Problem * problem = engine->getProblem();
+    Plan * current_plan = engine->getCurrentPlan();
 
     if(self->l == NULL){
 	return PyLong_FromLong(-1);
@@ -265,6 +268,7 @@ static PyObject * SdxLiteral_insert_into_state(SdxLiteral * self){
 }
 
 static PyObject * SdxLiteral_delete_from_state(SdxLiteral * self){
+    Plan * current_plan = pythonEngine()->getCurrentPlan();
 
     if(self->l == NULL){
 	return PyLong_FromLong(-1);

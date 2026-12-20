@@ -19,17 +19,12 @@
 #include "hpdl/planner/selector.hh"
 #include "hpdl/planner/replan.hh"
 #include "hpdl/planner/plan.hh"
+#include "hpdl/engine/engine.hh"
 
 using namespace std;
 
-/** Definici�n de variables globales */
-extern int idCounter;
-// variable que activa desactiva el modo de depuraci�n del parser
+// variable que activa o desactiva el modo de depuracion del parser
 extern int yydebug;
-// flujo donde se imprimir�n los mensajes de error
-extern ostream * errflow;
-// Objeto que hace de interfaz con el parser
-extern PAPI * parser_api;
 
 extern void check_key(void);
 
@@ -55,8 +50,6 @@ void sintaxis(string progName)
  * Se inicializan los distintos objetos y se realiza una llamada al planificador.
  **/
 int main(int argc, char *argv[]){
-    // inicializaci�n del flujo donde se pondr�n los mensajes de error
-    errflow = &cerr;
     // el fichero de dominio
     string domainf="";
     // el fichero de problema
@@ -239,17 +232,21 @@ int main(int argc, char *argv[]){
     // Lanzar el proceso de planificaci�n.
     // ----------------------------------------------------
 
-    // este �ndice mantiene un contador de identificadores que van siendo asignados a
-    // variables, literales, funciones y constantes.
-    idCounter = 0;
-
     // controla si se produjeron errores durante el proceso de planificaci�n
     bool errors = false;
+    // La sesion es duena del modelo (dominio, problema y tabla de terminos), del
+    // flujo de errores y del estado del planificador. Antes eran variables
+    // globales de modulo (interface.cpp / papi.cpp).
+    Engine * session = 0;
     try{
-        parser_api = new PAPI();
+        session = new Engine();
+        session->setErrorStream(&cerr);
+        // este �ndice mantiene un contador de identificadores que van siendo asignados a
+        // variables, literales, funciones y constantes.
+        session->resetIds();
         // parsear el fichero de dominio y de problema
-        parser_api->parse(domainf.c_str(),problemf.c_str(),fast);
-        if(parser_api->errors)
+        session->parse(domainf.c_str(),problemf.c_str(),fast);
+        if(session->hasErrors())
             errors = true;
         if(FLAG_DEBUG){
             // inicializar el depurador integrado
@@ -261,7 +258,7 @@ int main(int argc, char *argv[]){
         if(!errors){
             // si no se produjeron errores.
             // Se inicializa el algoritmo de planificaci�n
-            plan = new Plan(parser_api->domain,parser_api->problem);
+            plan = session->createPlan();
 
             if(FLAG_DEBUG){
                 // Se establece el depurador como objeto que toma el control en los puntos de decisi�n
@@ -313,12 +310,12 @@ int main(int argc, char *argv[]){
     }
 
 
-    if(!errors){
-        plan->printStatistics(errflow);
+    if(!errors && plan){
+        plan->printStatistics(session->err());
     }
 
 
-    delete parser_api;
+    delete session;
 
     //myinfo=mallinfo();
     //cout << "Memory allocated (bytes): " << myinfo.hblkhd << " Memory chunks occupied: " << myinfo.uordblks << endl;

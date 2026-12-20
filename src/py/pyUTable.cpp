@@ -7,6 +7,7 @@
 #include "hpdl/unify/unifierTable.hh"
 #include <structmember.h>
 #include "pyTerm.cpp"
+#include "hpdl/engine/engine.hh"
 using namespace std;
 
 #ifdef PYTHON_FOUND
@@ -95,6 +96,7 @@ static PyObject * SdxUTable_next(SdxUTable * self){
 };
 
 static PyObject * SdxUTable_get_substitution(SdxUTable * self, PyObject *args){
+    TermTable * termtable = pythonEngine()->getTermTable();
     PyObject * n;
     pkey term;
     const char * name;
@@ -121,7 +123,7 @@ static PyObject * SdxUTable_get_substitution(SdxUTable * self, PyObject *args){
 
     if(PyObject_IsInstance(n,(PyObject *) sptr)){
 	term = ((SdxTerm *)n)->t;
-	if(parser_api->termtable->isVariable(term)){
+	if(termtable->isVariable(term)){
 	   if((*(self->it))->getSubstitution(term.first,&term)){
 	       PyObject * t = (PyObject *) PyObject_New(SdxTerm,sptr);
 	       ((SdxTerm *)t)->t = term;

@@ -10,11 +10,25 @@ using namespace std;
 class Header;
 class Unifier;
 class UnifierTable;
+class Engine;
+
+/**
+ * Sesion (Engine) a la que pertenecen los tipos siadex expuestos al interprete
+ * embebido. La fija el PythonWrapper de la sesion; los callbacks de Python no
+ * reciben contexto, asi que lo resuelven por aqui.
+ */
+Engine * pythonEngine(void);
 
 class PythonWrapper
 {
     public:
 	PythonWrapper(void);
+	PythonWrapper(Engine * e);
+
+	void setEngine(Engine * e);
+	Engine * getEngine(void) const;
+	/** Flujo de errores de la sesion del wrapper (cerr si no hay sesion). */
+	static ostream * errOf(void);
 
 	~PythonWrapper(void);
 
@@ -52,12 +66,15 @@ class PythonWrapper
 	int execQueue(void);
 
     private:
+	void initInterpreter(void);
 	// El diccionario donde python guarda las referencias a los objetos
 	PyObject * pDict;
 	// Vector que mantiene las referencias a los m�dulos cargados
 	vector<PyObject *> modules;
 	// Pila de c�digo pendiente para su ejecuci�n.
 	vector<string> queue;
+	// Sesion duena del interprete
+	Engine * engine;
 
 	/**
 	 * Esta funci�n es de uso interno.
@@ -79,9 +96,17 @@ class Header;
 class Unifier;
 class UnifierTable;
 
+class Engine;
+
 class PythonWrapper
 {
     public:
+	PythonWrapper(void) : engine(0) {};
+	PythonWrapper(Engine * e) : engine(e) {};
+	void setEngine(Engine * e) {engine = e;}
+	Engine * getEngine(void) const {return engine;}
+	static ostream * errOf(void) {return &cerr;}
+
 	PyObject * parse(const Header * func, const char * code)
 	{
 	    return 0;
@@ -96,6 +121,8 @@ class PythonWrapper
     void loadStr(const char * code) {};
     bool exec(PyObject * pCode, const Header * func, const Unifier * context, UnifierTable * u, double * res) const{return true;};
     int execQueue(void) {return 0;}
+    private:
+    Engine * engine;
 };
 #endif
 #endif
