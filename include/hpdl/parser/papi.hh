@@ -14,6 +14,7 @@
 #include "hpdl/unify/unify.hh"
 #include "hpdl/py/pythonWrapper.hh"
 #include "hpdl/parser/hddl.hh"
+#include "hpdl/parser/modelloader.hh"
 class Domain;
 class Problem;
 class TermTable;
@@ -173,6 +174,32 @@ class PAPI {
 
     void setTStart(time_t t);
 
+    /**
+    * Registro de adaptadores de entrada (HPDL bison, HDDL nativo). La carga
+    * de dominio/problema los prueba en orden en lugar de ramificar con
+    * hddl::looksLike. Ver hpdl/parser/modelloader.hh.
+    **/
+    ModelLoaderRegistry * loaders;
+
+    /** Anota un fichero como origen actual (fileid = files.size()). */
+    void recordFile(const std::string & name);
+
+    /** Flujo de errores de la sesion (cerr si el PAPI no tiene sesion). */
+    ostream * errStream(void);
+
+    /** Parseo HPDL a partir del texto ya leido (lo usa HpdlLoader). */
+    Domain * parseDomainText(const std::string & text, const std::string & origin);
+    Problem * parseProblemText(const std::string & text, const std::string & origin);
+    /** Accesores que usan los adaptadores de entrada (ver modelloader.cpp). */
+    void setDomainCounters(int errors, int warnings) {n_domain_errors = errors; n_domain_warnings = warnings;}
+    void setProblemCounters(int errors, int warnings) {n_problem_errors = errors; n_problem_warnings = warnings;}
+    void markErrors(void) {errors = true;}
+    void setHddlDomain(bool v) {hddlDomain = v;}
+    hddl::DomainInfo & getHddlInfo(void) {return hddlInfo;}
+    Domain * getModifiableDomain(void) {return domain;}
+    void setDomain(Domain * d) {domain = d;}
+    void setProblem(Problem * p) {problem = p;}
+
     // flag para indicar si hubo alg�n tipo de error durante el parseado
     // del pddl.
     bool errors;
@@ -183,7 +210,7 @@ class PAPI {
     * formato: se puede pasar indistintamente un .hpdl o un .hddl.
     * Se desactiva con setHddlInput(false).
     */
-    inline void setHddlInput(bool v=true) {hddlInput = v;}
+    inline void setHddlInput(bool v=true) {hddlInput = v; if(loaders) loaders->setHddlEnabled(v);}
 
     /// true si el ultimo dominio leido venia en HDDL
     inline bool wasHddl(void) const {return hddlDomain;}

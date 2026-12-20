@@ -42,6 +42,7 @@ PAPI::PAPI(TermTable * shared_termtable)
     n_domain_warnings=0;
     hddlInput=true;
     hddlDomain=false;
+    loaders = ModelLoaders::create(hddlInput);
 };
 
 bool PAPI::parse(const char * domainfile, const char * problemfile, bool fast)
@@ -122,6 +123,8 @@ PAPI::~PAPI(void)
     }
     if(ostr)
     delete ostr;
+    ModelLoaders::destroy(loaders);
+    loaders = 0;
 };
 
 ifstream * openfile(const char * fileName)
@@ -164,26 +167,18 @@ Domain * PAPI::loadDomain(const char * domainfile)
 
     std::string text;
     if(!hddl::readWholeFile(domainfile,&text)){
-        *errflow << "Unable to open file: " << domainfile << "\n";
+        *errStream() << "Unable to open file: " << domainfile << "\n";
         this->errors = true;
         return domain;
     }
 
-    if(hddlInput && hddl::looksLike(text)){
-        fileid = files.size();
-        files.push_back(domainfile);
-        domain = new Domain();
-        hddl::Diagnostics diag(errflow);
-        hddlDomain = true;
-        hddl::loadDomain(text,domainfile,domain,&diag,&hddlInfo);
-        n_domain_errors = diag.errors;
-        n_domain_warnings = diag.warnings;
-        if(diag.errors){
-            this->errors = true;
-            *errflow << "################################################################################" << endl;
-            *errflow << diag.errors << " errors " << diag.warnings << " warnings parsing domain file: " << domainfile << endl;
-            *errflow << "--------------------------------------------------------------------------------" << endl;
-        }
+    // Frontend selection lives in the loader registry: the first adapter
+    // that claims the text loads it (HDDL native, then bison HPDL).
+    ModelLoader * loader = loaders ? loaders->select(text) : 0;
+    if(loader){
+        Domain * loaded = 0;
+        loader->loadDomain(this, text, domainfile, &loaded);
+        domain = loaded;
         return domain;
     }
 
@@ -222,25 +217,16 @@ Problem * PAPI::loadProblem(const char * problemfile)
 
     std::string text;
     if(!hddl::readWholeFile(problemfile,&text)){
-        *errflow << "Unable to open file: " << problemfile << "\n";
+        *errStream() << "Unable to open file: " << problemfile << "\n";
         this->errors =true;
         return problem;
     }
 
-    if(hddlInput && hddl::looksLike(text)){
-        fileid = files.size();
-        files.push_back(problemfile);
-        problem = new Problem(domain);
-        hddl::Diagnostics diag(errflow);
-        hddl::loadProblem(text,problemfile,problem,&diag,hddlInfo);
-        n_problem_errors = diag.errors;
-        n_problem_warnings = diag.warnings;
-        if(diag.errors){
-            this->errors = true;
-            *errflow << "################################################################################" << endl;
-            *errflow << diag.errors << " errors " << diag.warnings << " warnings parsing problem file: " << problemfile << endl;
-            *errflow << "--------------------------------------------------------------------------------" << endl;
-        }
+    ModelLoader * loader = loaders ? loaders->select(text) : 0;
+    if(loader){
+        Problem * loaded = 0;
+        loader->loadProblem(this, text, problemfile, &loaded);
+        problem = loaded;
         return problem;
     }
 
@@ -272,6 +258,29 @@ Problem * PAPI::loadProblem(istream * flow, const char * debugname){
     delete lexer;
     lexer = 0;
     return problem;
+}
+
+void PAPI::recordFile(const std::string & name)
+{
+    fileid = (int) files.size();
+    files.push_back(name);
+}
+
+ostream * PAPI::errStream(void)
+{
+    return engine ? engine->err() : &cerr;
+}
+
+Domain * PAPI::parseDomainText(const std::string & text, const std::string & origin)
+{
+    istringstream flow(text);
+    return loadDomain(&flow, origin.c_str());
+}
+
+Problem * PAPI::parseProblemText(const std::string & text, const std::string & origin)
+{
+    istringstream flow(text);
+    return loadProblem(&flow, origin.c_str());
 }
 
 const char * PAPI::ver(void) const
