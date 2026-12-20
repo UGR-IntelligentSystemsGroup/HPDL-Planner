@@ -11,9 +11,12 @@
 #include "hpdl/planner/stacknode.hh"
 #include "hpdl/common/clock.hh"
 #include "hpdl/planner/expansiontree.hh"
+#include "hpdl/output/planwriter.hh"
 
 using namespace std;
 using namespace Pocima;
+
+class TermTable;
 
 // El estado en el que se encuentra el planificador.
 enum Stage{SelectAgenda,SelectTask,SelectMethod,SelectUnification};
@@ -205,6 +208,20 @@ class Plan{
     int getNumberOfActions(void) const;
 
     /**
+     * Devuelve el termtable de la sesion (lo presta el Engine al crear el plan).
+     * Lo usan los adaptadores de salida para nombrar los parametros.
+     */
+    inline TermTable * getTermTable(void) const {return termtable;};
+
+    inline void setTermTable(TermTable * tt) {termtable = tt;};
+
+    /**
+     * Devuelve las estadisticas de la ultima busqueda en la forma que consume
+     * el puerto PlanWriter (ver hpdl/output/planwriter.hh).
+     */
+    PlanStatistics getStatistics(void) const;
+
+    /**
     * Devuelve la referencia temporal del schedule para un time-point determinado.
     * La funci�n devolver� un valor indeterminado, si el plan no es temporal y no
     * est� terminado.
@@ -251,6 +268,9 @@ class Plan{
 
     /** Estructura que mantiene informaci�n sobre la red de tareas actual */
     TaskNetwork * tasknetwork;
+
+    /** Tabla de terminos de la sesion (prestada; la libera el Engine). */
+    TermTable * termtable;
 
     /** Vector donde guardamos los identificadores de las tareas que se van
     * a�adiendo al plan */

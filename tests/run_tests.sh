@@ -166,6 +166,18 @@ t_salida_texto() {
     local got; got="$(grep -E '^:action ' "$TMP/plan.txt" || true)"
     eq "salida -o: mismo plan que por pantalla" "$got" "$(cat "$EXP/blocks.plan")"
 }
+t_salida_json() {
+    run -j "$TMP/plan.json" -d "$ROOT/examples/blocks.hpdl" -p "$ROOT/examples/blocks-problem.hpdl" >/dev/null
+    if [ ! -f "$TMP/plan.json" ]; then no "salida -j: se crea el fichero" "no existe $TMP/plan.json"; return; fi
+    local out; out="$(cat "$TMP/plan.json")"
+    has "salida -j: lista las acciones del plan" "$out" '"name": "pick-up"'
+    has "salida -j: parametros de la accion" "$out" '"parameters": ["a", "b"]'
+    has "salida -j: estadisticas primitives" "$out" '"primitives": 2'
+    if command -v python3 >/dev/null 2>&1; then
+        python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert [a["name"] for a in d["plan"]]==["pick-up","stack"]; assert d["statistics"]["primitives"]==2' "$TMP/plan.json" \
+            && ok "salida -j: json valido" || no "salida -j: json valido" "no parsea o acciones inesperadas"
+    fi
+}
 t_salida_xml() {
     run -x "$TMP/plan.xml" -d "$ROOT/examples/blocks.hpdl" -p "$ROOT/examples/blocks-problem.hpdl" >/dev/null
     if [ ! -f "$TMP/plan.xml" ]; then no "salida -x: se crea el fichero" "no existe $TMP/plan.xml"; return; fi
@@ -306,7 +318,7 @@ t_parser_reproducible() {
 # --------------------------------------------------------------------------
 TESTS="binario_existe ayuda sin_argumentos parse_blocks parse_move plan_blocks plan_move
 plan_hddl plan_hddl_const plan_goal_hddl plan_iteracion ciclo_sin_avance parse_hddl plan_bloques determinismo rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
-salida_texto salida_xml arbol format_output format_output_repeat format_output_order
+salida_texto salida_xml salida_json arbol format_output format_output_repeat format_output_order
 panda_valida includes_resueltos gramatica_sincronizada
 sin_python2 layout sin_flex_bison_en_cmake parser_reproducible"
 

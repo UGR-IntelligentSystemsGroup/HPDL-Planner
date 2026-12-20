@@ -20,6 +20,7 @@
 #include "hpdl/planner/replan.hh"
 #include "hpdl/planner/plan.hh"
 #include "hpdl/engine/engine.hh"
+#include "hpdl/output/planwriter.hh"
 
 using namespace std;
 
@@ -37,6 +38,7 @@ void sintaxis(string progName)
     *errflow << "\t--verbose (-v[<level>] i.e: -v1):\tSets on the verbose mode (1,2 o 3) (default 2)." << endl;
     *errflow << "\t--output_file (-o) {filename}:\tWrites resulting plan in a plain text file." << endl;
     *errflow << "\t--xml_file (-x) {filename}:\tWrites resulting plan in xml format." << endl;
+    *errflow << "\t--json_file (-j) {filename}:\tWrites resulting plan in json format." << endl;
     *errflow << "\t--expansions_limit <number> :\tMaximun number of allowed expansions." << endl;
     *errflow << "\t--depth_limit <number> :\tMaximun depth during expansions." << endl;
     *errflow << "\t--time_limit <number> :\tMaximun time of execution, in seconds." << endl;
@@ -60,6 +62,8 @@ int main(int argc, char *argv[]){
     string fout="";
     // nombre del fichero donde se escribir� el plan resultante en formato xml
     string xml_out="";
+    // file where the resulting plan is written in json format
+    string json_out="";
     // nivel de mensajes que sacar� el planificador por pantalla
     int verbosity = 0;
     // Modulo que usaremos para tomar las decisiones en los puntos de decision
@@ -84,7 +88,7 @@ int main(int argc, char *argv[]){
     int siguiente_opcion;
 
     // Una cadena que lista las opciones cortas v�lidas 
-    const char* const op_cortas = "hv::gd:p:o:x:t" ;
+    const char* const op_cortas = "hv::gd:p:o:x:j:t" ;
 
     // El indice a la opcion
     int option_index;
@@ -100,6 +104,7 @@ int main(int argc, char *argv[]){
         {"problem_file",    required_argument,	    0,   'p'},
         {"out_file",	    required_argument,	    0,   'o'},
         {"xml_file",	    required_argument,	    0,   'x'},
+        {"json_file",	    required_argument,	    0,   'j'},
         {"seed",	    required_argument,	    0,   's'},
         {"expansions_limit",	required_argument,	0,   '1'},
         {"time_limit",	    required_argument,	    0,   '2'},
@@ -163,6 +168,10 @@ int main(int argc, char *argv[]){
             case 'x' : /* -x o --xml_file */
                 // capturamos el fichero de salida xml 
                 xml_out=optarg;
+                break;
+
+            case 'j' : /* -j o --json_file */
+                json_out=optarg;
                 break;
 
             case '1' : /* --expansions_limit */
@@ -280,22 +289,34 @@ int main(int argc, char *argv[]){
             check_key();
             plan->solve();
 
+            // Plan output goes through the PlanWriter port (see
+            // hpdl/output/planwriter.hh): each destination picks its adapter and
+            // the planner no longer prints by itself.
+            PlanStatistics stats = plan->getStatistics();
+
+            // Text output: to the -o file, or to stdout when there is none.
             if(!fout.empty()){
-                // si se estableci� como salida un fichero de texto se imprime all�
                 ofstream * tmp = openwfile(fout.c_str());
-                plan->printPlan(tmp);
+                TextPlanWriter().write(plan, stats, tmp);
                 delete tmp;
                 tmp = 0;
             }
             else{
-                // en otro caso se imprime por pantalla
-                plan->printPlan(&cout); 
+                TextPlanWriter().write(plan, stats, &cout);
             }
 
             if(!xml_out.empty()){
-                // si se pidi� que se generara un xml con el resultado del plan se hace ahora.
+                // XML with the plan and the temporal network.
                 ofstream * tmp = openwfile(xml_out.c_str());
-                plan->toxml(tmp,true,false,true);
+                XmlPlanWriter().write(plan, stats, tmp);
+                delete tmp;
+                tmp = 0;
+            }
+
+            if(!json_out.empty()){
+                // Plain JSON with the actions and the statistics.
+                ofstream * tmp = openwfile(json_out.c_str());
+                JsonPlanWriter().write(plan, stats, tmp);
                 delete tmp;
                 tmp = 0;
             }

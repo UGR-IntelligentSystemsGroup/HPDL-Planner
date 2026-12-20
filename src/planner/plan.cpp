@@ -45,6 +45,7 @@ Plan::Plan(const Domain * domain, const Problem * problem) {
 
     state = 0;
     tasknetwork = 0;
+    termtable = 0;
     stp = 0;
     select = 0;
     schedule = 0;
@@ -3294,6 +3295,18 @@ int Plan::getNumberOfActions(void) const {
     return contador;
 }
 ;
+
+    PlanStatistics Plan::getStatistics(void) const {
+        PlanStatistics s;
+        s.primitives = getNumberOfActions();
+        s.inlines = (int) plan.size() - s.primitives;
+        s.planning_ticks = (long long) (TEND - TSTART);
+        s.nodes = nodeCounter;
+        s.expansions = eCounter;
+        s.inferences = mCounter;
+        s.planning_time_seconds = ((double) (TEND - TSTART)) / (CLOCKS_PER_SEC * 1.0);
+        return s;
+    }
 
     pair<time_t, time_t> Plan::getTimeRef(int tpoint) {
         if (!schedule)

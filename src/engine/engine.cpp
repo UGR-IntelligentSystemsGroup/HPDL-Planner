@@ -119,6 +119,7 @@ Plan * Engine::createPlan(void)
     if (!plan && domain && problem) {
         activate();
         plan = new Plan(domain, problem);
+        plan->setTermTable(termtable);
     }
     return plan;
 }
