@@ -3,7 +3,6 @@
 #include "hpdl/domain/problem.hh"
 #include "hpdl/undo/undoARLiteralState.hh"
 #include "hpdl/planner/plan.hh"
-extern Plan * current_plan;
 
 UndoARLiteralState::UndoARLiteralState(Literal * l, bool v) 
 {

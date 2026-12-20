@@ -12,6 +12,7 @@
 #include <cctype>
 #include <cstdint>   // INT32_MAX (fluentVar.hh)
 #include <climits>   // INT_MAX   (undoChangeValue.cpp)
+#include "hpdl/engine/bridge.hh"
 
 using namespace std;
 
@@ -122,9 +123,6 @@ extern bool FLAG_DEBUG;
 extern int FLAG_VERBOSE;
 class Debugger;
 extern Debugger * debugger;
-extern int idCounter;
-// en que flujo escribir los mensjes de error
-extern ostream * errflow;
 
 class Controlrules;
 extern Controlrules * controlrules;

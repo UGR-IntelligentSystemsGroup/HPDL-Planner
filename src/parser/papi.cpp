@@ -2,6 +2,7 @@
 #include <string>
 #include <sstream>
 #include "hpdl/parser/MyLexer.hh"
+#include "hpdl/engine/engine.hh"
 #include "hpdl/domain/problem.hh"
 #include "hpdl/domain/domain.hh"
 
@@ -9,23 +10,28 @@ char ver_str[] = ""
 "\nSiadex Planner\nOscar García, Luis Castillo, Juan Fdez-Olivares\n\n"
 "Parsing process: Ignacio Vellido\n";
 
-// el objeto que contiene el analizador l�xico
-MyLexer * lexer=0;
-int idCounter;
-ostream * errflow=0;
-PAPI * parser_api=0;
-
 // Matriz para hacer transformaciones temporales.
 int TU_Transform[6] = {1,60,3600,86400,31536000,60};
 
 extern int yyparse(void);
 
-PAPI::PAPI(void)
+// el objeto que contiene el analizador lexico (lo usa la gramatica generada)
+MyLexer * lexer=0;
+
+PAPI::PAPI(TermTable * shared_termtable)
 {
     lexer =0;
     domain = 0;
     problem = 0;
-    termtable = new TermTable();
+    engine = 0;
+    if(shared_termtable){
+        termtable = shared_termtable;
+        ownsModel = false;
+    }
+    else {
+        termtable = new TermTable();
+        ownsModel = true;
+    }
     this->errors = false;
     fileid=-1;
     srand((unsigned int)time(0));
@@ -106,12 +112,14 @@ PAPI::~PAPI(void)
     if(lexer)
     delete lexer;
     lexer = 0;
-    if(problem)
-    delete problem;
-    if(domain)
-    delete domain;
-    if(termtable)
-    delete termtable;
+    if(ownsModel){
+        if(problem)
+        delete problem;
+        if(domain)
+        delete domain;
+        if(termtable)
+        delete termtable;
+    }
     if(ostr)
     delete ostr;
 };
@@ -275,7 +283,8 @@ void PAPI::resetOutStream(void){
     if(ostr)
     delete ostr;
     ostr = new ostringstream();
-    errflow = ostr;
+    if(engine)
+        engine->setErrorStream(ostr);
 };
 
 const char * PAPI::readOutStream(void){

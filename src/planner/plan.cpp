@@ -29,8 +29,6 @@ using namespace std;
 
 extern int TU_Transform[6];
 
-Plan * current_plan;
-
 // Excepci�n lanzada al incurrir en error en la red de restricciones temporales
 class Temporal_Exception: public exception {
     virtual const char* what() const throw() {

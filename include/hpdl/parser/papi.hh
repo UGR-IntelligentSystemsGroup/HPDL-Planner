@@ -17,6 +17,7 @@
 class Domain;
 class Problem;
 class TermTable;
+class Engine;
 
 using namespace std;
 
@@ -41,9 +42,12 @@ string TimeUnit2String(const TimeUnit t);
 class PAPI {
     public:
     /**
-    * El constructor de la clase
+    * El constructor de la clase.
+    * Si se pasa una tabla de terminos, el PAPI la usa prestada y el modelo
+    * (dominio, problema y tabla) pasa a ser propiedad de la sesion (Engine);
+    * el PAPI no lo libera. Sin argumento crea su propia tabla y libera todo.
     **/
-    PAPI(void);
+    explicit PAPI(TermTable * shared_termtable = 0);
 
     /**
     * El destructor.
@@ -114,6 +118,12 @@ class PAPI {
     Domain * domain;
     Problem * problem;
     TermTable * termtable;
+
+    // Sesion a la que pertenece el flujo de errores (0 = sin sesion)
+    Engine * engine;
+    void setEngine(Engine * e) {engine = e; wpython.setEngine(e);}
+    // true si el PAPI es dueno del modelo y debe liberarlo en su destructor
+    bool ownsModel;
 
     // estructura para mantener los ficheros de los cuales
     // hemos leido la informaci�n
@@ -215,7 +225,5 @@ class PAPI {
     bool hddlDomain;
     hddl::DomainInfo hddlInfo;
 };
-
-extern PAPI * parser_api;
 
 #endif

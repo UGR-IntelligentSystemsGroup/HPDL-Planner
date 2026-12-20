@@ -51,7 +51,6 @@
 using namespace std;
 using namespace sexp;
 
-extern int idCounter;
 
 namespace hddl {
 

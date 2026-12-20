@@ -407,7 +407,6 @@ class Plan{
     void generateETree(void);
 };
 
-extern Plan * current_plan;
 
 #endif
 
