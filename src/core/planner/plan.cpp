@@ -12,6 +12,10 @@
 #include "core/lang/effects/timeLineLitEffect.hh"
 #include "core/undo/undoARLiteralState.hh"
 #include "output/xmlwriter.hh"
+#include "core/planner/search/dfssearch.hh"
+#include "core/planner/search/frontier.hh"
+#include "core/planner/search/heuristic.hh"
+#include "core/planner/search/searchconfig.hh"
 
 #ifdef USE_AC3
 #include "core/constraints/tcnm-ac3.hh"
@@ -48,6 +52,10 @@ Plan::Plan(Engine * e, const Domain * domain, const Problem * problem) : Session
     termtable = 0;
     stp = 0;
     select = 0;
+    // Default search: the historical DFS, owned by the Plan until replaced.
+    searchstrategy = new DepthFirstSearch();
+    frontier = 0;
+    heuristic = 0;
     schedule = 0;
     etree = 0;
     XML_TFORMAT = problem->TFORMAT;
@@ -61,8 +69,81 @@ Plan::Plan(Engine * e, const Domain * domain, const Problem * problem) : Session
 
 Plan::~Plan(void) {
     reset();
+    if (searchstrategy)
+        delete searchstrategy;
+    if (frontier)
+        delete frontier;
+    if (heuristic)
+        delete heuristic;
+    searchstrategy = 0;
+    frontier = 0;
+    heuristic = 0;
 }
 ;
+
+void Plan::setSearchStrategy(SearchStrategy * s) {
+    if (searchstrategy == s)
+        return;
+    if (searchstrategy)
+        delete searchstrategy;
+    searchstrategy = s;
+}
+
+SearchStrategy * Plan::getSearchStrategy(void) const {
+    return searchstrategy;
+}
+
+void Plan::setFrontier(Frontier * f) {
+    if (frontier == f)
+        return;
+    if (frontier)
+        delete frontier;
+    frontier = f;
+}
+
+Frontier * Plan::getFrontier(void) const {
+    return frontier;
+}
+
+void Plan::setHeuristic(Heuristic * h) {
+    if (heuristic == h)
+        return;
+    if (heuristic)
+        delete heuristic;
+    heuristic = h;
+}
+
+Heuristic * Plan::getHeuristic(void) const {
+    return heuristic;
+}
+
+bool Plan::configureSearch(const SearchConfig & cfg) {
+    // Resolve every name before touching the plan: an unknown name leaves
+    // the current configuration intact.
+    SearchStrategy * s = SearchStrategies::create(cfg.strategy);
+    if (!s)
+        return false;
+    Frontier * f = Frontiers::create(cfg.frontier);
+    if (!f) {
+        delete s;
+        return false;
+    }
+    Heuristic * h = Heuristics::create(cfg.heuristic);
+    if (!h) {
+        delete s;
+        delete f;
+        return false;
+    }
+    setSearchStrategy(s);
+    setFrontier(f);
+    setHeuristic(h);
+    FLAG_EXPANSIONS_LIMIT = cfg.expansions_limit;
+    FLAG_DEPTH_LIMIT = cfg.depth_limit;
+    FLAG_TLIMIT = cfg.time_limit;
+    FLAG_VERBOSE = cfg.verbose;
+    FLAG_TREE = cfg.tree;
+    return true;
+}
 
 void Plan::reset(void) {
     for_each(stack.begin(), stack.end(), Delete<StackNode> ());
@@ -362,7 +443,12 @@ bool Plan::solve(void) {
         //cerr << "insertando tpoints para inicializacion " << stp->Size() << endl;
     }
 
-    if (!mainLoop()) {
+    // The search algorithm is a port (core/planner/search/searchstrategy.hh);
+    // the default adapter is the historical depth-first search.
+    if (!searchstrategy) {
+        searchstrategy = new DepthFirstSearch();
+    }
+    if (!searchstrategy->search(this)) {
         c1.Stop();
         c2.Stop();
         c3.Stop();
@@ -429,156 +515,6 @@ bool Plan::solve(void) {
         return true;
     }
 }
-
-bool Plan::mainLoop(void) {
-    StackNode * next;
-    // tasknetwork->print(&cerr);
-    // tasknetwork->printDebug(&cerr);
-    // exit(EXIT_FAILURE);
-
-    // IDs de tareas root
-    if (FLAG_TREE) {
-        *errStream() << "Root:";
-        for (int j = 0; j != (int) tasknetwork->tasklist.size(); j++) {
-            *errStream() << j << "-";
-        }
-    }
-
-    // MODIFICACION
-    stack_copy = stack;    
-
-    while (!stack.empty()) {
-        if (FLAG_EXPANSIONS_LIMIT > 0 && nodeCounter >= FLAG_EXPANSIONS_LIMIT) {
-            *errStream() << "Limit number of expansions reached: "
-                << FLAG_EXPANSIONS_LIMIT << "/" << nodeCounter << endl;
-            break;
-        }
-        if (FLAG_TLIMIT > 0 && FLAG_TLIMIT < ((clock() - TSTART) * 1.0)
-                / (CLOCKS_PER_SEC * 1.0)) {
-            *errStream() << "Timeout: Maximun amount of time consumed: "
-                << FLAG_TLIMIT << endl;
-            break;
-        }
-        if (!(next = solve(stack.back()))) {
-            // si se devuelve null, no hay nada mas que hacer en este
-            // contexto. Se deshacen los cambios, y se vuelve al contexto
-            // anterior.
-            next = stack.back();
-            // For the decomposition tree
-            stack_copy.back();
-            
-            stack.pop_back();
-            // For the decomposition tree
-            stack_copy.pop_back();
-
-            if (stack.empty()) {
-                //delete next;
-                *errStream() << "\n[Error]: Empty stack\n";
-                plan.clear();
-                return false;
-            }
-            // *errStream() << "Deshaciendo (principal)...." << endl;
-            if ((int) (engine->getTermTable()->variables.size() - next->ttsize)
-                    > LIMIT_GARBAGE)
-                engine->getTermTable()->performGarbageCollection(next->ttsize);
-            if (!domain->isTimed()) {
-                next->undo(tasknetwork, &plan);
-            }
-            else {
-                next->undo(tasknetwork, &plan, stp);
-            }
-            delete next;
-        } else {
-            // En otro caso se ha generado un nuevo contexto
-            stack.push_back(next);
-            // For the decomposition tree
-            stack_copy.push_back(next);
-            // Si en el siguiente contexto no hay tareas pendientes
-            // significa que hemos alcanzado la condicion de fin
-            if (next->agenda.empty()) {
-                return true;
-            }
-
-            // Eliminar posibles duplicados en la agenda
-            int inmediate = -1;
-            for (unsigned int i = 0; i < next->agenda.size(); i++) {
-                // buscar si alguna de las tareas que se encuentran en la agenda
-                // son inmediate.
-                if (tasknetwork->isInmediate(next->agenda[i].first)) {
-                    if (inmediate == -1) {
-                        inmediate = i;
-                    }
-                    else if (next->agenda[inmediate].first > next->agenda[i].first) {
-                        inmediate = i;
-                    }
-                }
-                for (unsigned int j = 0; j != next->agenda.size();) {
-                    if (i != j && next->agenda[i].first
-                            == next->agenda[j].first) {
-                        //*errStream() << "BORRANDO VOY" << endl;
-                        next->agenda.erase(next->agenda.begin() + j);
-                    } else
-                        j++;
-                }
-            }
-
-            // Hay alguna inmediate
-            if (inmediate != -1) {
-                // Realizar una reestructuracion de la agenda en el contexto
-                // actual. Esta reestructuracion garantiza que no se violen
-                // las condiciones impuestas por las clausulas inmediate
-                unsigned int i = 0;
-                while (i < next->agenda.size()) {
-                    // si la tarea e no es predecesora en la red de tareas
-                    // a la inmediate es descartada para ser expandida
-                    // en esta ronda.
-                    if (!tasknetwork->before(next->agenda[i].first + 1,
-                                next->agenda[inmediate].first + 1)) {
-                        next->explored.push_back(next->agenda[i]);
-                        next->agenda.erase(next->agenda.begin() + i);
-                    } else
-                        i++;
-                }
-                // si queda alguna tarea (ademas de la inmediate)
-                // significa que esta debe ejecutarse antes que la inmediate
-                // por lo tanto la inmediate es descartada en esta ronda.
-                if (next->agenda.size() > 1) {
-                    next->explored.push_back(next->agenda[inmediate]);
-                    next->agenda.erase(next->agenda.begin() + inmediate);
-                }
-            } else {
-                // garantizar que los puntos join se realizan correctamente
-                // no permitiendo que se ejecute ninguna tarea antes de la
-                // cuenta.
-                // tasknetwork->printDebug(errStream());
-                unsigned int i = 0;
-                int a, b;
-                bool borrada;
-                while (i < next->agenda.size()) {
-                    borrada = false;
-                    for (unsigned int j = 0; j < next->agenda.size()
-                            && !borrada; j++) {
-                        a = next->agenda[i].first;
-                        b = next->agenda[j].first;
-                        if (a != b)
-                            // si la tarea j se ejecuta antes que la i, la i es
-                            // descartada en esta ronda
-                            if (tasknetwork->before(b + 1, a + 1)) {
-                                next->explored.push_back(next->agenda[i]);
-                                //*errStream() << "Borrado: " << *i << endl;
-                                next->agenda.erase(next->agenda.begin() + i);
-                                borrada = true;
-                            }
-                    }
-                    if (!borrada)
-                        i++;
-                }
-            }
-        }
-    }
-    return false;
-}
-;
 
 // Poda de ciclos en el arbol de descomposicion.
 //

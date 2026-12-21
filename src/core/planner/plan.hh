@@ -17,6 +17,11 @@ using namespace std;
 using namespace Pocima;
 
 class TermTable;
+class SearchStrategy;
+class Frontier;
+class Heuristic;
+struct SearchConfig;
+class PlanSearchAccess;
 
 // El estado en el que se encuentra el planificador.
 enum Stage{SelectAgenda,SelectTask,SelectMethod,SelectUnification};
@@ -131,6 +136,37 @@ class Plan : public SessionObject {
     * Establece los algoritmos de selecci�n.
     */
     inline void setSelector(Selector * s) {this->select = s;};
+
+    /**
+    * Inyecta la estrategia de busqueda (puerto SearchStrategy, ver
+    * core/planner/search/searchstrategy.hh). Plan toma la propiedad del
+    * objeto y lo libera en su destructor o al sustituirlo; pasar 0 libera la
+    * actual. Si no se inyecta ninguna, solve() usa DepthFirstSearch (la
+    * busqueda historica).
+    */
+    void setSearchStrategy(SearchStrategy * s);
+    SearchStrategy * getSearchStrategy(void) const;
+
+    /**
+    * Inyecta la lista abierta (puerto Frontier). Propiedad: como la estrategia.
+    * Reservada a las estrategias futuras; la DFS por defecto usa Plan::stack.
+    */
+    void setFrontier(Frontier * f);
+    Frontier * getFrontier(void) const;
+
+    /**
+    * Inyecta la heuristica (puerto Heuristic). Propiedad: como la estrategia.
+    */
+    void setHeuristic(Heuristic * h);
+    Heuristic * getHeuristic(void) const;
+
+    /**
+    * Aplica un SearchConfig: resuelve los nombres con los registros de
+    * puertos (SearchStrategies, Frontiers, Heuristics), inyecta los objetos
+    * resultantes y copia limites y flags. Si algun nombre no existe devuelve
+    * false sin tocar el plan.
+    */
+    bool configureSearch(const SearchConfig & cfg);
 
     /**
     * Devuelve el contexto inicial.
@@ -288,6 +324,15 @@ class Plan : public SessionObject {
     * la exploraci�n del �rbol de b�squeda */
     Selector * select;
 
+    /** Estrategia de busqueda inyectada; 0 = DepthFirstSearch por defecto. */
+    SearchStrategy * searchstrategy;
+
+    /** Lista abierta inyectada (puerto Frontier; reservada a estrategias futuras). */
+    Frontier * frontier;
+
+    /** Heuristica inyectada (puerto Heuristic; reservada a estrategias futuras). */
+    Heuristic * heuristic;
+
     /** Contador de los nodos generados durante la exploraci�n */
     int nodeCounter;
 
@@ -332,6 +377,9 @@ class Plan : public SessionObject {
     * Esta estructura codifica el arbol de expansion.
     */
     ExpansionTree * etree;
+
+    /** Acceso acotado del adaptador DFS a los internos de busqueda (search/planaccess.hh). */
+    friend class PlanSearchAccess;
 
     /**
     * Borra la memoria reservada por las estructuras de datos
@@ -399,13 +447,6 @@ class Plan : public SessionObject {
     bool makeSuccOrderLinks(int tid, TPoints metp);
     bool makePredOrderLinks(int tid, TPoints metp);
     void setTimeVars(const Unifier * uf, const TPoints * tp, const Unifiable * t);
-
-    /**
-    * Bucle principal del planificador. Se van seleccionando contextos de la pila
-    * de contextos para su procesamiento, hasta que se alcance un plan v�lido o
-    * bien la pila quede vacia debido a la cantidad de backtrackins.
-    */
-    bool mainLoop(void);
 
     /**
     * Genera los time-points para una tarea determinada.

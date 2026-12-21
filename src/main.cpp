@@ -20,6 +20,10 @@
 #include "core/planner/plan.hh"
 #include "core/engine/engine.hh"
 #include "output/planwriter.hh"
+#include "core/planner/search/searchconfig.hh"
+#include "core/planner/search/searchstrategy.hh"
+#include "core/planner/search/frontier.hh"
+#include "core/planner/search/heuristic.hh"
 
 using namespace std;
 
@@ -43,6 +47,7 @@ void sintaxis(string progName)
     cerr << "\t--depth_limit <number> :\tMaximun depth during expansions." << endl;
     cerr << "\t--time_limit <number> :\tMaximun time of execution, in seconds." << endl;
     cerr << "\t--seed (-s) <number> :\tRandom seed." << endl;
+    cerr << "\t--search <name> :\tSearch strategy (default dfs; '--search list' lists every strategy)." << endl;
     cerr << endl << PAPI::version();
     exit(EXIT_FAILURE);
 }
@@ -77,6 +82,9 @@ int main(int argc, char *argv[]){
     // Esta variable pone al parser en modo de depuraci�n
     //yydebug=1;
     int seed = -1;
+    // Estrategia de busqueda (puerto SearchStrategy); por defecto dfs, la
+    // busqueda historica, con la que el binario se comporta igual que siempre.
+    string search_name = "dfs";
 
     bool FLAG_TREE = false;
 
@@ -109,6 +117,7 @@ int main(int argc, char *argv[]){
         {"expansions_limit",	required_argument,	0,   '1'},
         {"time_limit",	    required_argument,	    0,   '2'},
         {"depth_limit",	    required_argument,	    0,   '3'},
+        {"search",	    required_argument,	    0,   '4'},
         {0,		    0,			    0,   0  }
     };
 
@@ -189,6 +198,11 @@ int main(int argc, char *argv[]){
                     dlimit=atoi(optarg);
                 break;
 
+            case '4' : /* --search */
+                if(optarg)
+                    search_name=optarg;
+                break;
+
             case 's' : /* -s o --seed */
                 if(optarg){
                     seed = atoi(optarg);
@@ -213,6 +227,32 @@ int main(int argc, char *argv[]){
             printf ("%s ", argv[optind++]);
         putchar ('\n');
         abort();
+    }
+
+    // Resolver la estrategia de busqueda pedida antes de tocar los ficheros:
+    // un nombre desconocido se rechaza con la lista de las disponibles.
+    if (search_name == "list") {
+        vector<string> avail = SearchStrategies::names();
+        cerr << "Available search strategies:";
+        for (size_t i = 0; i < avail.size(); i++)
+            cerr << " " << avail[i];
+        cerr << endl;
+        exit(EXIT_SUCCESS);
+    }
+    {
+        vector<string> avail = SearchStrategies::names();
+        bool known = false;
+        for (size_t i = 0; i < avail.size(); i++)
+            if (avail[i] == search_name)
+                known = true;
+        if (!known) {
+            cerr << "Error: unknown search strategy '" << search_name << "'." << endl;
+            cerr << "Available search strategies:";
+            for (size_t i = 0; i < avail.size(); i++)
+                cerr << " " << avail[i];
+            cerr << endl;
+            exit(EXIT_FAILURE);
+        }
     }
 
     if(seed != -1) {
@@ -278,14 +318,16 @@ int main(int argc, char *argv[]){
                 plan->setSelector(&select);
             }
 
-            // Flags para cortar el proceso de planificaci�n y para establecer el nivel de detalle
-            // de los mensajes por pantalla.
-            plan->FLAG_EXPANSIONS_LIMIT = elimit;
-            plan->FLAG_DEPTH_LIMIT = dlimit;
-            plan->FLAG_TLIMIT = tlimit;
-            plan->FLAG_VERBOSE = verbosity;
-            plan->FLAG_TREE = FLAG_TREE;
-
+            // Configuracion de la busqueda: la estrategia pedida (default dfs,
+            // byte-identica a la historica) y los mismos limites y flags de siempre.
+            SearchConfig cfg;
+            cfg.strategy = search_name;
+            cfg.expansions_limit = elimit;
+            cfg.depth_limit = dlimit;
+            cfg.time_limit = tlimit;
+            cfg.verbose = verbosity;
+            cfg.tree = FLAG_TREE;
+            plan->configureSearch(cfg);
             check_key();
             plan->solve();
 

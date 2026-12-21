@@ -7,7 +7,7 @@ comportamiento del planificador.
 ## Cómo se ejecuta
 
 ```bash
-# con CTest (36 tests, granulares)
+# con CTest (38 tests, granulares)
 ./build.sh && ctest --test-dir build --output-on-failure
 
 # o compilar y ejecutar de una vez
@@ -31,6 +31,7 @@ fallo).
 | Planificación (golden) | `plan_blocks`, `plan_move`, `plan_hddl`, `plan_hddl_const`, `plan_goal_hddl`, `plan_bloques`, `determinismo` | que el motor devuelva **otro plan** sin querer |
 | Recursión y ciclos | `plan_iteracion`, `ciclo_sin_avance` | que la poda de ciclos mate la recursión legítima (tarea que se repite con progreso) o que deje de cortar un bucle que no avanza |
 | Entradas inválidas | `rechaza_goal_plano`, `rechaza_sintaxis`, `rechaza_dominio_incorrecto` | que se acepten dominios/problemas mal formados o que se genere un plan con ellos |
+| Estrategia de busqueda | `search_dfs_por_defecto`, `search_desconocida` | que `--search dfs` siga siendo el mismo algoritmo que el defecto y que un nombre desconocido se rechace listando las disponibles sin generar plan |
 | Formatos de salida | `salida_texto` (`-o`), `salida_xml` (`-x`), `arbol` (`-t`), `format_output`, `format_output_repeat`, `format_output_order`, `panda_valida` | que se rompa la salida en texto, XML o el árbol de descomposición; `panda_valida` valida con `pandaPIparser` los planes formateados (se omite si no está) |
 | Python embebido | `plan_bloques` | que el intérprete embebido deje de funcionar (se omite si se compiló sin `python3-dev`) |
 | Invariantes del repo | `includes_resueltos`, `gramatica_sincronizada`, `sin_python2`, `layout`, `sin_flex_bison_en_cmake`, `parser_reproducible`, `sin_bridge`, `sin_arbol_viejo`, `sin_hpdl_anidado` | regresiones del refactor: includes huérfanos, `grammar/generated/` desincronizado, vuelta a la API de Python 2, pérdida de la división por papel (`src/core`, `src/input`, `src/output`, `src/bindings/python`), vuelta a exigir flex/bison, vuelta del puente de sesión activa (`bridge.hh`), vuelta de los árboles viejos (`include/`, `yacc/`, `generated/`, `src/hpdl/`) o del prefijo de paquete `hpdl/` |

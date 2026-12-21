@@ -254,6 +254,46 @@ t_panda_valida() {
 }
 
 # --------------------------------------------------------------------------
+# Estrategia de busqueda (puerto SearchStrategy, core/planner/search/)
+# --------------------------------------------------------------------------
+# La DFS explicita (--search dfs) es el mismo algoritmo que el defecto: el
+# plan que produce es byte a byte el mismo que el de una ejecucion sin la
+# bandera.
+t_search_dfs_por_defecto() {
+    run --seed 1 -o "$TMP/def.txt" -d "$ROOT/examples/blocks.hpdl" \
+        -p "$ROOT/examples/blocks-problem.hpdl" >/dev/null
+    run --seed 1 -o "$TMP/dfs.txt" --search dfs -d "$ROOT/examples/blocks.hpdl" \
+        -p "$ROOT/examples/blocks-problem.hpdl" >/dev/null
+    if [ ! -f "$TMP/def.txt" ] || [ ! -f "$TMP/dfs.txt" ]; then
+        no "search: --search dfs da el mismo plan que el defecto" \
+           "no se genero alguno de los planes"; return
+    fi
+    if cmp -s "$TMP/def.txt" "$TMP/dfs.txt"; then
+        ok "search: --search dfs da el mismo plan que el defecto"
+    else
+        no "search: --search dfs da el mismo plan que el defecto" \
+           "los planes difieren"
+    fi
+}
+# Un nombre desconocido se rechaza con la lista de estrategias y no se planifica.
+t_search_desconocida() {
+    local out
+    out="$({ "$BIN" --search whatever -d "$ROOT/examples/blocks.hpdl" \
+        -p "$ROOT/examples/blocks-problem.hpdl" -o "$TMP/nope.txt" 2>&1; } | tr -d '\r')"
+    has  "search: nombre desconocido se rechaza" "$out" "unknown search strategy 'whatever'"
+    has  "search: se listan las estrategias disponibles" "$out" "dfs"
+    lack "search: nombre desconocido no genera plan" "$out" ":action "
+    if [ -f "$TMP/nope.txt" ] && [ -s "$TMP/nope.txt" ]; then
+        no "search: nombre desconocido no escribe fichero de plan" \
+           "$TMP/nope.txt tiene contenido"
+    else
+        ok "search: nombre desconocido no escribe fichero de plan"
+    fi
+    out="$({ "$BIN" --search list 2>&1; } | tr -d '\r')"
+    has "search: --search list lista las estrategias" "$out" "Available search strategies: dfs"
+}
+
+# --------------------------------------------------------------------------
 # 17-21  invariantes estructurales (protegen el refactor y la limpieza)
 # --------------------------------------------------------------------------
 t_includes_resueltos() {
@@ -282,7 +322,7 @@ t_sin_python2() {
 t_layout() {
     local missing="" d
     # el nucleo (hexagono): todo lo que el motor necesita, sin I/O
-    for d in common lang lang/goals lang/effects htn domain planner constraints unify undo \
+    for d in common lang lang/goals lang/effects htn domain planner planner/search constraints unify undo \
              engine debug legacy/constraints legacy/planner; do
         [ -d "$ROOT/src/core/$d" ] || missing="$missing src/core/$d"
     done
@@ -294,7 +334,13 @@ t_layout() {
              input/grammar/parser.yy input/grammar/lexer.ll \
              output/planwriter.hh output/planwriter.cpp output/planwriters.hh \
              output/xmlwriter.hh output/xmlwriter.cpp \
-             core/lang/textTag.hh core/lang/textTag.cpp; do
+             core/lang/textTag.hh core/lang/textTag.cpp \
+             core/planner/search/searchstrategy.hh core/planner/search/searchstrategy.cpp \
+             core/planner/search/dfssearch.hh core/planner/search/dfssearch.cpp \
+             core/planner/search/frontier.hh core/planner/search/frontier.cpp \
+             core/planner/search/heuristic.hh core/planner/search/heuristic.cpp \
+             core/planner/search/searchconfig.hh core/planner/search/planaccess.hh \
+             core/planner/search/planaccess.cpp; do
         [ -f "$ROOT/src/$f" ] || missing="$missing src/$f"
     done
     if [ -z "$missing" ]; then ok "el arbol se divide en core/, input/, output/ y bindings/python/"
@@ -366,7 +412,7 @@ t_parser_reproducible() {
 TESTS="binario_existe ayuda sin_argumentos parse_blocks parse_move plan_blocks plan_move
 plan_hddl plan_hddl_const plan_goal_hddl plan_iteracion ciclo_sin_avance parse_hddl plan_bloques determinismo rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
 salida_texto salida_xml salida_json arbol format_output format_output_repeat format_output_order
-panda_valida includes_resueltos gramatica_sincronizada
+panda_valida search_dfs_por_defecto search_desconocida includes_resueltos gramatica_sincronizada
 sin_python2 layout sin_flex_bison_en_cmake parser_reproducible sin_bridge sin_arbol_viejo
 sin_hpdl_anidado"
 
