@@ -18,7 +18,8 @@ sudo apt-get install -y cmake g++
 ```
 
 > No hacen falta `flex`, `bison` ni `libfl-dev`: el parser y el escaner se entregan ya
-> generados en `generated/`, y el `FlexLexer.h` que necesitan esta en `third_party/flex/`.
+> generados en `src/hpdl/parser/grammar/generated/`, y el `FlexLexer.h` que necesitan esta
+> en `third_party/flex/`.
 > Solo los necesitas si modificas la gramatica (ver *Regenerar la gramatica*).
 
 ### Linux / WSL
@@ -104,18 +105,19 @@ al anadir un lenguaje:
 ```
         texto                         IR (estructuras internas)      nucleo
   ─────────────────────           ─────────────────────────────   ─────────────
-  HPDL ──[yacc/parser.yy]──────┐
-                               ├──▶ Domain  +  Problem  ────────▶  Plan, agenda,
-  HDDL ──[sexp]──[hddl]────────┘        (tipos, tareas,               causalidad,
+  HPDL ──[parser/grammar/parser.yy]──┐
+                                     ├──▶ Domain + Problem ────────▶  Plan, agenda,
+  HDDL ──[sexp]──[hddl]──────────────┘       (tipos, tareas,          causalidad,
           lexer    builder              metodos, red inicial)         restricciones
 ```
 
-- `parser/sexp.{hh,cpp}`: lector generico de expresiones S (solo construye el arbol).
-- `parser/hddl.{hh,cpp}`: frontend HDDL. **Construye `Domain`/`Problem` llamando a
+- `parser/hddl/sexp.{hh,cpp}`: lector generico de expresiones S (solo construye el arbol).
+- `parser/hddl/hddl.{hh,cpp}`: frontend HDDL. **Construye `Domain`/`Problem` llamando a
   la misma API que la gramatica HPDL** (`Domain::addTask/addLiteral/addType`,
   `CompoundTask`, `Method`, `TaskNetwork`, `TermTable`...). No genera texto
   intermedio ni vuelve a parsear nada.
-- `yacc/parser.yy`: frontend HPDL (bison), escribe en las mismas estructuras.
+- `parser/grammar/parser.yy` + `parser/grammar/lexer.ll`: frontend HPDL (bison/flex),
+  escribe en las mismas estructuras.
 - `PAPI::loadDomain/loadProblem` (`parser/papi.cpp`) es el unico punto que elige
   frontend: lee el fichero, mira su estructura (`hddl::looksLike`) y delega.
 
@@ -201,21 +203,25 @@ stderr con el prefijo `(hddl)`.
 ## Estructura del codigo
 
 ```
-include/hpdl/<subsistema>/   cabeceras
-src/<subsistema>/            implementaciones (misma subdivision que include/)
-src/planner.cpp              main
-yacc/                        gramatica (parser.yy) y escaner (lexer.ll)
-generated/                   parser.cpp / parser.hh / lexer.cpp YA generados (se versionan)
+src/main.cpp                 main (punto de entrada)
+src/hpdl/<subsistema>/       cabeceras junto a sus fuentes (.hh + .cpp)
+src/hpdl/parser/grammar/     gramatica (parser.yy) y escaner (lexer.ll)
+src/hpdl/parser/grammar/generated/   parser.cpp / parser.hh / lexer.cpp YA generados
+src/hpdl/parser/hpdl/        lexer de HPDL (MyLexer)
+src/hpdl/parser/hddl/        frontend HDDL nativo (sexp + hddl)
+src/hpdl/bindings/python/    interprete Python 3 embebido
+src/hpdl/legacy/             codigo muerto, no compilado (pc2, replan)
 third_party/flex/            FlexLexer.h (evita depender del paquete libfl-dev)
 examples/                    dominios y problemas de ejemplo
+tests/fixtures/{hpdl,hddl}/  fixtures por lenguaje (ipc2020-transport/ aparte)
 tools/                       utilidades (format_output.py, regenerate_parser.sh)
 build/                       generado por CMake (ignorado por git)
 ```
 
-| Subsistema | Contenido |
+| Subsistema (`src/hpdl/`) | Contenido |
 |---|---|
 | `common/` | base: terminos, tipos, tabla de terminos, simbolos, meta, constantes |
-| `lang/` | lenguaje de dominio: literales, fluentes, funciones, axiomas |
+| `lang/` | lenguaje de dominio: literales, fluentes, funciones, axiomas, `textTag` |
 | `lang/goals/` | tipos de objetivo (`and`, `or`, `forall`, `exists`, `imply`, `sort`, ...) |
 | `lang/effects/` | tipos de efecto (`and`, `forall`, `when`, fluentes, temporales) |
 | `htn/` | tareas, metodos y redes de tareas |
@@ -224,18 +230,24 @@ build/                       generado por CMake (ignorado por git)
 | `constraints/` | red de restricciones temporales (TCNM/AC3) |
 | `unify/` | unificacion de terminos |
 | `undo/` | deshacer cambios de estado |
-| `parser/` | API del parser, escaner de entrada, XML y textos |
-| `py/` | interprete Python 3 embebido (opcional, autodetectado) |
+| `parser/` | puertos de carga (`papi`, `modelloader`) y frontends |
+| `parser/grammar/` | gramatica bison/flex de HPDL y su salida generada |
+| `parser/hpdl/` | lexer de HPDL (`MyLexer`) |
+| `parser/hddl/` | frontend HDDL nativo (`sexp` + `hddl`) |
+| `output/` | puerto `PlanWriter` y adaptadores (`text`, `xml`, `json`; `xmlwriter`) |
+| `bindings/python/` | interprete Python 3 embebido (opcional, autodetectado) |
+| `engine/` | sesion (`Engine`), estado activo de la planificacion |
+| `legacy/` | codigo muerto que no se compila (`constraints/tcnm-pc2*`, `planner/replan`) |
 | `debug/` | depurador integrado |
 
 Los `#include` son **cualificados** (`#include "hpdl/planner/plan.hh"`) en vez de por
-nombre suelto, asi que basta con anadir `include/` al *include path*.
+nombre suelto, asi que basta con anadir `src/` al *include path*.
 
 ---
 
 ## Tests
 
-Bateria de tests de integracion (32 tests, sin dependencias externas), pensada para
+Bateria de tests de integracion (35 tests, sin dependencias externas), pensada para
 detectar regresiones en el build, el parser, la planificacion y la estructura del repo:
 
 ```bash
@@ -250,9 +262,10 @@ Detalle de lo que cubre (y de sus limitaciones conocidas) en `tests/README.md`.
 
 ## Regenerar la gramatica
 
-`generated/` se versiona para que compilar no requiera `flex` ni `bison`. Para que no se
-compilen parsers desincronizados, el build compara la huella de `yacc/parser.yy` y
-`yacc/lexer.ll` con `generated/grammar.sha256` y aborta si no coinciden.
+`src/hpdl/parser/grammar/generated/` se versiona para que compilar no requiera `flex` ni
+`bison`. Para que no se compilen parsers desincronizados, el build compara la huella de
+`parser/grammar/parser.yy` y `parser/grammar/lexer.ll` con `grammar/generated/grammar.sha256`
+y aborta si no coinciden.
 
 Tras modificar la gramatica:
 

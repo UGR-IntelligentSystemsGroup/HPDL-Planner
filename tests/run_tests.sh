@@ -15,6 +15,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BIN="${1:-$ROOT/build/planner}"
 ONLY="${2:-all}"
 FIX="$ROOT/tests/fixtures"
+FIX_HPDL="$FIX/hpdl"
+FIX_HDDL="$FIX/hddl"
 EXP="$ROOT/tests/expected"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
@@ -71,7 +73,7 @@ t_parse_blocks() {
     lack "blocks: parsea sin errores" "$out" "error:"
 }
 t_parse_move() {
-    local out; out="$(run -d "$FIX/move.hpdl" -p "$FIX/move-problem.hpdl")"
+    local out; out="$(run -d "$FIX_HPDL/move.hpdl" -p "$FIX_HPDL/move-problem.hpdl")"
     lack "move: parsea sin errores" "$out" "error:"
 }
 
@@ -83,20 +85,20 @@ t_plan_blocks() {
     eq "blocks: plan esperado" "$got" "$(cat "$EXP/blocks.plan")"
 }
 t_plan_move() {
-    local got; got="$(plan -d "$FIX/move.hpdl" -p "$FIX/move-problem.hpdl")"
+    local got; got="$(plan -d "$FIX_HPDL/move.hpdl" -p "$FIX_HPDL/move-problem.hpdl")"
     eq "move: plan esperado" "$got" "$(cat "$EXP/move.plan")"
 }
 t_plan_hddl() {
-    local got; got="$(plan -d "$FIX/blocks-hddl.hddl" -p "$FIX/blocks-hddl-problem.hddl")"
+    local got; got="$(plan -d "$FIX_HDDL/blocks-hddl.hddl" -p "$FIX_HDDL/blocks-hddl-problem.hddl")"
     eq "hddl: plan esperado (dominio y problema en HDDL)" "$got" "$(cat "$EXP/blocks-hddl.plan")"
 }
 t_plan_hddl_const() {
-    local got; got="$(plan -d "$FIX/const-hddl.hddl" -p "$FIX/const-hddl-problem.hddl")"
+    local got; got="$(plan -d "$FIX_HDDL/const-hddl.hddl" -p "$FIX_HDDL/const-hddl-problem.hddl")"
     eq "hddl: constante del dominio ligada por guardas de tipo" \
        "$got" "$(cat "$EXP/const-hddl.plan")"
 }
 t_plan_goal_hddl() {
-    local got; got="$(plan -d "$FIX/blocks-goal.hddl" -p "$FIX/blocks-goal-problem.hddl")"
+    local got; got="$(plan -d "$FIX_HDDL/blocks-goal.hddl" -p "$FIX_HDDL/blocks-goal-problem.hddl")"
     eq "hddl: :goal compilado a red de tareas (sin :htn)" \
        "$got" "$(cat "$EXP/blocks-goal.plan")"
 }
@@ -104,17 +106,17 @@ t_plan_iteracion() {
     # Recursion legitima: la tarea se repite con los mismos argumentos pero el
     # estado avanza entre iteraciones (a1, a2, fin). La poda de ciclos no debe
     # confundirla con un ciclo infinito.
-    local got; got="$(plan -d "$FIX/iteracion.hpdl" -p "$FIX/iteracion-problem.hpdl")"
+    local got; got="$(plan -d "$FIX_HPDL/iteracion.hpdl" -p "$FIX_HPDL/iteracion-problem.hpdl")"
     eq "iteracion: recursion con progreso da su plan" \
        "$got" "$(cat "$EXP/iteracion.plan")"
 }
 t_ciclo_sin_avance() {
     # Recursion que no cambia el estado: se poda y no hay plan (sin colgarse).
-    local out; out="$(run -d "$FIX/ciclo.hpdl" -p "$FIX/ciclo-problem.hpdl")"
+    local out; out="$(run -d "$FIX_HPDL/ciclo.hpdl" -p "$FIX_HPDL/ciclo-problem.hpdl")"
     lack "ciclo: un bucle que no avanza no da plan" "$out" ":action "
 }
 t_parse_hddl() {
-    local out; out="$(run -d "$FIX/blocks-hddl.hddl" -p "$FIX/blocks-hddl-problem.hddl")"
+    local out; out="$(run -d "$FIX_HDDL/blocks-hddl.hddl" -p "$FIX_HDDL/blocks-hddl-problem.hddl")"
     lack "hddl: parsea sin errores" "$out" "error:"
     lack "hddl: no se confunde con HPDL roto" "$out" "HDDL to HPDL"
 }
@@ -141,18 +143,18 @@ t_determinismo() {
 # 10-12  entradas invalidas: se rechazan y no se produce plan
 # --------------------------------------------------------------------------
 t_rechaza_goal_plano() {
-    local out; out="$(run -d "$ROOT/examples/blocks.hpdl" -p "$FIX/flat-goal-problem.hpdl")"
+    local out; out="$(run -d "$ROOT/examples/blocks.hpdl" -p "$FIX_HPDL/flat-goal-problem.hpdl")"
     has  "goal plano: se explica por que no se puede compilar" "$out" "no se puede compilar el :goal"
     lack "goal plano: no se genera plan" "$out" ":action "
 }
 t_rechaza_sintaxis() {
-    local out; out="$(run -d "$FIX/broken.hpdl" -p "$ROOT/examples/blocks-problem.hpdl")"
+    local out; out="$(run -d "$FIX_HPDL/broken.hpdl" -p "$ROOT/examples/blocks-problem.hpdl")"
     has  "sintaxis: error detectado" "$out" "syntax error"
     has  "sintaxis: se contabiliza el error" "$out" "1 errors"
     lack "sintaxis: no se genera plan" "$out" ":action "
 }
 t_rechaza_dominio_incorrecto() {
-    local out; out="$(run -d "$ROOT/examples/blocks.hpdl" -p "$FIX/mismatch-problem.hpdl")"
+    local out; out="$(run -d "$ROOT/examples/blocks.hpdl" -p "$FIX_HPDL/mismatch-problem.hpdl")"
     has  "dominio incorrecto: se avisa" "$out" "The problem requires the domain"
     lack "dominio incorrecto: no se genera plan" "$out" ":action "
 }
@@ -207,7 +209,7 @@ t_format_output_repeat() {
     if ! command -v python3 >/dev/null 2>&1; then
         skip "format_output.py repeat" "no hay python3"; return
     fi
-    run -t -d "$FIX/repeat.hpdl" -p "$FIX/repeat-problem.hpdl" > "$TMP/repeat.tree"
+    run -t -d "$FIX_HPDL/repeat.hpdl" -p "$FIX_HPDL/repeat-problem.hpdl" > "$TMP/repeat.tree"
     local got; got="$(python3 "$ROOT/tools/format_output.py" "$TMP/repeat.tree" 2>/dev/null || true)"
     eq "format_output.py: subtareas repetidas conservan sus ids" "$got" "$(cat "$EXP/format_output.repeat")"
     has "format_output.py: m-main lista 1 2 3" "$got" "m-main 1 2 3"
@@ -217,7 +219,7 @@ t_format_output_order() {
     if ! command -v python3 >/dev/null 2>&1; then
         skip "format_output.py order" "no hay python3"; return
     fi
-    run -t -d "$FIX/order.hpdl" -p "$FIX/order-problem.hpdl" > "$TMP/order.tree"
+    run -t -d "$FIX_HPDL/order.hpdl" -p "$FIX_HPDL/order-problem.hpdl" > "$TMP/order.tree"
     local got; got="$(python3 "$ROOT/tools/format_output.py" "$TMP/order.tree" 2>/dev/null || true)"
     eq "format_output.py: ids en orden de expansion" "$got" "$(cat "$EXP/format_output.order")"
     has "format_output.py: sub -> m-sub 5" "$got" "2 sub a -> m-sub 5"
@@ -240,14 +242,14 @@ t_panda_valida() {
     fi
     local d res
     for d in repeat order; do
-        run -t -d "$FIX/$d.hpdl" -p "$FIX/$d-problem.hpdl" > "$TMP/$d.tree"
+        run -t -d "$FIX_HPDL/$d.hpdl" -p "$FIX_HPDL/$d-problem.hpdl" > "$TMP/$d.tree"
         python3 "$ROOT/tools/format_output.py" "$TMP/$d.tree" > "$TMP/$d.plan" 2>/dev/null || true
-        res="$({ "$P" -v "$FIX/$d.hddl" "$FIX/$d-problem.hddl" "$TMP/$d.plan" 2>&1 || true; } | tr -d '\r' | sed -e 's/\x1b\[[0-9;]*m//g' | tail -1)"
+        res="$({ "$P" -v "$FIX_HDDL/$d.hddl" "$FIX_HDDL/$d-problem.hddl" "$TMP/$d.plan" 2>&1 || true; } | tr -d '\r' | sed -e 's/\x1b\[[0-9;]*m//g' | tail -1)"
         has "$d: pandaPIparser valida el plan formateado" "$res" "Plan verification result: true"
     done
     # Control negativo: el plan con el id comido se rechaza
     sed 's/m-main 1 2 3/m-main 1 3/' "$TMP/repeat.plan" > "$TMP/repeat-bad.plan"
-    res="$({ "$P" -v "$FIX/repeat.hddl" "$FIX/repeat-problem.hddl" "$TMP/repeat-bad.plan" 2>&1 || true; } | tr -d '\r' | sed -e 's/\x1b\[[0-9;]*m//g' | tail -1)"
+    res="$({ "$P" -v "$FIX_HDDL/repeat.hddl" "$FIX_HDDL/repeat-problem.hddl" "$TMP/repeat-bad.plan" 2>&1 || true; } | tr -d '\r' | sed -e 's/\x1b\[[0-9;]*m//g' | tail -1)"
     has "control negativo: plan con id comido rechazado" "$res" "Plan verification result: false"
 }
 
@@ -257,47 +259,64 @@ t_panda_valida() {
 t_includes_resueltos() {
     local bad=""
     while IFS= read -r inc; do
-        [ -f "$ROOT/include/$inc" ] || bad="$bad $inc"
-    done < <(grep -rhoE '#include "hpdl/[^"]+"' "$ROOT/src" "$ROOT/include" "$ROOT/yacc" 2>/dev/null \
+        [ -f "$ROOT/src/$inc" ] || bad="$bad $inc"
+    done < <(grep -rhoE '#include "hpdl/[^"]+"' "$ROOT/src" 2>/dev/null \
              | sed 's/#include "//; s/"$//' | sort -u)
-    if [ -z "$bad" ]; then ok "todos los #include \"hpdl/...\" resuelven"
+    if [ -z "$bad" ]; then ok "todos los #include \"hpdl/...\" resuelven bajo src/"
     else no "todos los #include \"hpdl/...\" resuelven" "huerfanos:$bad"; fi
 }
 t_gramatica_sincronizada() {
     local stamp hp hl
-    stamp="$(cat "$ROOT/generated/grammar.sha256" 2>/dev/null | tr -d '\r\n ')"
-    hp="$(sha256sum "$ROOT/yacc/parser.yy" | cut -d' ' -f1)"
-    hl="$(sha256sum "$ROOT/yacc/lexer.ll"  | cut -d' ' -f1)"
+    local g="$ROOT/src/hpdl/parser/grammar"
+    stamp="$(cat "$g/generated/grammar.sha256" 2>/dev/null | tr -d '\r\n ')"
+    hp="$(sha256sum "$g/parser.yy" | cut -d' ' -f1)"
+    hl="$(sha256sum "$g/lexer.ll"  | cut -d' ' -f1)"
     eq "generated/ corresponde a la gramatica" "$stamp" "$hp$hl"
 }
 t_sin_python2() {
     local hits
     hits="$(grep -rlE 'python2\.7|PyString_|PyInt_|Py_InitModule|PyObject_HEAD_INIT' \
-            "$ROOT/src" "$ROOT/include" "$ROOT/yacc" 2>/dev/null | sed "s|$ROOT/||" | tr '\n' ' ')"
+            "$ROOT/src" 2>/dev/null | sed "s|$ROOT/||" | tr '\n' ' ')"
     eq "sin restos de la API de Python 2" "$hits" ""
 }
 t_layout() {
     local missing="" d
-    for d in common lang lang/goals lang/effects htn domain planner constraints unify undo parser py debug; do
-        [ -d "$ROOT/include/hpdl/$d" ] || missing="$missing include/hpdl/$d"
-        [ -d "$ROOT/src/$d" ]          || missing="$missing src/$d"
+    for d in common lang lang/goals lang/effects htn domain planner constraints unify undo \
+             engine parser parser/hpdl parser/hddl parser/grammar parser/grammar/generated \
+             output bindings/python debug legacy/constraints legacy/planner; do
+        [ -d "$ROOT/src/hpdl/$d" ] || missing="$missing src/hpdl/$d"
     done
-    if [ -z "$missing" ]; then ok "los 13 subsistemas existen en include/ y src/"
-    else no "los 13 subsistemas existen en include/ y src/" "faltan:$missing"; fi
+    [ -f "$ROOT/src/main.cpp" ] || missing="$missing src/main.cpp"
+    [ -f "$ROOT/src/hpdl/output/xmlwriter.hh" ] || missing="$missing src/hpdl/output/xmlwriter.hh"
+    [ -f "$ROOT/src/hpdl/lang/textTag.hh" ] || missing="$missing src/hpdl/lang/textTag.hh"
+    if [ -z "$missing" ]; then ok "los subsistemas existen bajo src/hpdl/ (cabeceras junto a las fuentes)"
+    else no "los subsistemas existen bajo src/hpdl/ (cabeceras junto a las fuentes)" "faltan:$missing"; fi
 }
 t_sin_flex_bison_en_cmake() {
     if grep -qE 'find_package\(\s*(FLEX|BISON)' "$ROOT/CMakeLists.txt"; then
         no "el build no exige flex ni bison" "CMakeLists.txt los busca"
-    else ok "el build no exige flex ni bison (usa generated/)"; fi
+    else ok "el build no exige flex ni bison (usa grammar/generated/)"; fi
 }
 t_sin_bridge() {
     local hits
-    if [ -e "$ROOT/include/hpdl/engine/bridge.hh" ]; then
-        no "sin puente de sesion activa" "include/hpdl/engine/bridge.hh existe"; return
+    if [ -e "$ROOT/src/hpdl/engine/bridge.hh" ]; then
+        no "sin puente de sesion activa" "src/hpdl/engine/bridge.hh existe"; return
     fi
     hits="$(grep -rnE 'bridge\.hh|\berrflow\b|\bidCounter\b|\bparser_api\b|\bcurrent_plan\b' \
-            "$ROOT/include" "$ROOT/src" "$ROOT/yacc" 2>/dev/null | sed "s|$ROOT/||" | tr '\n' ' ')"
+            "$ROOT/src" 2>/dev/null | sed "s|$ROOT/||" | tr '\n' ' ')"
     eq "sin restos del puente (bridge.hh, errflow, idCounter, parser_api, current_plan)" "$hits" ""
+}
+
+# El arbol anterior (include/, yacc/, generated/ en la raiz) no debe quedar:
+# una copia rezagada enganaria a quien lea el repo.
+t_sin_arbol_viejo() {
+    local sobra=""
+    [ -e "$ROOT/include" ]   && sobra="$sobra include/"
+    [ -e "$ROOT/yacc" ]      && sobra="$sobra yacc/"
+    [ -e "$ROOT/generated" ] && sobra="$sobra generated/"
+    [ -e "$ROOT/src/planner.cpp" ] && sobra="$sobra src/planner.cpp"
+    if [ -z "$sobra" ]; then ok "sin restos del arbol viejo (include/, yacc/, generated/, src/planner.cpp)"
+    else no "sin restos del arbol viejo (include/, yacc/, generated/, src/planner.cpp)" "siguen:$sobra"; fi
 }
 
 # --------------------------------------------------------------------------
@@ -310,15 +329,16 @@ t_parser_reproducible() {
     # Se regenera en una copia con las MISMAS rutas relativas que usa
     # tools/regenerate_parser.sh: bison/flex graban la ruta de salida en las
     # directivas #line, asi que comparar contra otra ruta daria falsos fallos.
-    mkdir -p "$TMP/repo/generated"
-    cp -r "$ROOT/yacc" "$TMP/repo/"
+    local g="src/hpdl/parser/grammar"
+    mkdir -p "$TMP/repo/$g/generated"
+    cp -r "$ROOT/$g/parser.yy" "$ROOT/$g/lexer.ll" "$TMP/repo/$g/"
     ( cd "$TMP/repo" \
-      && bison -o generated/parser.cpp --defines=generated/parser.hh yacc/parser.yy 2>/dev/null \
-      && flex  -o generated/lexer.cpp yacc/lexer.ll 2>/dev/null ) \
+      && bison -o "$g/generated/parser.cpp" --defines="$g/generated/parser.hh" "$g/parser.yy" 2>/dev/null \
+      && flex  -o "$g/generated/lexer.cpp" "$g/lexer.ll" 2>/dev/null ) \
       || { no "generated/ reproducible con flex+bison" "fallo al regenerar"; return; }
     local bad="" f
     for f in parser.cpp parser.hh lexer.cpp; do
-        diff -q "$TMP/repo/generated/$f" "$ROOT/generated/$f" >/dev/null || bad="$bad $f"
+        diff -q "$TMP/repo/$g/generated/$f" "$ROOT/$g/generated/$f" >/dev/null || bad="$bad $f"
     done
     if [ -z "$bad" ]; then ok "generated/ es byte a byte lo que produce flex+bison"
     else no "generated/ es byte a byte lo que produce flex+bison" "difieren:$bad"; fi
@@ -329,7 +349,7 @@ TESTS="binario_existe ayuda sin_argumentos parse_blocks parse_move plan_blocks p
 plan_hddl plan_hddl_const plan_goal_hddl plan_iteracion ciclo_sin_avance parse_hddl plan_bloques determinismo rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
 salida_texto salida_xml salida_json arbol format_output format_output_repeat format_output_order
 panda_valida includes_resueltos gramatica_sincronizada
-sin_python2 layout sin_flex_bison_en_cmake parser_reproducible sin_bridge"
+sin_python2 layout sin_flex_bison_en_cmake parser_reproducible sin_bridge sin_arbol_viejo"
 
 if [ "$ONLY" = "all" ]; then
     echo "== HPDL-Planner: bateria de tests =="

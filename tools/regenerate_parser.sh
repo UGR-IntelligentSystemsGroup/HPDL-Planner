@@ -1,19 +1,25 @@
 #!/usr/bin/env bash
-# Regenera generated/{parser.cpp,parser.hh,lexer.cpp} a partir de la gramatica.
-# Solo hace falta ejecutarlo si modificas yacc/parser.yy o yacc/lexer.ll.
+# Regenera src/hpdl/parser/grammar/generated/{parser.cpp,parser.hh,lexer.cpp}
+# a partir de la gramatica (src/hpdl/parser/grammar/{parser.yy,lexer.ll}).
+# Solo hace falta ejecutarlo si modificas la gramatica.
 # Requiere: flex y bison  (sudo apt-get install -y flex bison)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-bison -o generated/parser.cpp --defines=generated/parser.hh yacc/parser.yy
-flex  -o generated/lexer.cpp yacc/lexer.ll
-rm -f generated/parser.output
+GRAMMAR=src/hpdl/parser/grammar
+GEN="$GRAMMAR/generated"
+
+bison -o "$GEN/parser.cpp" --defines="$GEN/parser.hh" "$GRAMMAR/parser.yy"
+flex  -o "$GEN/lexer.cpp" "$GRAMMAR/lexer.ll"
+rm -f "$GEN/parser.output"
 
 # huella de la gramatica: el build la compara para detectar generated/ obsoleto
 python3 - <<'PY'
 import hashlib
-h = lambda p: hashlib.sha256(open(p,"rb").read()).hexdigest()
-open("generated/grammar.sha256","w").write(f"{h('yacc/parser.yy')} {h('yacc/lexer.ll')}\n")
+h = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()
+g = 'src/hpdl/parser/grammar'
+open(g + '/generated/grammar.sha256', 'w').write(
+    '%s %s\n' % (h(g + '/parser.yy'), h(g + '/lexer.ll')))
 PY
 
-echo "generated/ actualizado."
+echo "$GEN actualizado."
