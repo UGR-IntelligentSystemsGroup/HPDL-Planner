@@ -15,6 +15,7 @@ using namespace std;
 class UndoCLinks: public UndoElement
 {
     public:
+	explicit UndoCLinks(Engine * e = 0) : SessionObject(e), UndoElement(e) {};
 	virtual void print(ostream * os) const ;
 	virtual void undo(void);
 
@@ -25,7 +26,7 @@ class UndoCLinks: public UndoElement
 	const Task * key;
 
 	virtual UndoElement * clone(void) const {
-	    UndoCLinks * ul = new UndoCLinks();
+	    UndoCLinks * ul = new UndoCLinks(engine);
 	    ul->key = key;
 	    return ul;
 	};

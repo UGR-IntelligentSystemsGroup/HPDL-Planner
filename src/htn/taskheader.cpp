@@ -1,24 +1,24 @@
 #include "hpdl/htn/taskheader.hh"
 #include <sstream>
 
-TaskHeader::TaskHeader(int id, int mid)
-    :Task(id,mid)
+TaskHeader::TaskHeader(Engine * e, int id, int mid)
+    : SessionObject(e), Task(e, id,mid)
 {
 };
 
-TaskHeader::TaskHeader(int id, int mid, const KeyList * v)
-    :Task(id,mid,v)
+TaskHeader::TaskHeader(Engine * e, int id, int mid, const KeyList * v)
+    : SessionObject(e), Task(e, id,mid,v)
 {
 };
 
-TaskHeader::TaskHeader(const TaskHeader * t)
-    :Task(t->id,t->getMetaId(),t->getParameters())
+TaskHeader::TaskHeader(Engine * e, const TaskHeader * t)
+    : SessionObject(e), Task(e, t->id,t->getMetaId(),t->getParameters())
 {
 };
 
 Expression *TaskHeader::clone(void) const
 {
- return new TaskHeader(this);
+ return new TaskHeader(engine, this);
 };
 
 void TaskHeader::print(ostream * os,int indent) const
@@ -26,7 +26,7 @@ void TaskHeader::print(ostream * os,int indent) const
 	string s(indent,' ');
 
 	*os << s << "(" << getName();
-	for_each(parameters.begin(),parameters.end(), PrintKey(os));
+	for_each(parameters.begin(),parameters.end(), PrintKey(os, engine));
 	* os << ")" << endl;
 };
 
@@ -34,7 +34,7 @@ void TaskHeader::toxml(XmlWriter * writer, bool complete) const{
     writer->startTag("task")
 	->addAttrib("name",getName())
 	->startTag("parameters");
-    for_each(parameters.begin(),parameters.end(), ToXMLKey(writer));
+    for_each(parameters.begin(),parameters.end(), ToXMLKey(writer, engine));
     writer->endTag()
 	->endTag();
 };

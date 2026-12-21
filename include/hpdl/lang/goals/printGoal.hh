@@ -11,9 +11,9 @@ using namespace std;
 class PrintGoal: public Goal, public ParameterContainer
 {
     public:
-	   PrintGoal(void) :Goal(),ParameterContainer() {goal=0;str="";};
+	   explicit PrintGoal(Engine * e = 0) : SessionObject(e), Goal(e),ParameterContainer(e) {goal=0;str="";};
 
-	   PrintGoal(const PrintGoal * g) :Goal(g), ParameterContainer(g) {
+	   PrintGoal(Engine * e, const PrintGoal * g) : SessionObject(e), Goal(e, g), ParameterContainer(e, g) {
 	       goal=0;
 	       str="";
 	       if(g->goal)
@@ -24,7 +24,7 @@ class PrintGoal: public Goal, public ParameterContainer
            virtual ~PrintGoal(void) {if(goal) delete goal;};
 	
            virtual Expression * clone(void) const{
-	       return (Expression *) new PrintGoal(this);
+	       return (Expression *) new PrintGoal(engine, this);
 	   };
 
            virtual void print(ostream * os, int indent=0) const{
@@ -42,7 +42,7 @@ class PrintGoal: public Goal, public ParameterContainer
 	       if(goal)
 		   goal->print(os,indent+NINDENT);
 	       else if(!parameters.empty()){
-		   for_each(parameters.begin(),parameters.end(),PrintKey(os));
+		   for_each(parameters.begin(),parameters.end(),PrintKey(os, engine));
 	       }
 	       else
 		   *os << s << "   \"" << str<< "\"" << endl;
@@ -63,21 +63,21 @@ class PrintGoal: public Goal, public ParameterContainer
 	       if(goal){
 		   UnifierTable * ut = goal->getUnifiers(state,context,inheritPolarity,protection);
 		   if(ut)
-		       ut->print(errflow);
+		       ut->print(errStream());
 		   return ut;
 	       }
 	       else if(!parameters.empty()){
 		   keylistcit i, e = parameters.end();
 		   for(i=parameters.begin();i!=e;i++){
-		       if(context && parser_api->termtable->isVariable((*i))){
+		       if(context && engine->getTermTable()->isVariable((*i))){
 			   pkey p;
 			   if(context->getSubstitution((*i).first,&p))
-			       parser_api->termtable->print(p,errflow);
+			       engine->getTermTable()->print(p,errStream());
 			   else
-			       parser_api->termtable->print(*i,errflow);
+			       engine->getTermTable()->print(*i,errStream());
 		       }
 		       else
-			   parser_api->termtable->print(*i,errflow);
+			   engine->getTermTable()->print(*i,errStream());
 		   }
 	       }
 	       else {
@@ -88,13 +88,13 @@ class PrintGoal: public Goal, public ParameterContainer
 		       s.replace(pos,2,aux);
 		       pos = s.find("\\n",0);
 		   }
-		   *errflow << s;
+		   *errStream() << s;
 	       }
 	       UnifierTable * ut = new UnifierTable();
 	       if(context)
 		   ut->addUnifier(context->clone());
 	       else
-		   ut->addUnifier(new Unifier());
+		   ut->addUnifier(new Unifier(engine));
 	       return ut;
 
 	   };

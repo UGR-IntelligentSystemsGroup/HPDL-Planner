@@ -9,9 +9,8 @@ using namespace std;
 class ImplyGoal: public Goal
 {
     public:
-	ImplyGoal(void) :Goal() {condition = 0; goal=0;};
-	ImplyGoal(Goal * p, Goal * g) :Goal() {condition=p; goal = g;};
-	ImplyGoal(const ImplyGoal * o);
+	ImplyGoal(Engine * e, Goal * p = 0, Goal * g = 0) : SessionObject(e), Goal(e) {condition=p; goal = g;};
+	ImplyGoal(Engine * e, const ImplyGoal * o);
 	~ImplyGoal(void) {if(condition) delete condition; if(goal) delete goal;};
 
 	virtual void renameVars(Unifier* u, VUndo* undo);

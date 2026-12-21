@@ -12,27 +12,27 @@
 
 int mCounter=0;
 
-    LiteralGoal::LiteralGoal(int id, int mid, bool p)
-:Goal(), Literal(id,mid)
+    LiteralGoal::LiteralGoal(Engine * e, int id, int mid, bool p)
+: SessionObject(e), Goal(e), Literal(e, id,mid)
 {
     polarity = p;
 }
 
-    LiteralGoal::LiteralGoal(int id, int mid, const KeyList * param, bool p)
-:Goal(), Literal(id,mid,param)
+    LiteralGoal::LiteralGoal(Engine * e, int id, int mid, const KeyList * param, bool p)
+: SessionObject(e), Goal(e), Literal(e, id,mid,param)
 {
     polarity = p;
 }
 
-    LiteralGoal::LiteralGoal(const LiteralGoal * other) 
-:Goal(other), Literal(other)
+    LiteralGoal::LiteralGoal(Engine * e, const LiteralGoal * other) 
+: SessionObject(e), Goal(e, other), Literal(e, other)
 {
     polarity = other->polarity;
 };
 
 Expression *LiteralGoal::clone(void) const
 {
-    return new LiteralGoal(this);
+    return new LiteralGoal(engine, this);
 }
 
 void LiteralGoal::print(ostream * os, int indent) const
@@ -66,7 +66,7 @@ void LiteralGoal::toxml(XmlWriter * writer) const{
     if(isTimed())
         time->toxml(writer);
 
-    for_each(parameters.begin(),parameters.end(),ToXMLKey(writer));
+    for_each(parameters.begin(),parameters.end(),ToXMLKey(writer, engine));
 
     writer->endTag();
 };
@@ -75,7 +75,7 @@ UnifierTable * LiteralGoal::getUnifiers(const State * state, const Unifier * con
     // literales del estado que coinciden con mi nombre
     ISTable_range  r = state->getRange(getId());
     // axiomas del dominio que coinciden con mi nombre
-    AxiomTableRange ra = parser_api->domain->getAxiomRange(getId());
+    AxiomTableRange ra = engine->getDomain()->getAxiomRange(getId());
 
     UnifierTable * ut = 0, * ut2=0;
     Unifier * u = 0, * aux=0;
@@ -108,7 +108,7 @@ UnifierTable * LiteralGoal::getUnifiers(const State * state, const Unifier * con
                     if(context)
                         u = context->clone();
                     else
-                        u = new Unifier();
+                        u = new Unifier(engine);
                 }
                 if(unify(getParameters(),(*i).second->getParameters(),u)) {
                     //cerr << "OK!!" << endl;
@@ -138,17 +138,17 @@ UnifierTable * LiteralGoal::getUnifiers(const State * state, const Unifier * con
         for(ba = ra.first; ba!= ea; ba++){
             // tenemos una unificaci�n con uno de los axiomas.
             // Testeamos su veracidad
-            if(unify(getParameters(),(*ba).second->getParameters())){
+            if(unify(engine, getParameters(),(*ba).second->getParameters())){
                 // forzamos la sustituci�n de las variables libres,
                 // del axioma
                 // por las del literal
                 bool valid = true;
-                u = new Unifier();
+                u = new Unifier(engine);
                 const KeyList * par = (*ba).second->getParameters();
                 int s = (int) parameters.size();
                 pkey pk, pk2;
                 for(int i =0; i< s && valid; i++){
-                    if(parser_api->termtable->isConstant(parameters[i]) || parser_api->termtable->isNumber(parameters[i])){
+                    if(engine->getTermTable()->isConstant(parameters[i]) || engine->getTermTable()->isNumber(parameters[i])){
                         if(u->getSubstitution(((*par)[i]).first,&pk2)){
                             if(parameters[i].first != pk2.first || parameters[i].second != pk2.second){
                                 valid = false;
@@ -185,10 +185,10 @@ UnifierTable * LiteralGoal::getUnifiers(const State * state, const Unifier * con
                                 aux = context->clone();
                             }
                             else {
-                                aux = new Unifier();
+                                aux = new Unifier(engine);
                             }
                             for(int i =0; i< (int)parameters.size(); i++){
-                                if(parser_api->termtable->isVariable(parameters[i])){
+                                if(engine->getTermTable()->isVariable(parameters[i])){
                                     pkey pk;
                                     if(!aux->getSubstitution(parameters[i].first,&pk)){
                                         if((*ite)->getSubstitution((*par)[i].first,&pk)) 
@@ -219,7 +219,7 @@ UnifierTable * LiteralGoal::getUnifiers(const State * state, const Unifier * con
         if(context)
             aux = context->clone();
         else
-            aux = new Unifier();
+            aux = new Unifier(engine);
 
         e = r.second;
         for(i = r.first; i != e; i++){
@@ -228,7 +228,7 @@ UnifierTable * LiteralGoal::getUnifiers(const State * state, const Unifier * con
                     u = context->clone();
                 }
                 else {
-                    u = new Unifier();
+                    u = new Unifier(engine);
                 }
             }
             if(unify(getParameters(),(*i).second->getParameters(),u)) {
@@ -264,18 +264,18 @@ UnifierTable * LiteralGoal::getUnifiers(const State * state, const Unifier * con
             // tenemos una unificaci�n con uno de los axiomas.
             // Testeamos su veracidad
             bool unificaciones = false;
-            if(unify(getParameters(),(*ba).second->getParameters())){
+            if(unify(engine, getParameters(),(*ba).second->getParameters())){
                 // forzamos la sustituci�n de las variables libres,
                 // del axioma
                 // por las del literal
                 unificaciones = true;
-                u = new Unifier();
+                u = new Unifier(engine);
                 int s = (int)parameters.size();
                 const KeyList * par = (*ba).second->getParameters();
                 bool valid = true;
                 pkey pk,pk2;
                 for(int i =0; i<s && valid; i++){
-                    if(parser_api->termtable->isConstant(parameters[i]) || parser_api->termtable->isNumber(parameters[i])){
+                    if(engine->getTermTable()->isConstant(parameters[i]) || engine->getTermTable()->isNumber(parameters[i])){
                         if(u->getSubstitution(((*par)[i]).first,&pk2)){
                             if(parameters[i].first != pk2.first || pk2.second != parameters[i].second) {
                                 valid = false;
@@ -329,7 +329,7 @@ UnifierTable * LiteralGoal::getUnifiers(const State * state, const Unifier * con
                     aux = context->clone();
                 }
                 else {
-                    aux = new Unifier();
+                    aux = new Unifier(engine);
                 }
                 ut->addUnifier(aux);
                 return ut;
@@ -348,8 +348,8 @@ UnifierTable * LiteralGoal::getUnifiers(const State * state, const Unifier * con
             // Pero solo sino tiene variables libres
             // ESTO ES UN EFECTO COLATERAL !!
             if(!hasVariables()){
-                LiteralEffect * le = new LiteralEffect(getId(),getMetaId(),getParameters(),false);
-                current_plan->addToState(le);
+                LiteralEffect * le = new LiteralEffect(engine, getId(),getMetaId(),getParameters(),false);
+                engine->getCurrentPlan()->addToState(le);
                 aux->createCLTable();
                 Causal * c = new Causal(le,protection);
                 if(c->isNormalLink())
@@ -394,9 +394,9 @@ void LiteralGoal::renameVars(Unifier * u, VUndo * undo)
 bool LiteralGoal::isReachable(ostream * err, bool inheritPolarity) const
 {
     // literales del estado que coinciden con mi nombre
-    ISTable_range  r = parser_api->getProblem()->getInitialState()->getRange(getId());
+    ISTable_range  r = engine->getProblem()->getInitialState()->getRange(getId());
     // axiomas del dominio que coinciden con mi nombre
-    AxiomTableRange ra = parser_api->domain->getAxiomRange(getId());
+    AxiomTableRange ra = engine->getDomain()->getAxiomRange(getId());
 
     iscit i, e;
     axiomtablecit ba, ea;
@@ -410,7 +410,7 @@ bool LiteralGoal::isReachable(ostream * err, bool inheritPolarity) const
         e = r.second;
         for(i = r.first; i != e; i++) {
             if((*i).second->getPol())
-                if(unify(getParameters(),(*i).second->getParameters()))
+                if(unify(engine, getParameters(),(*i).second->getParameters()))
                     return true;
         }
 
@@ -419,21 +419,21 @@ bool LiteralGoal::isReachable(ostream * err, bool inheritPolarity) const
         for(ba = ra.first; ba!= ea; ba++){
             // tenemos una unificaci�n con uno de los axiomas.
             // Testeamos su veracidad
-            if(unify(getParameters(),(*ba).second->getParameters()))
+            if(unify(engine, getParameters(),(*ba).second->getParameters()))
                 return true;
         }
 
         // testear con las tareas del dominio.
-        tasktablecit i, e = parser_api->domain->getEndTask();
-        for(i = parser_api->domain->getBeginTask(); i != e; i++)
+        tasktablecit i, e = engine->getDomain()->getEndTask();
+        for(i = engine->getDomain()->getBeginTask(); i != e; i++)
             if((*i).second->provides(this))
                 return true;
 
         *err << "Warning Literal: ";
         print(err,0);
         *err << " may be not reachable, defined near or in: ";
-        *err << "[" << parser_api->files[parser_api->domain->metainfo[getMetaId()]->fileid] << "]";
-        *err << ":" << parser_api->domain->metainfo[getMetaId()]->linenumber << endl;
+        *err << "[" << engine->getAPI()->files[engine->getDomain()->metainfo[getMetaId()]->fileid] << "]";
+        *err << ":" << engine->getDomain()->metainfo[getMetaId()]->linenumber << endl;
         return false;
     }
     return true;

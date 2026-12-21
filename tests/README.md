@@ -7,7 +7,7 @@ comportamiento del planificador.
 ## Cómo se ejecuta
 
 ```bash
-# con CTest (32 tests, granulares)
+# con CTest (34 tests, granulares)
 ./build.sh && ctest --test-dir build --output-on-failure
 
 # o compilar y ejecutar de una vez
@@ -33,7 +33,7 @@ fallo).
 | Entradas inválidas | `rechaza_goal_plano`, `rechaza_sintaxis`, `rechaza_dominio_incorrecto` | que se acepten dominios/problemas mal formados o que se genere un plan con ellos |
 | Formatos de salida | `salida_texto` (`-o`), `salida_xml` (`-x`), `arbol` (`-t`), `format_output`, `format_output_repeat`, `format_output_order`, `panda_valida` | que se rompa la salida en texto, XML o el árbol de descomposición; `panda_valida` valida con `pandaPIparser` los planes formateados (se omite si no está) |
 | Python embebido | `plan_bloques` | que el intérprete embebido deje de funcionar (se omite si se compiló sin `python3-dev`) |
-| Invariantes del repo | `includes_resueltos`, `gramatica_sincronizada`, `sin_python2`, `layout`, `sin_flex_bison_en_cmake`, `parser_reproducible` | regresiones del refactor: includes huérfanos, `generated/` desincronizado, vuelta a la API de Python 2, pérdida de la estructura de subsistemas, vuelta a exigir flex/bison |
+| Invariantes del repo | `includes_resueltos`, `gramatica_sincronizada`, `sin_python2`, `layout`, `sin_flex_bison_en_cmake`, `parser_reproducible`, `sin_bridge` | regresiones del refactor: includes huérfanos, `generated/` desincronizado, vuelta a la API de Python 2, pérdida de la estructura de subsistemas, vuelta a exigir flex/bison, vuelta del puente de sesión activa (`bridge.hh`) |
 
 Los tests de planificación se comparan contra ficheros *golden* en
 `tests/expected/`, generados a partir de ejecuciones verificadas a mano. Si un

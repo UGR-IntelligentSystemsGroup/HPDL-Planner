@@ -24,8 +24,8 @@ ComparationGoal::~ComparationGoal(void)
     second = 0;
 }
 
-ComparationGoal::ComparationGoal(void)
-    :Goal()
+ComparationGoal::ComparationGoal(Engine * e)
+    : SessionObject(e), Goal(e)
 {
     first = 0;
     second = 0;
@@ -34,7 +34,7 @@ ComparationGoal::ComparationGoal(void)
 
 Expression * ComparationGoal::clone(void) const
 {
-    ComparationGoal * clon = new ComparationGoal();
+    ComparationGoal * clon = new ComparationGoal(engine);
 
     clon->setComparator(getComparator());
 
@@ -193,7 +193,7 @@ UnifierTable * ComparationGoal::getUnifiers(const State * state, const Unifier *
     Compare cmp;
     pkey p1,p2;
     Function *f1=0, *f2=0;
-    if(current_plan->getDomain()->isTimed()){
+    if(engine->getDomain()->isTimed()){
         if(first->isFluentLiteral())
             p1 = ((FluentLiteral *)first)->eval(state,context,&f1);
         else
@@ -215,13 +215,12 @@ UnifierTable * ComparationGoal::getUnifiers(const State * state, const Unifier *
     }
     result = false;
     result = cmp(comp,p1,p2);
-//    *errflow << "RETURN: " << result << endl;
     if((result && pol) || (!result && !pol)){
         Unifier * u;
         if(context)
             u = context->clone();
         else
-            u = new Unifier();
+            u = new Unifier(engine);
         UnifierTable * ut = new UnifierTable();
         // Registrar vi�nculos
         u->createCLTable();
@@ -234,7 +233,7 @@ UnifierTable * ComparationGoal::getUnifiers(const State * state, const Unifier *
             u->addCL(c);
         }
 
-        if(current_plan->getDomain()->isTimed()){
+        if(engine->getDomain()->isTimed()){
             Protection  p;
             if(time){
                 p.first = time->evalStart(context,state);

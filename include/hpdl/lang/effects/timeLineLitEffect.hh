@@ -19,11 +19,11 @@ class TimeLineLiteralEffect : public LiteralEffect
           @param n nombre del literal.
           @param p La polaridad, por defecto positiva.
          */
-        TimeLineLiteralEffect(int id, int mid, bool p=true);
+        TimeLineLiteralEffect(Engine * e, int id, int mid, bool p=true);
 
-        TimeLineLiteralEffect(int id, int mid, const KeyList * param, bool p);
+        TimeLineLiteralEffect(Engine * e, int id, int mid, const KeyList * param, bool p);
 
-	TimeLineLiteralEffect(const TimeLineLiteralEffect * le);
+	TimeLineLiteralEffect(Engine * e, const TimeLineLiteralEffect * le);
 
         /**
           @brief Destructor

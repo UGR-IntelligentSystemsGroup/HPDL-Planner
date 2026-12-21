@@ -13,8 +13,8 @@ using namespace std;
 class ContainerEffect : public Effect 
 {
     public:
-	ContainerEffect(const ContainerEffect * o) :Effect(o) {};
-	ContainerEffect(void) :Effect() {};
+	ContainerEffect(Engine * e, const ContainerEffect * o) : SessionObject(e), Effect(e, o) {};
+	ContainerEffect(Engine * e = 0) : SessionObject(e), Effect(e) {};
 	virtual ~ContainerEffect(void) {};
 
         virtual void addEffect(const Effect * e) = 0;

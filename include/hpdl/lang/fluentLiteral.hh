@@ -26,8 +26,8 @@ class Function;
 class FluentLiteral: public Evaluable, public Literal 
 {
     public:
-	FluentLiteral(const FluentLiteral * o) :Evaluable(o), Literal(o) {};
-	FluentLiteral(int id, int mid) :Evaluable(), Literal(id,mid) {};
+	FluentLiteral(Engine * e, const FluentLiteral * o) : SessionObject(e), Evaluable(e, o), Literal(e, o) {};
+	FluentLiteral(Engine * e, int id, int mid) : SessionObject(e), Evaluable(e), Literal(e, id,mid) {};
 	virtual ~FluentLiteral(void) {};
 	virtual Evaluable * cloneEvaluable(void) const;
 	virtual Literal * cloneL(void) const;

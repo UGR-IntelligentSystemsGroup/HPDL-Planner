@@ -7,8 +7,8 @@ extern bool PRINT_NUMBERTYPE;
 extern bool PRINT_OBJECTTYPE;
 extern bool PRINT_DEFINEDTYPES;
 
-BoundGoal::BoundGoal(const BoundGoal * o) 
-    :Goal(o) 
+BoundGoal::BoundGoal(Engine * e, const BoundGoal * o) 
+    : SessionObject(e), Goal(e, o) 
 {
     var = (FluentVar *) o->var->cloneEvaluable(); 
     exp = (Evaluable *) o->exp->cloneEvaluable();
@@ -16,7 +16,7 @@ BoundGoal::BoundGoal(const BoundGoal * o)
 
 Expression * BoundGoal::clone(void) const
 {
-    return new BoundGoal(this);
+    return new BoundGoal(engine, this);
 };
 
 UnifierTable * BoundGoal::getUnifiers(const State * state, const Unifier * context, bool inheritPolarity, Protection * p) const
@@ -44,7 +44,7 @@ UnifierTable * BoundGoal::getUnifiers(const State * state, const Unifier * conte
 		    if(context)
 			 u = context->clone();
 		    else
-			u = new Unifier();
+			u = new Unifier(engine);
 		    UnifierTable * ut = new UnifierTable();
 		    ut->addUnifier(u);
 		    return ut;
@@ -56,7 +56,7 @@ UnifierTable * BoundGoal::getUnifiers(const State * state, const Unifier * conte
 		if(context)
 		    u = context->clone();
 		else
-		    u = new Unifier();
+		    u = new Unifier(engine);
 		u->addSubstitution(var->getId().first,res);
 		UnifierTable * ut = new UnifierTable();
 		ut->addUnifier(u);

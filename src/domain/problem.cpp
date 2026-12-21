@@ -3,6 +3,7 @@
 #include "hpdl/domain/domain.hh"
 
 Problem::Problem(const Domain * domain)
+    : SessionObject(domain ? domain->getEngine() : 0)
 {
     state=new State(); 
     tasknetwork=0; 

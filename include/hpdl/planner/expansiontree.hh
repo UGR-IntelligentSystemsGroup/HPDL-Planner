@@ -24,13 +24,13 @@ typedef TaskTreeDict::const_iterator ttdcite;
  * Esta clase codifica el árbol de expansión, tras obtener un plan correcto después
  * del proceso de planificación.
  */
-class ExpansionTree{
+class ExpansionTree : public SessionObject {
     public:
 	/**
 	 * Constructor de la clase. Se le pasan como parámetros, el plan
 	 * obtenido, y la red de tareas resultante tras la expansión.
 	 */
-	ExpansionTree(const TPlan * plan, const TaskNetwork * tn);
+	ExpansionTree(Engine * e, const TPlan * plan, const TaskNetwork * tn);
 
 	/**
 	 * Destructor, libera la memoria ocupada por el objeto.

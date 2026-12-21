@@ -12,9 +12,9 @@ using namespace std;
 class AndEffect : public ContainerEffect
 {
     public:
-	AndEffect(void) :ContainerEffect() {};
+	explicit AndEffect(Engine * e = 0) : SessionObject(e), ContainerEffect(e) {};
 
-	AndEffect(const AndEffect * ae);
+	AndEffect(Engine * e, const AndEffect * ae);
 
 	inline effectcit getBegin(void) const {return effects.begin();}; 
 

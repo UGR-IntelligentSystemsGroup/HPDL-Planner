@@ -13,7 +13,7 @@ char ver_str[] = ""
 // Matriz para hacer transformaciones temporales.
 int TU_Transform[6] = {1,60,3600,86400,31536000,60};
 
-extern int yyparse(void);
+extern int yyparse(Engine * engine, PAPI * papi);
 
 // el objeto que contiene el analizador lexico (lo usa la gramatica generada)
 MyLexer * lexer=0;
@@ -54,11 +54,11 @@ bool PAPI::parse(const char * domainfile, const char * problemfile, bool fast)
     }
     if(domain && problem && !this->errors) {
     if(!fast) {
-        *errflow << "( ----- ) Performing reachability test." << endl;
+        *errStream() << "( ----- ) Performing reachability test." << endl;
         tasktablecit i, e = domain->getEndTask();
         for(i = domain->getBeginTask(); i != e; i++)
-        (*i).second->isReachable(errflow);
-        *errflow << "( ----- )" << endl;
+        (*i).second->isReachable(errStream());
+        *errStream() << "( ----- )" << endl;
     }
     return true;
     }
@@ -97,11 +97,11 @@ bool PAPI::parse(istream * domainfile, istream * problemfile, bool fast)
     if(domain && problem && !this->errors)
     {
     if(!fast) {
-        *errflow << "( ----- ) Performing reachability test." << endl;
+        *errStream() << "( ----- ) Performing reachability test." << endl;
         tasktablecit i, e = domain->getEndTask();
         for(i = domain->getBeginTask(); i != e; i++)
-        (*i).second->isReachable(errflow);
-        *errflow << "( ----- )" << endl;
+        (*i).second->isReachable(errStream());
+        *errStream() << "( ----- )" << endl;
     }
     return true;
     }
@@ -130,12 +130,12 @@ PAPI::~PAPI(void)
 ifstream * openfile(const char * fileName)
 {
     assert(fileName != NULL);
-    //*errflow << "Loading file: " << fileName << "...\n";
+    //*errStream() << "Loading file: " << fileName << "...\n";
     ifstream * tmp = new ifstream();
     tmp->open(fileName,ios::in);
     if(!tmp->is_open())
     {
-        *errflow << "Unable to open file: " << fileName << "\n";
+        std::cerr << "Unable to open file: " << fileName << "\n";
     return 0;
     }
     return tmp;
@@ -144,12 +144,12 @@ ifstream * openfile(const char * fileName)
 ofstream * openwfile(const char * fileName)
 {
     assert(fileName != NULL);
-    // *errflow << "Loading file: " << fileName << "...\n";
+    // *errStream() << "Loading file: " << fileName << "...\n";
     ofstream * tmp = new ofstream();
     tmp->open(fileName,ios::out);
     if(!tmp->is_open())
     {
-        *errflow << "Unable to open file: " << fileName << "\n";
+        std::cerr << "Unable to open file: " << fileName << "\n";
     return 0;
     }
     return tmp;
@@ -188,13 +188,13 @@ Domain * PAPI::loadDomain(const char * domainfile)
 
 Domain * PAPI::loadDomain(istream * flow, const char * debugname)
 {
-    lexer = new MyLexer(flow,errflow);
+    lexer = new MyLexer(flow,errStream(),engine);
     lexer->setFileName(debugname);
     fileid = files.size();
     files.push_back(debugname);
-    domain = new Domain();
+    domain = new Domain(engine);
 
-    if(yyparse() || lexer->getErrors()){
+    if(yyparse(engine, this) || lexer->getErrors()){
     this->errors = true;
     }
 
@@ -202,9 +202,9 @@ Domain * PAPI::loadDomain(istream * flow, const char * debugname)
     n_domain_errors = lexer->getErrors();
 
     if(getNDomainErrors() || getNDomainWarnings()){
-    *errflow << "################################################################################" << endl;
-        *errflow << getNDomainErrors() << " errors " << getNDomainWarnings() << " warnings parsing domain file: " << debugname << endl;
-    *errflow << "--------------------------------------------------------------------------------" << endl;
+    *errStream() << "################################################################################" << endl;
+        *errStream() << getNDomainErrors() << " errors " << getNDomainWarnings() << " warnings parsing domain file: " << debugname << endl;
+    *errStream() << "--------------------------------------------------------------------------------" << endl;
     }
     delete lexer;
     lexer = 0;
@@ -235,14 +235,14 @@ Problem * PAPI::loadProblem(const char * problemfile)
 }
 
 Problem * PAPI::loadProblem(istream * flow, const char * debugname){
-    lexer = new MyLexer(flow,errflow);
+    lexer = new MyLexer(flow,errStream(),engine);
     lexer->setFileName(debugname);
     fileid = files.size();
     files.push_back(debugname);
     problem = new Problem(domain);
 
 
-    if(yyparse() || lexer->getErrors()){
+    if(yyparse(engine, this) || lexer->getErrors()){
     this->errors = true;
     }
 
@@ -250,9 +250,9 @@ Problem * PAPI::loadProblem(istream * flow, const char * debugname){
     n_problem_errors = lexer->getErrors();
 
     if(getNProblemErrors() || getNProblemWarnings()){
-    *errflow << "################################################################################" << endl;
-        *errflow << getNProblemErrors() << " errors " << getNProblemWarnings() << " warnings parsing problem file: " << debugname << endl;
-    *errflow << "--------------------------------------------------------------------------------" << endl;
+    *errStream() << "################################################################################" << endl;
+        *errStream() << getNProblemErrors() << " errors " << getNProblemWarnings() << " warnings parsing problem file: " << debugname << endl;
+    *errStream() << "--------------------------------------------------------------------------------" << endl;
     }
 
     delete lexer;
@@ -284,6 +284,11 @@ Problem * PAPI::parseProblemText(const std::string & text, const std::string & o
 }
 
 const char * PAPI::ver(void) const
+{
+    return ver_str;
+};
+
+const char * PAPI::version(void)
 {
     return ver_str;
 };

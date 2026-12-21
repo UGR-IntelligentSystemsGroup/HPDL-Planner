@@ -51,7 +51,7 @@ static int SdxTerm_init(SdxTerm *self, PyObject *args, PyObject *kwds)
     Engine * engine = pythonEngine();
     Domain * domain = engine->getDomain();
     TermTable * termtable = engine->getTermTable();
-    ostream * errflow = PythonWrapper::errOf();
+    ostream * err = PythonWrapper::errOf();
     PyObject *n;
     const char * name;
 
@@ -67,7 +67,7 @@ static int SdxTerm_init(SdxTerm *self, PyObject *args, PyObject *kwds)
 	if(name[0] == '?'){
 	    // Es una variable
 	    int n = domain->metainfo.size();
-	    VariableSymbol * v = new VariableSymbol(-1,n);
+	    VariableSymbol * v = new VariableSymbol(engine, -1,n);
 	    Meta * mt = new Meta(name,0,-1);
 	    self->t = termtable->addVariable(v);
 	    domain->metainfo.push_back(mt);
@@ -82,9 +82,9 @@ static int SdxTerm_init(SdxTerm *self, PyObject *args, PyObject *kwds)
 		self->t = make_pair((*posit).second, 0);
 	    }
 	    else {
-                *errflow << "Python warning: Undefined constant `" << name;
-                *errflow << "'. During term initialization. " << endl;
-                ConstantSymbol * n = new ConstantSymbol(name,-1);
+                *err << "Python warning: Undefined constant `" << name;
+                *err << "'. During term initialization. " << endl;
+                ConstantSymbol * n = new ConstantSymbol(engine, name,-1);
                 n->setLineNumber(0);
                 n->setFileId(-1);
                 self->t = termtable->addConstant(n);
@@ -150,7 +150,7 @@ static PyObject * SdxTerm_str(SdxTerm * self){
     PyObject * result;
     ostringstream s;
 
-    PrintKey pk = PrintKey(&s);
+    PrintKey pk = PrintKey(&s, pythonEngine());
     pk(self->t);
     result = PyUnicode_FromString(s.str().c_str());
     return result;
@@ -159,7 +159,7 @@ static PyObject * SdxTerm_str(SdxTerm * self){
 static int SdxTerm_print(SdxTerm * self, FILE * fp, int flags){
     ostringstream s;
 
-    PrintKey pk = PrintKey(&s);
+    PrintKey pk = PrintKey(&s, pythonEngine());
     pk(self->t);
     fprintf(fp,"%s",s.str().c_str());
     return 0;

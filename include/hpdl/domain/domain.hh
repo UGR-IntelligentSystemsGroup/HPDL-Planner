@@ -38,17 +38,17 @@ typedef std::vector<int> TypeRelations;
 
 using namespace std;
 
-class Domain
+class Domain : public SessionObject
 {
     public:
 
-	Domain(void);
+	Domain(Engine * e = 0);
 
 	/**
 	  @brief Constructor
 	  @param name el nombre del dominio
 	  */
-	Domain(const char * n);
+	Domain(Engine * e, const char * n);
 
 	virtual void print(ostream * out, int nindent=0) const;
 

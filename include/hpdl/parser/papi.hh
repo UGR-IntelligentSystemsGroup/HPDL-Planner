@@ -142,6 +142,9 @@ class PAPI {
     */
     const char * ver(void) const;
 
+    /** Cadena de version de SIADEX (no necesita instancia de PAPI). */
+    static const char * version(void);
+
     /**
     * Redirige la salida a pantalla a un flujo interno
     */

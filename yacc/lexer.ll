@@ -239,17 +239,17 @@ oacute            {cerr << "se encontro o" <<endl;}
                     inStr = false;
                     struct tm ti = {0,0,0,0,0,0,0,0,-1};
                     time_t tim = 0;
-                    if(strptime(buffer.c_str(),parser_api->getTFormat(),&ti))
+                    if(strptime(buffer.c_str(),lexer->engine->getAPI()->getTFormat(),&ti))
                     {
                     tim=mktime(&ti);
-                    if(parser_api->getTStart() != 0){
-                        yylval.type_number = ((double) rint(difftime(tim, parser_api->getTStart())));
-                        yylval.type_number= rint(yylval.type_number/((1.0)*TU_Transform[(int)parser_api->getTUnit()]));
+                    if(lexer->engine->getAPI()->getTStart() != 0){
+                        yylval.type_number = ((double) rint(difftime(tim, lexer->engine->getAPI()->getTStart())));
+                        yylval.type_number= rint(yylval.type_number/((1.0)*TU_Transform[(int)lexer->engine->getAPI()->getTUnit()]));
                     }
                     else
                         yylval.type_number = (double) tim;
 
-                    //cerr << "-----> " << buffer << " se convirtió a: " << yylval.type_number <<  " " << parser_api->getTFormat() << endl;
+                    //cerr << "-----> " << buffer << " se convirtió a: " << yylval.type_number <<  " " << lexer->engine->getAPI()->getTFormat() << endl;
                     return PDDL_DNUMBER;
                     }
                     else{

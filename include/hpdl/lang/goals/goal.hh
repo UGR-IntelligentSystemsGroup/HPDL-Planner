@@ -25,15 +25,14 @@ class Goal : public Expression
 	/**
 	 * Constructor por defecto
 	 */
-	Goal(void) {polarity = true;time=0;};
+	explicit Goal(Engine * e = 0) : SessionObject(e), Expression(e) {polarity = true;time=0;};
 
 	/**
 	 * Constructor de copia.
 	 * Observar que esta clase es abstracta.
 	 * /param other La precondici�n que deseamos copiar.
 	 */
-	Goal(const Goal * other)
-	{
+	Goal(Engine * e, const Goal * other) : SessionObject(e), Expression(e) {
 	    polarity = other->polarity;
 	    if(other->time)
 		time = other->time->clone();

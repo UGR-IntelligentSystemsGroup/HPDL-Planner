@@ -66,9 +66,9 @@ bool RePlan::repairUnification(int depth, int uni){
 ////    ue = context->utable->getUnifierEnd();
 ////    for(ui = context->utable->getUnifierBegin(),ui++; ui!=ue; ui++,k++)
 ////    {
-////	*errflow << "Unification [" << k << "]:" << endl;
-////	(*ui)->print(&*errflow);
-////	*errflow << endl;
+////	*err << "Unification [" << k << "]:" << endl;
+////	(*ui)->print(&*err);
+////	*err << endl;
 ////    }
 ////    cerr << "Escoge el índice de alguna de ellas: ";
 ////    cin >> seluni;

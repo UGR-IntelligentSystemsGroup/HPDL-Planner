@@ -15,8 +15,8 @@ using namespace std;
 class Effect :public Expression
 {
     public:
-	Effect(void) :Expression() {};
-	Effect(const Effect * o) {};
+	Effect(Engine * e = 0) : SessionObject(e), Expression(e) {};
+	Effect(Engine * e, const Effect * o) : SessionObject(e), Expression(e) {};
 	virtual ~Effect(void) {};
 	virtual bool isAndEffect(void) const {return false;};
 	virtual bool isForallEffect(void) const {return false;};

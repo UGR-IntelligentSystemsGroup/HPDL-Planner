@@ -23,9 +23,10 @@ struct CriteriaF
 {
     const VCriteria * f;
     const KeyList * par;
+    Engine * engine;
 
-    CriteriaF(const KeyList * par, const VCriteria * f) 
-    {
+    CriteriaF(Engine * e, const KeyList * par, const VCriteria * f) {
+	this->engine = e;
 	this->f = f;
 	this->par = par;
     };
@@ -52,18 +53,18 @@ struct CriteriaF
 		v = (*par)[c];
 		// buscamos sus sustituciones
 		if(!a->getSubstitution(v.first,&e1) || !b->getSubstitution(v.first,&e2)) {
-		    *errflow << "Runtime error (1): (sortby) Triying to compare an unbound var. " << endl;
+		    *engine->err() << "Runtime error (1): (sortby) Triying to compare an unbound var. " << endl;
 		    //cerr << "true" << endl;
 		    return true;
 		}	
 		//cerr << "Comparando: [" << e1.first << "," << e1.second << "] [" << e2.first << "," << e2.second << "]" << endl;
 		if(e1.first < -1 || e2.first < -1) {
-		    *errflow << "Runtime error (2): (sortby) Triying to compare an unbound var." << endl;
+		    *engine->err() << "Runtime error (2): (sortby) Triying to compare an unbound var." << endl;
 		    //cerr << "true" << endl;
 		    return true;
 		}
 	    }catch(...){
-		*errflow << "Runtime error (2): (sortby) Triying to compare an unbound var." << endl;
+		*engine->err() << "Runtime error (2): (sortby) Triying to compare an unbound var." << endl;
 		return true;
 	    }
 
@@ -83,19 +84,19 @@ struct CriteriaF
 		    }
 		}
 		else {
-		    *errflow << "Runtime error (1): (sortby) Triying to compare number with term." << endl;
+		    *engine->err() << "Runtime error (1): (sortby) Triying to compare number with term." << endl;
 		    return true;
 		}
 	    }
 	    else {
 		// es un t�rmino, ordenaci�n lexicogr�fica por defecto.
 		if(e2.first == -1) {
-		    *errflow << "Runtime error (2): (sortby) Triying to compare number with term." << endl;
+		    *engine->err() << "Runtime error (2): (sortby) Triying to compare number with term." << endl;
 		    //cerr << "false" << endl;
 		    return false;
 		}
 		else{
-		    r =strcasecmp(parser_api->termtable->getConstant(e1.first)->getName(),parser_api->termtable->getConstant(e2.first)->getName());
+		    r =strcasecmp(engine->getTermTable()->getConstant(e1.first)->getName(),engine->getTermTable()->getConstant(e2.first)->getName());
 		    if(r != 0){
 			if((*i) == SDESC) {
 			    //cerr << (r > 0) << endl;
@@ -117,9 +118,8 @@ struct CriteriaF
 class SortGoal: public Goal, public ParameterContainer
 {
     public:
-	SortGoal(void) :Goal(), ParameterContainer() {goal=0;};
-	SortGoal(const SortGoal* cg) :Goal(cg), ParameterContainer(cg), criteria(cg->criteria)
-	{
+	explicit SortGoal(Engine * e = 0) : SessionObject(e), Goal(e), ParameterContainer(e) {goal=0;};
+	SortGoal(Engine * e, const SortGoal* cg) : SessionObject(e), Goal(e, cg), ParameterContainer(e, cg), criteria(cg->criteria) {
 	    if(cg->goal) 
 		goal = (Goal *)cg->goal->clone(); 
 	    else goal=0;
@@ -151,7 +151,7 @@ class SortGoal: public Goal, public ParameterContainer
 	      for(i=ut->getUnifierBegin();i!=e;i++)
 	      cerr << (*i) << endl;*/
 	    if(ut)
-		stable_sort(ut->getUnifierBegin(),ut->getUnifierEnd(),CriteriaF(&parameters,&criteria));
+		stable_sort(ut->getUnifierBegin(),ut->getUnifierEnd(),CriteriaF(engine, &parameters,&criteria));
 	    return ut;
 	};
 
@@ -213,7 +213,7 @@ class SortGoal: public Goal, public ParameterContainer
 	    assert(criteria.size() == parameters.size());
 	    criteriacit i, e = criteria.end();
 	    for(i=criteria.begin();i!=e;i++,c++){
-		parser_api->termtable->print(parameters[c],out,ind+NINDENT);
+		engine->getTermTable()->print(parameters[c],out,ind+NINDENT);
 
 		if((*i) == SASC)
 		    *out << " :asc" << endl;
@@ -240,7 +240,7 @@ class SortGoal: public Goal, public ParameterContainer
 	    int c=0;
 	    for(i=criteria.begin();i!=e;i++,c++){
 		writer->startTag("by")
-		    ->addAttrib("variable",parser_api->termtable->getVariable(parameters[c])->getName());
+		    ->addAttrib("variable",engine->getTermTable()->getVariable(parameters[c])->getName());
 		if((*i) == SASC)
 		    writer->addAttrib("order","asc");
 		else
@@ -255,7 +255,7 @@ class SortGoal: public Goal, public ParameterContainer
 
 	virtual Expression* clone() const
 	{
-	    return (Expression *) new SortGoal(this);
+	    return (Expression *) new SortGoal(engine, this);
 	};
 
     protected:

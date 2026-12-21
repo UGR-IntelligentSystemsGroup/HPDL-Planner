@@ -28,22 +28,23 @@ using namespace std;
 extern int yydebug;
 
 extern void check_key(void);
+#include "hpdl/parser/papi.hh"
 
 void sintaxis(string progName)
 {
-    *errflow << "Syntax: " << progName << " [options] --domain_file (-d) <domain.hpdl|hddl> --problem_file (-p) <problem.hpdl|hddl>" << endl << endl;
-    *errflow << "Options:" << endl;
-    *errflow << "\t--help (-h):\tShows this screen." << endl;
-    *errflow << "\t--debug (-g):\tRuns the planner on debug mode." << endl;
-    *errflow << "\t--verbose (-v[<level>] i.e: -v1):\tSets on the verbose mode (1,2 o 3) (default 2)." << endl;
-    *errflow << "\t--output_file (-o) {filename}:\tWrites resulting plan in a plain text file." << endl;
-    *errflow << "\t--xml_file (-x) {filename}:\tWrites resulting plan in xml format." << endl;
-    *errflow << "\t--json_file (-j) {filename}:\tWrites resulting plan in json format." << endl;
-    *errflow << "\t--expansions_limit <number> :\tMaximun number of allowed expansions." << endl;
-    *errflow << "\t--depth_limit <number> :\tMaximun depth during expansions." << endl;
-    *errflow << "\t--time_limit <number> :\tMaximun time of execution, in seconds." << endl;
-    *errflow << "\t--seed (-s) <number> :\tRandom seed." << endl;
-    *errflow << endl << parser_api->ver();
+    cerr << "Syntax: " << progName << " [options] --domain_file (-d) <domain.hpdl|hddl> --problem_file (-p) <problem.hpdl|hddl>" << endl << endl;
+    cerr << "Options:" << endl;
+    cerr << "\t--help (-h):\tShows this screen." << endl;
+    cerr << "\t--debug (-g):\tRuns the planner on debug mode." << endl;
+    cerr << "\t--verbose (-v[<level>] i.e: -v1):\tSets on the verbose mode (1,2 o 3) (default 2)." << endl;
+    cerr << "\t--output_file (-o) {filename}:\tWrites resulting plan in a plain text file." << endl;
+    cerr << "\t--xml_file (-x) {filename}:\tWrites resulting plan in xml format." << endl;
+    cerr << "\t--json_file (-j) {filename}:\tWrites resulting plan in json format." << endl;
+    cerr << "\t--expansions_limit <number> :\tMaximun number of allowed expansions." << endl;
+    cerr << "\t--depth_limit <number> :\tMaximun depth during expansions." << endl;
+    cerr << "\t--time_limit <number> :\tMaximun time of execution, in seconds." << endl;
+    cerr << "\t--seed (-s) <number> :\tRandom seed." << endl;
+    cerr << endl << PAPI::version();
     exit(EXIT_FAILURE);
 }
 
@@ -112,7 +113,7 @@ int main(int argc, char *argv[]){
         {0,		    0,			    0,   0  }
     };
 
-    *errflow << endl;
+    cerr << endl;
 
     while (1){
         /* Llamamos a la funci�n getopt */
@@ -135,7 +136,7 @@ int main(int argc, char *argv[]){
                     verbosity = 2;
                 }
                 if(verbosity < 0 || verbosity > 3){
-                    *errflow << "Invalid verbosity level (" << optarg << "), setting to default." << endl;
+                    cerr << "Invalid verbosity level (" << optarg << "), setting to default." << endl;
                     verbosity = 2 ;
                 }
                 break;
@@ -195,13 +196,13 @@ int main(int argc, char *argv[]){
                 }
                 break;
             case '?' : /* opci�n no valida */
-                *errflow << "Type `" << argv[0] << " --help' to get the list of available options." << endl;
+                cerr << "Type `" << argv[0] << " --help' to get the list of available options." << endl;
                 exit(EXIT_FAILURE);
                 break;
 
             default : /* Algo m�s? No esperado. Abortamos */
-                *errflow << "Unexpected argument: -" << (unsigned char) siguiente_opcion << endl;
-                *errflow << "Type `" << argv[0] << " --help' to get the list of available options." << endl;
+                cerr << "Unexpected argument: -" << (unsigned char) siguiente_opcion << endl;
+                cerr << "Type `" << argv[0] << " --help' to get the list of available options." << endl;
                 exit(1);
         }
     } 
@@ -225,14 +226,14 @@ int main(int argc, char *argv[]){
     // Comprobamos que tanto el fichero de dominio como el de problema
     // est�n definidos
     if(domainf.length() == 0){
-        *errflow << "Error: Undefined domain file option --domain_file." << endl;
-        *errflow << "Type `" << argv[0] << " --help' to get the list of available options." << endl;
+        cerr << "Error: Undefined domain file option --domain_file." << endl;
+        cerr << "Type `" << argv[0] << " --help' to get the list of available options." << endl;
         exit(EXIT_FAILURE);
     }
 
     if(problemf.length() == 0 ){
-        *errflow << "Error: Undefined problem file option --problem_file." << endl;
-        *errflow << "Type `" << argv[0] << " --help' to get the list of available options." << endl;
+        cerr << "Error: Undefined problem file option --problem_file." << endl;
+        cerr << "Type `" << argv[0] << " --help' to get the list of available options." << endl;
         exit(EXIT_FAILURE);
     }
 
@@ -259,7 +260,7 @@ int main(int argc, char *argv[]){
             errors = true;
         if(FLAG_DEBUG){
             // inicializar el depurador integrado
-            debugger = new Debugger();
+            debugger = new Debugger(session);
             if(verbosity == 0)
                 verbosity = 2;
         }

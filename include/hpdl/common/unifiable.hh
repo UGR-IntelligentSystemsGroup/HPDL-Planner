@@ -8,10 +8,11 @@ using namespace std;
 /** Esta clase trata de representar una interfaz com�n para todos aquellos objetos que
  * sobre los cuales se puede aplicar el resultado de una unificaci�n.
  */
-class Unifiable
+class Unifiable : public virtual SessionObject
 {
     public:
 
+	explicit Unifiable(Engine * e = 0) : SessionObject(e) {};
 	virtual ~Unifiable(void) {};
 
 	/**

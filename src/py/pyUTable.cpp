@@ -145,7 +145,7 @@ static PyObject * SdxUTable_get_substitution(SdxUTable * self, PyObject *args){
 	       //((SdxTerm *)t)->t = term;
 	       //return t;
 	       ostringstream s;
-	       PrintKey pk = PrintKey(&s);
+	       PrintKey pk = PrintKey(&s, pythonEngine());
 	       pk(term);
 	       return PyUnicode_FromString(s.str().c_str());
 	   }

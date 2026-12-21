@@ -11,28 +11,28 @@ extern bool PRINT_OBJECTTYPE;
 extern bool PRINT_DEFINEDTYPES;
 
 
-ForallGoal::ForallGoal(Goal *g, bool pol)
-    :Goal(), ParameterContainer()
+ForallGoal::ForallGoal(Engine * e, Goal *g, bool pol)
+    : SessionObject(e), Goal(e), ParameterContainer(e)
 {
   goal = g;
   polarity = pol;
 }
 
-ForallGoal::ForallGoal(Goal *g, bool pol, const KeyList * p)
-    :Goal(), ParameterContainer(p)
+ForallGoal::ForallGoal(Engine * e, Goal *g, bool pol, const KeyList * p)
+    : SessionObject(e), Goal(e), ParameterContainer(e, p)
 {
   goal = g;
   polarity = pol;
 }
 
-ForallGoal::ForallGoal(void)
-    :Goal(), ParameterContainer()
+ForallGoal::ForallGoal(Engine * e)
+    : SessionObject(e), Goal(e), ParameterContainer(e)
 {
     goal = 0;
 }
 
-ForallGoal::ForallGoal(const ForallGoal * cp)
-    :Goal(cp), ParameterContainer(cp)
+ForallGoal::ForallGoal(Engine * e, const ForallGoal * cp)
+    : SessionObject(e), Goal(e, cp), ParameterContainer(e, cp)
 {
     if(cp->goal)
     goal = (Goal *) cp->goal->clone();
@@ -42,7 +42,7 @@ ForallGoal::ForallGoal(const ForallGoal * cp)
 
 Expression * ForallGoal::clone(void) const
 {
- return new ForallGoal(this);
+ return new ForallGoal(engine, this);
 }
 
 void ForallGoal::print(ostream * os, int indent) const
@@ -69,7 +69,7 @@ void ForallGoal::print(ostream * os, int indent) const
     PRINT_DEFINEDTYPES = true;
 
     *os << "(forall (";
-    for_each(parameters.begin(),parameters.end(),PrintKey(os));
+    for_each(parameters.begin(),parameters.end(),PrintKey(os, engine));
     *os << ") " << endl;
 
     //Recuperamos los valores anteriores
@@ -89,7 +89,7 @@ void ForallGoal::toxml(XmlWriter * writer) const{
 
     if(isTimed())
     time->toxml(writer);
-    for_each(parameters.begin(),parameters.end(),ToXMLKey(writer));
+    for_each(parameters.begin(),parameters.end(),ToXMLKey(writer, engine));
     goal->toxml(writer);
 
     writer->endTag();
@@ -99,7 +99,7 @@ pkey ForallGoal::getTermId(const char * name) const
 {
     keylistcit pit;
     pkey k;
-    pit = find_if(parameters.begin(),parameters.end(),HasName(name));
+    pit = find_if(parameters.begin(),parameters.end(),HasName(name, engine));
     if(pit != parameters.end())
         return (*pit);
 
@@ -139,7 +139,7 @@ UnifierTable *ForallGoal::getUnifiers(const State * sta, const Unifier *context,
     aux = context->clone();
     }
     else{
-    aux = new Unifier();
+    aux = new Unifier(engine);
     }
 
 
@@ -165,7 +165,7 @@ UnifierTable *ForallGoal::getUnifiers(const State * sta, const Unifier *context,
         if(context)
             u = context->clone();
         else
-            u = new Unifier();
+            u = new Unifier(engine);
         UnifierTable * ut = new UnifierTable();
         ut->addUnifier(u);
         return ut;
@@ -202,20 +202,20 @@ bool ForallGoal::test(const State * sta, Unifier * context, bool inheritPolarity
         }
     }
 
-    if(!parser_api->termtable->isVariable(parameters[pos]))
+    if(!engine->getTermTable()->isVariable(parameters[pos]))
     test(sta,context,inheritPolarity,p,pos+1);
     else{
     // para la variable cuantificada que toque en la llamada recursiva
-    VariableSymbol * v = (VariableSymbol *) parser_api->termtable->getVariable(parameters[pos]);
+    VariableSymbol * v = (VariableSymbol *) engine->getTermTable()->getVariable(parameters[pos]);
 
     // obtener todas las constantes que son del tipo de la variable
     if(v->isObjectType())
     {
-        if(parser_api->termtable->constants.empty())
+        if(engine->getTermTable()->constants.empty())
         return true;
         constantTable::const_iterator j, je;
-        je = parser_api->termtable->constants.end();
-        for(j = parser_api->termtable->constants.begin(); j != je; j++)
+        je = engine->getTermTable()->constants.end();
+        for(j = engine->getTermTable()->constants.begin(); j != je; j++)
         {
         Unifier * tmp = 0;
         tmp = context->clone();

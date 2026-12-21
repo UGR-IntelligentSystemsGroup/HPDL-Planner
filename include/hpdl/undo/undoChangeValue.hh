@@ -21,9 +21,10 @@ struct SREQUAL
     };
 };
 
-class ValueChangeable
+class ValueChangeable : public virtual SessionObject
 {
     public:
+	explicit ValueChangeable(Engine * e = 0) : SessionObject(e) {};
 	virtual void setVar(int pos, pkey &newval) {};
 	virtual void vcprint(ostream * os, int nindent=0) const {};
 	virtual ~ValueChangeable() {};
@@ -62,14 +63,14 @@ class UndoChangeValue :public UndoElement
 	    time = -1;
         }
 
-        UndoChangeValue(ValueChangeable *target, int pos, pkey id, pkey newval) {
+        UndoChangeValue(Engine * e, ValueChangeable *target, int pos, pkey id, pkey newval) : SessionObject(e) {
 	    this->pos = pos;
 	    this->val = id;
 	    this->target=target;
 	    this->new_val = newval;
 	};
 
-        UndoChangeValue(const UndoChangeValue * u) {
+        UndoChangeValue(Engine * e, const UndoChangeValue * u) : SessionObject(e) {
 	    this->pos = u->pos;
 	    this->val = u->val;
 	    this->target= u->target;
@@ -95,7 +96,7 @@ class UndoChangeValue :public UndoElement
 	virtual bool isUndoChangeValue(void) const {return true;};
 
 	virtual UndoElement * clone(void) const {
-	    return new UndoChangeValue(this);
+	    return new UndoChangeValue(engine, this);
 	};
 
 	virtual void toxml(XmlWriter * writer) const;

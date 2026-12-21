@@ -18,23 +18,23 @@ using namespace std;
 class FluentConstant :public Evaluable 
 {
     public:
-        FluentConstant(int id) {setId(id);};
-        FluentConstant(const pkey * id) {setId(id->first);};
-        FluentConstant(pkey id) {setId(id.first);};
-	FluentConstant(const FluentConstant * other) :Evaluable(other) {value = other->value;};
+        FluentConstant(Engine * e, int id) : SessionObject(e), Evaluable(e) {setId(id);};
+        FluentConstant(Engine * e, const pkey * id) : SessionObject(e), Evaluable(e) {setId(id->first);};
+        FluentConstant(Engine * e, pkey id) : SessionObject(e), Evaluable(e) {setId(id.first);};
+	FluentConstant(Engine * e, const FluentConstant * other) : SessionObject(e), Evaluable(e, other) {value = other->value;};
 
         inline void setId(int v) {value.first = v; value.second=0;};
 
         inline int getId(void) const {return value.first;};
 
-        virtual Evaluable * cloneEvaluable(void) const {return new FluentConstant(this);};
-	virtual void printEvaluable(ostream * os,int indent=0) const {string s(indent,' '); *os << s << parser_api->termtable->getTerm(value.first)->getName();};
+        virtual Evaluable * cloneEvaluable(void) const {return new FluentConstant(engine, this);};
+	virtual void printEvaluable(ostream * os,int indent=0) const {string s(indent,' '); *os << s << engine->getTermTable()->getTerm(value.first)->getName();};
 	virtual void toxmlEvaluable(XmlWriter * writer) const {
 	    writer->startTag("fluent")
-		->addAttrib("value",parser_api->termtable->getTerm(value.first)->getName())
+		->addAttrib("value",engine->getTermTable()->getTerm(value.first)->getName())
 		->endTag();
 	};
-        virtual pkey compGetTermId(const char * name) const {if(strcasecmp(name,parser_api->termtable->getTerm(value.first)->getName()) == 0) return value ; else return make_pair(-1,0);};
+        virtual pkey compGetTermId(const char * name) const {if(strcasecmp(name,engine->getTermTable()->getTerm(value.first)->getName()) == 0) return value ; else return make_pair(-1,0);};
         virtual bool compHasTerm(int i) const {if(value.first==i)return true; else return false;};
 
 	/**
@@ -73,7 +73,7 @@ class FluentConstant :public Evaluable
 	virtual bool isType(const Type *t) const {for(typecit i=getConstantTypes()->begin(); i!=getConstantTypes()->end(); i++) if((*i)->isSubTypeOf(t)) return true; return false;};
 
     protected:
-	vctype * getConstantTypes(void) const {return parser_api->termtable->getTerm(value.first)->getTypes();};
+	vctype * getConstantTypes(void) const {return engine->getTermTable()->getTerm(value.first)->getTypes();};
 
 	pkey value;
 };

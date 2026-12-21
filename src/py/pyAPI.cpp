@@ -42,7 +42,7 @@ static Literal * buildLiteral(PyObject * args, bool effect){
     Engine * engine = pythonEngine();
     Domain * domain = engine->getDomain();
     TermTable * termtable = engine->getTermTable();
-    ostream * errflow = PythonWrapper::errOf();
+    ostream * err = PythonWrapper::errOf();
     PyObject * o, * e;
     const char * name;
     Literal * lit=0;
@@ -72,18 +72,18 @@ static Literal * buildLiteral(PyObject * args, bool effect){
 	ldictionaryit posit = SearchDictionary(&(domain->ldictionary),name);
 	if(posit != (domain->ldictionary).end()) {
 	    if(effect)
-		lit = new LiteralEffect(posit->second,domain->metainfo.size());
+		lit = new LiteralEffect(engine, posit->second,domain->metainfo.size());
 	    else
-		lit = new LiteralGoal(posit->second,domain->metainfo.size());
+		lit = new LiteralGoal(engine, posit->second,domain->metainfo.size());
 	    mt = new Meta(name,0,-1);
 	    domain->metainfo.push_back(mt);
 	}
 	else
 	{
 	    if(effect)
-		lit = new LiteralEffect(engine->takeId(),domain->metainfo.size());
+		lit = new LiteralEffect(engine, engine->takeId(),domain->metainfo.size());
 	    else
-		lit = new LiteralGoal(posit->second,domain->metainfo.size());
+		lit = new LiteralGoal(engine, posit->second,domain->metainfo.size());
 	    mt = new Meta(name,0,-1);
 	    domain->metainfo.push_back(mt);
 	    (domain->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
@@ -119,9 +119,9 @@ static Literal * buildLiteral(PyObject * args, bool effect){
 		    lit->addParameter(make_pair((*posit).second, 0));
 		}
 		else {
-                    *errflow << "Python warning: Undefined constant `" << name;
-                    *errflow << "'. While creating literal: " << lit->getName() << endl;
-                    ConstantSymbol * n = new ConstantSymbol(name,-1);
+                    *err << "Python warning: Undefined constant `" << name;
+                    *err << "'. While creating literal: " << lit->getName() << endl;
+                    ConstantSymbol * n = new ConstantSymbol(engine, name,-1);
                     n->setLineNumber(0);
                     n->setFileId(-1);
                     lit->addParameter(termtable->addConstant(n));
@@ -131,7 +131,7 @@ static Literal * buildLiteral(PyObject * args, bool effect){
 		int n = domain->metainfo.size();
 		ostringstream s;
 		s << "?v" << n;
-		VariableSymbol * v = new VariableSymbol(-1,n);
+		VariableSymbol * v = new VariableSymbol(engine, -1,n);
 		Meta * mt = new Meta(s.str().c_str(),0,-1);
 		pkey id = termtable->addVariable(v);
 		domain->metainfo.push_back(mt);
@@ -139,8 +139,8 @@ static Literal * buildLiteral(PyObject * args, bool effect){
 	    }
 
 	    else {
-		//*errflow << "Python fatal error: Invalid term. ";
-		//*errflow << "While creating literal: " << lit->getName() << endl;
+		//*err << "Python fatal error: Invalid term. ";
+		//*err << "While creating literal: " << lit->getName() << endl;
 		return 0;
 	    }
 	}

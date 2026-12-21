@@ -47,6 +47,8 @@
 #include "hpdl/lang/goals/literalgoal.hh"
 #include "hpdl/lang/goals/orGoal.hh"
 #include "hpdl/parser/sexp.hh"
+#include "hpdl/engine/engine.hh"
+#include "hpdl/parser/papi.hh"
 
 using namespace std;
 using namespace sexp;
@@ -194,6 +196,7 @@ namespace {
 
 class Builder {
 public:
+    Engine * engine;
     Domain * dom;
     Problem * prob;
     TermTable * tt;
@@ -216,9 +219,9 @@ public:
     /// nombre de cada tarea `__goal_*` (el TaskHeader lo necesita como meta)
     map<int, string> achieverName;
 
-    Builder(Domain * d, Problem * p, Diagnostics * g, int fid)
-        : dom(d), prob(p), diag(g), fileid(fid), sameId(-1), noopId(-1) {
-        tt = parser_api->termtable;
+    Builder(Engine * e, Domain * d, Problem * p, Diagnostics * g, int fid)
+        : engine(e), dom(d), prob(p), diag(g), fileid(fid), sameId(-1), noopId(-1) {
+        tt = e->getTermTable();
     }
 
     // --- simbolos ---------------------------------------------------------
@@ -240,7 +243,7 @@ public:
         ldictionaryit it = SearchDictionary(&dom->ldictionary, name.c_str());
         if (it != dom->ldictionary.end())
             return it->second;
-        int id = idCounter++;
+        int id = engine->takeId();
         dom->ldictionary.insert(make_pair(name, id));
         return id;
     }
@@ -248,7 +251,7 @@ public:
     /// Crea una variable nueva y devuelve su clave de termino.
     pkey makeVar(const string & name) {
         int mid = (int) dom->metainfo.size();
-        VariableSymbol * v = new VariableSymbol(-1, mid);
+        VariableSymbol * v = new VariableSymbol(engine, -1, mid);
         pkey k = tt->addVariable(v);
         dom->metainfo.push_back(new Meta(name.c_str(), 0, fileid));
         return k;
@@ -270,7 +273,7 @@ public:
         ConstantSymbol * existing = tt->getConstantFromName(name.c_str());
         if (existing)
             return make_pair(existing->getId(), 0);
-        ConstantSymbol * c = new ConstantSymbol(name.c_str());
+        ConstantSymbol * c = new ConstantSymbol(engine, name.c_str());
         pkey k = tt->addConstant(c);
         c->setFileId(fileid);
         return k;
@@ -341,7 +344,7 @@ public:
             diag->error("predicado no declarado: `" + name + "'");
             return 0;
         }
-        LiteralGoal * lit = new LiteralGoal(it->second, newMeta(name));
+        LiteralGoal * lit = new LiteralGoal(engine, it->second, newMeta(name));
         lit->setPolarity(polarity);
         for (size_t i = 1; i < n.kids.size(); i++) {
             bool ok = true;
@@ -371,14 +374,14 @@ public:
 
     Evaluable * evaluable(const Node & n, Scope * sc) {
         if (isNumber(n))
-            return new FluentNumber(atof(n.atom.c_str()));
+            return new FluentNumber(engine, atof(n.atom.c_str()));
         bool ok = true;
         pkey k = term(n, sc, &ok);
         if (!ok)
             return 0;
         if (tt->isVariable(k))
-            return new FluentVar(&k);
-        return new FluentConstant(k);
+            return new FluentVar(engine, &k);
+        return new FluentConstant(engine, k);
     }
 
     Goal * comparation(const Node & n, Scope * sc) {
@@ -402,7 +405,7 @@ public:
             delete b;
             return 0;
         }
-        ComparationGoal * cg = new ComparationGoal();
+        ComparationGoal * cg = new ComparationGoal(engine);
         cg->setComparator(cmp);
         cg->setFirst(a);
         cg->setSecond(b);
@@ -431,7 +434,7 @@ public:
             if (sexp::lower(tname) == "object")
                 continue;
             int id = typeMemberId(tname);
-            LiteralGoal * g = new LiteralGoal(id, newMeta("type_member_" + sanitize(tname)));
+            LiteralGoal * g = new LiteralGoal(engine, id, newMeta("type_member_" + sanitize(tname)));
             g->addParameter(locals[i]);
             guards.push_back(g);
         }
@@ -452,7 +455,7 @@ public:
                 if (sexp::lower(tname) == "object")
                     continue;
                 int id = typeMemberId(tname);
-                LiteralGoal * g = new LiteralGoal(id, newMeta("type_member_" + sanitize(tname)));
+                LiteralGoal * g = new LiteralGoal(engine, id, newMeta("type_member_" + sanitize(tname)));
                 g->addParameter(*k);
                 guards.push_back(g);
             }
@@ -461,7 +464,7 @@ public:
             return;
         // las guardas van primero: es el orden que usa pandaPIparser y el que
         // aprovecha mejor la restriccion de tipos al unificar
-        AndGoal * ag = new AndGoal();
+        AndGoal * ag = new AndGoal(engine);
         for (size_t i = 0; i < guards.size(); i++)
             ag->addGoalByRef(guards[i]);
         if (*pre) {
@@ -572,7 +575,7 @@ public:
         tn << "__goal_" << achieverCache.size() << "_" << pname;
         string tname = tn.str();
         int tid = nameId(tname);
-        CompoundTask * ct = new CompoundTask(tid, newMeta(tname));
+        CompoundTask * ct = new CompoundTask(engine, tid, newMeta(tname));
         // se marca antes de bajar para cortar la recursion
         achieverCache[key] = tid;
         achieverName[tid] = tname;
@@ -583,10 +586,10 @@ public:
         {
             Scope sc;
             Goal * pre = goal(headNode, &sc);
-            Method * m = new Method(newMeta("m_already_" + tname), ct);
+            Method * m = new Method(engine, newMeta("m_already_" + tname), ct);
             m->setPrecondition(pre);
-            TaskNetwork * tn2 = new TaskNetwork();
-            TaskHeader * th = new TaskHeader(noopActionId(), newMetaTH("noop-empty"));
+            TaskNetwork * tn2 = new TaskNetwork(engine);
+            TaskHeader * th = new TaskHeader(engine, noopActionId(), newMetaTH("noop-empty"));
             tn2->addTask(th);
             tn2->fixTaskNetwork();
             m->setTaskNetwork(tn2);
@@ -608,7 +611,7 @@ public:
                     continue;
 
                 // ligar parametros del efecto con los del objetivo
-                Unifier u;
+                Unifier u(engine);
                 map<string, string> rename;
                 bool compatible = true;
                 for (size_t a = 0; a < gargs.size() && compatible; a++) {
@@ -650,7 +653,7 @@ public:
 
                 ostringstream mn;
                 mn << "m_" << tname << "_" << act->getName();
-                Method * meth = new Method(newMeta(mn.str()), ct);
+                Method * meth = new Method(engine, newMeta(mn.str()), ct);
 
                 Goal * pre = 0;
                 if (!conds.empty()) {
@@ -662,17 +665,17 @@ public:
                     pre = goal(all, &sc);
                 }
 
-                TaskNetwork * tnw = new TaskNetwork();
+                TaskNetwork * tnw = new TaskNetwork(engine);
                 vector<int> idx;
                 for (size_t s = 0; s < subs.size(); s++) {
-                    TaskHeader * sh = new TaskHeader(
+                    TaskHeader * sh = new TaskHeader(engine,
                         subs[s], newMetaTH(achieverName.count(subs[s])
                                                ? achieverName[subs[s]]
                                                : "subgoal"));
                     idx.push_back(tnw->addTask(sh));
                 }
                 TaskHeader * ah =
-                    new TaskHeader(act->getId(), newMetaTH(act->getName()));
+                    new TaskHeader(engine, act->getId(), newMetaTH(act->getName()));
                 for (keylistcit p = act->parametersBegin(); p != act->parametersEnd(); p++)
                     ah->addParameter(*p);
                 ah->varRenaming(&u, 0);
@@ -705,7 +708,7 @@ public:
             diag->error("el :goal no contiene literales planificables");
             return 0;
         }
-        TaskNetwork * net = new TaskNetwork();
+        TaskNetwork * net = new TaskNetwork(engine);
         vector<int> heads;
         set<string> chain;
         int skipped = 0;
@@ -724,7 +727,7 @@ public:
                 continue;
             }
             heads.push_back(net->addTask(
-                new TaskHeader(tid, newMetaTH(achieverName.count(tid) ? achieverName[tid]
+                new TaskHeader(engine, tid, newMetaTH(achieverName.count(tid) ? achieverName[tid]
                                                                      : "goal"))));
         }
         if (heads.empty()) {
@@ -739,7 +742,7 @@ public:
         if (SearchDictionary(&dom->ldictionary, "same") != dom->ldictionary.end())
             return;
         int id = nameId("same");
-        LiteralEffect * p = new LiteralEffect(id, newMeta("same"));
+        LiteralEffect * p = new LiteralEffect(engine, id, newMeta("same"));
         pkey a = makeVar("?a"), b = makeVar("?b");
         p->addParameter(a);
         p->addParameter(b);
@@ -766,7 +769,7 @@ public:
         if (SearchDictionary(&dom->ldictionary, name.c_str()) != dom->ldictionary.end())
             return SearchDictionary(&dom->ldictionary, name.c_str())->second;
         int id = nameId(name);
-        LiteralEffect * p = new LiteralEffect(id, newMeta(name));
+        LiteralEffect * p = new LiteralEffect(engine, id, newMeta(name));
         p->addParameter(makeVar("?v"));
         dom->addLiteral(p);
         typeMemberTypes.push_back(type);
@@ -789,7 +792,7 @@ public:
             diag->error("predicado no declarado en un efecto: `" + name + "'");
             return 0;
         }
-        LiteralEffect * le = new LiteralEffect(it->second, newMeta(name));
+        LiteralEffect * le = new LiteralEffect(engine, it->second, newMeta(name));
         le->setPolarity(polarity);
         for (size_t i = 1; i < lit.kids.size(); i++) {
             bool ok = true;
@@ -821,7 +824,7 @@ public:
         if (n.kids.empty())
             return 0;
         if (h == "and") {
-            AndEffect * ae = new AndEffect();
+            AndEffect * ae = new AndEffect(engine);
             for (size_t i = 1; i < n.kids.size(); i++) {
                 Effect * e = effect(n.kids[i], sc);
                 if (e)
@@ -932,7 +935,7 @@ public:
         if (noopId >= 0)
             return noopId;
         noopId = nameId("noop-empty");
-        PrimitiveTask * t = new PrimitiveTask(noopId, newMeta("noop-empty"));
+        PrimitiveTask * t = new PrimitiveTask(engine, noopId, newMeta("noop-empty"));
         t->setPrecondition(0);
         t->setEffect(0);
         // inline: no debe aparecer en el plan (solo rellena redes vacias)
@@ -955,7 +958,7 @@ public:
                 it = fields.find(":tasks");
         }
         if (it == fields.end())
-            return new TaskNetwork();
+            return new TaskNetwork(engine);
 
         vector<Node> one;
         Node section = sexp::list();
@@ -967,17 +970,17 @@ public:
 
         if (subs.empty()) {
             // metodo sin subtareas: el motor no sabe expandir una red vacia
-            TaskNetwork * tn = new TaskNetwork();
-            TaskHeader * th = new TaskHeader(noopActionId(), newMetaTH("noop-empty"));
+            TaskNetwork * tn = new TaskNetwork(engine);
+            TaskHeader * th = new TaskHeader(engine, noopActionId(), newMetaTH("noop-empty"));
             tn->addTask(th);
             tn->fixTaskNetwork();
             return tn;
         }
 
-        TaskNetwork * tn = new TaskNetwork();
+        TaskNetwork * tn = new TaskNetwork(engine);
         vector<int> index;
         for (size_t i = 0; i < subs.size(); i++) {
-            TaskHeader * th = new TaskHeader(subs[i].name, newMetaTH(subs[i].label));
+            TaskHeader * th = new TaskHeader(engine, subs[i].name, newMetaTH(subs[i].label));
             for (size_t k = 0; k < subs[i].params.size(); k++) {
                 th->addParameter(subs[i].params[k]);
                 if (tt->isVariable(subs[i].params[k]))
@@ -1060,7 +1063,7 @@ public:
                 continue;
             string name = p.kids[0].atom;
             int id = nameId(name);
-            LiteralEffect * lit = new LiteralEffect(id, newMeta(name));
+            LiteralEffect * lit = new LiteralEffect(engine, id, newMeta(name));
             Scope sc;
             vector<TypedItem> args = typedPairs(p.kids, 1);
             for (size_t k = 0; k < args.size(); k++) {
@@ -1143,7 +1146,7 @@ public:
                 string name = sec.kids.size() > 1 ? sec.kids[1].atom : "";
                 map<string, Node> f = fieldsOf(sec, 2);
                 int id = nameId(name);
-                PrimitiveTask * task = new PrimitiveTask(id, newMeta(name));
+                PrimitiveTask * task = new PrimitiveTask(engine, id, newMeta(name));
                 Scope sc;
                 map<string, Node>::const_iterator pit = f.find(":parameters");
                 if (pit != f.end()) {
@@ -1183,7 +1186,7 @@ public:
             if (tasks.count(name))
                 continue;
             // una accion primitiva con el mismo nombre es un error de dominio
-            CompoundTask * ct = new CompoundTask(nameId(name), newMeta(name));
+            CompoundTask * ct = new CompoundTask(engine, nameId(name), newMeta(name));
             map<string, Node> f = fieldsOf(sec, 2);
             map<string, Node>::const_iterator pit = f.find(":parameters");
             if (pit != f.end()) {
@@ -1224,12 +1227,12 @@ public:
             string tname = taskHead.kids[0].atom;
             if (!tasks.count(tname)) {
                 diag->warning("metodo " + mname + " para tarea no declarada: " + tname);
-                CompoundTask * ct = new CompoundTask(nameId(tname), newMeta(tname));
+                CompoundTask * ct = new CompoundTask(engine, nameId(tname), newMeta(tname));
                 tasks[tname] = ct;
             }
             CompoundTask * ct = tasks[tname];
 
-            Method * m = new Method(newMeta(mname), ct);
+            Method * m = new Method(engine, newMeta(mname), ct);
             // los parametros de la tarea ya estan en el metodo (renombrados)
             KeyList base = *m->getParameters();
 
@@ -1309,7 +1312,7 @@ Goal * Builder::goal(const Node & original, Scope * sc) {
         return 0;
 
     if (h == "and") {
-        AndGoal * ag = new AndGoal();
+        AndGoal * ag = new AndGoal(engine);
         for (size_t i = 1; i < n.kids.size(); i++) {
             Goal * g = goal(n.kids[i], sc);
             if (g)
@@ -1318,7 +1321,7 @@ Goal * Builder::goal(const Node & original, Scope * sc) {
         return ag;
     }
     if (h == "or") {
-        OrGoal * og = new OrGoal();
+        OrGoal * og = new OrGoal(engine);
         for (size_t i = 1; i < n.kids.size(); i++) {
             Goal * g = goal(n.kids[i], sc);
             if (g)
@@ -1333,10 +1336,10 @@ Goal * Builder::goal(const Node & original, Scope * sc) {
         return g;
     }
     if (h == "imply" && n.kids.size() == 3) {
-        return new ImplyGoal((Goal *) goal(n.kids[1], sc), (Goal *) goal(n.kids[2], sc));
+        return new ImplyGoal(engine, (Goal *) goal(n.kids[1], sc), (Goal *) goal(n.kids[2], sc));
     }
     if (h == "forall" && n.kids.size() == 3) {
-        ForallGoal * fg = new ForallGoal();
+        ForallGoal * fg = new ForallGoal(engine);
         vector<TypedItem> vs = typedPairs(n.kids[1].kids, 0);
         for (size_t i = 0; i < vs.size(); i++) {
             pkey v = makeVar(vs[i].name);
@@ -1354,7 +1357,7 @@ Goal * Builder::goal(const Node & original, Scope * sc) {
         return fg;
     }
     if (h == "exists" && n.kids.size() == 3) {
-        ExistsGoal * eg = new ExistsGoal();
+        ExistsGoal * eg = new ExistsGoal(engine);
         vector<TypedItem> vs = typedPairs(n.kids[1].kids, 0);
         for (size_t i = 0; i < vs.size(); i++) {
             pkey v = makeVar(vs[i].name);
@@ -1372,7 +1375,7 @@ Goal * Builder::goal(const Node & original, Scope * sc) {
         return eg;
     }
     if (h == "!" && n.kids.size() == 2) {
-        CutGoal * cg = new CutGoal();
+        CutGoal * cg = new CutGoal(engine);
         cg->setGoal(goal(n.kids[1], sc));
         return cg;
     }
@@ -1492,7 +1495,8 @@ bool loadDomain(const std::string & text, const std::string & origin, Domain * d
         if (define->kids[i].list)
             body.push_back(define->kids[i]);
 
-    Builder b(domain, 0, diag, (int) parser_api->files.size());
+    Engine * engine = domain->getEngine();
+    Builder b(engine, domain, 0, diag, (int) engine->getAPI()->files.size());
 
     vector<string> typeOrder;
     map<string, string> typeParents;
@@ -1561,8 +1565,9 @@ bool loadProblem(const std::string & text, const std::string & origin, Problem *
         if (define->kids[i].list)
             body.push_back(define->kids[i]);
 
-    Domain * dom = parser_api->domain;
-    Builder b(dom, problem, diag, (int) parser_api->files.size());
+    Engine * engine = problem->getEngine();
+    Domain * dom = engine->getDomain();
+    Builder b(engine, dom, problem, diag, (int) engine->getAPI()->files.size());
     // recuperar las precondiciones del dominio (hacen falta para compilar :goal)
     for (size_t a = 0; a < info.actionPreconditions.size(); a++) {
         vector<Node> forms;
@@ -1692,7 +1697,7 @@ bool loadProblem(const std::string & text, const std::string & origin, Problem *
             }
             if (!member)
                 continue;
-            LiteralEffect * g = new LiteralEffect(id, b.newMeta("type_member_" + sanitize(tp)));
+            LiteralEffect * g = new LiteralEffect(b.engine, id, b.newMeta("type_member_" + sanitize(tp)));
             g->addParameter(b.constant(terms[k].name));
             problem->addToInitialState(g);
         }
@@ -1702,7 +1707,7 @@ bool loadProblem(const std::string & text, const std::string & origin, Problem *
     if (SearchDictionary(&dom->ldictionary, "same") != dom->ldictionary.end()) {
         int id = SearchDictionary(&dom->ldictionary, "same")->second;
         for (size_t k = 0; k < terms.size(); k++) {
-            LiteralEffect * s = new LiteralEffect(id, b.newMeta("same"));
+            LiteralEffect * s = new LiteralEffect(b.engine, id, b.newMeta("same"));
             s->addParameter(b.constant(terms[k].name));
             s->addParameter(b.constant(terms[k].name));
             problem->addToInitialState(s);

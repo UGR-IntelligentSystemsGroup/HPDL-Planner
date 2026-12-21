@@ -1,7 +1,8 @@
 #ifndef HPDL_ENGINE_SESSIONOBJECT_HH
 #define HPDL_ENGINE_SESSIONOBJECT_HH
 
-class Engine;
+#include <ostream>
+#include "hpdl/engine/engine.hh"
 
 /**
  * Base for the objects that belong to one planner session (Engine).
@@ -26,6 +27,11 @@ class SessionObject {
         Engine * getEngine(void) const { return engine; }
 
         void setEngine(Engine * e) { engine = e; }
+
+        /** Error stream of the owning session (std::cerr when there is none). */
+        std::ostream * errStream(void) const {
+            return (engine && engine->err()) ? engine->err() : &std::cerr;
+        }
 
     protected:
         Engine * engine;

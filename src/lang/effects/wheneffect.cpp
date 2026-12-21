@@ -2,16 +2,16 @@
 #include <sstream>
 #include "hpdl/undo/undoElement.hh"
 
-WhenEffect::WhenEffect(const WhenEffect *eff)
-    :Effect(eff)
+WhenEffect::WhenEffect(Engine * e, const WhenEffect *eff)
+    : SessionObject(e), Effect(e, eff)
 {
     if(eff->goal)
 	goal = (Goal *) eff->goal->clone();
     effect = (Effect *) eff->effect->clone();
 }
 
-WhenEffect::WhenEffect(Goal *g, Effect *eff)
-    :Effect()
+WhenEffect::WhenEffect(Engine * e, Goal *g, Effect *eff)
+    : SessionObject(e), Effect(e)
 {
   goal = g;
   effect = eff;
@@ -26,7 +26,7 @@ WhenEffect::~WhenEffect()
 
 Expression * WhenEffect::clone(void) const
 {
-  return new WhenEffect(this);
+  return new WhenEffect(engine, this);
 }
 
 void WhenEffect::print(ostream * os, int nindent) const
@@ -87,7 +87,7 @@ bool WhenEffect::apply(State *sta, VUndo * undo, Unifier * uf)
   // Si existe el objetivo, obtenemos todas las instanciaciones que lo cumplen
   if (goal) {
       UnifierTable * v;
-      Unifier c;
+      Unifier c(engine);
       unifierit i,e;
 
       v = goal->getUnifiers(sta, &c,true,0);

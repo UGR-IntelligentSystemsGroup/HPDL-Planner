@@ -2,8 +2,8 @@
 #include <sstream>
 #include <string>
 
-AndEffect::AndEffect(const AndEffect * ae)
-    :ContainerEffect(ae)
+AndEffect::AndEffect(Engine * e, const AndEffect * ae)
+    : SessionObject(e), ContainerEffect(e, ae)
 {
     for_each(ae->effects.begin(),ae->effects.end(),CloneV<Effect>(&effects));
 };
@@ -21,7 +21,7 @@ void AndEffect::clear(void)
 
 Expression * AndEffect::clone(void) const
 {
-    return new AndEffect(this);
+    return new AndEffect(engine, this);
 }
 
 void AndEffect::print(ostream * os, int indent) const

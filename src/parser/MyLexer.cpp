@@ -4,8 +4,8 @@
 
 extern ifstream * openfile(const char * fileName);
 
-MyLexer::MyLexer(istream* arg_yyin, ostream* arg_yyout)
-    :yyFlexLexer(arg_yyin,arg_yyout)
+MyLexer::MyLexer(istream* arg_yyin, ostream* arg_yyout, Engine * e)
+    :yyFlexLexer(arg_yyin,arg_yyout), engine(e)
 {
     initErrorTable();
     lineNum =1;
@@ -21,13 +21,13 @@ MyLexer::~MyLexer(void)
 void MyLexer::LexerError(const char * msg)
 {
     n_errors++;
-    *errflow << fileName << ":" << lineNum << ": error: " << replace(msg) << endl;
+    *errStream() << fileName << ":" << lineNum << ": error: " << replace(msg) << endl;
 }
 
 void MyLexer::LexerWarning(const char * msg)
 {
     n_warnings++;
-    *errflow << fileName << ":" << lineNum << ": warning: " << msg << endl;
+    *errStream() << fileName << ":" << lineNum << ": warning: " << msg << endl;
 }
 
 const char * MyLexer::replace(const char * msg)
@@ -82,7 +82,7 @@ const char * MyLexer::replace(const char * msg)
 
 void MyLexer::switchTo(string file){
     if(stack.size() >= MAX_INCLUDE_DEPTH){
-	*errflow << fileName << ":" << lineNum << "Maximun allowed nested imports reached." << endl;
+	*errStream() << fileName << ":" << lineNum << "Maximun allowed nested imports reached." << endl;
 	exit(EXIT_FAILURE);
     }
     string path = "";
@@ -92,7 +92,7 @@ void MyLexer::switchTo(string file){
     file = path + file;
     ifstream * flow = openfile(file.c_str());
     if(!flow){
-	*errflow << fileName << ":" << lineNum << endl;
+	*errStream() << fileName << ":" << lineNum << endl;
 	exit(EXIT_FAILURE);
     }
     fileName = file;

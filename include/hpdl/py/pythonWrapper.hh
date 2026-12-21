@@ -102,7 +102,7 @@ class PythonWrapper
 {
     public:
 	PythonWrapper(void) : engine(0) {};
-	PythonWrapper(Engine * e) : engine(e) {};
+	PythonWrapper() : SessionObject(e), engine(e) {};
 	void setEngine(Engine * e) {engine = e;}
 	Engine * getEngine(void) const {return engine;}
 	static ostream * errOf(void) {return &cerr;}

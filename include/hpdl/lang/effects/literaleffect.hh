@@ -51,11 +51,11 @@ class LiteralEffect : public Effect, public Literal, public TimeStamped
           @param n nombre del literal.
           @param p La polaridad, por defecto positiva.
          */
-        LiteralEffect(int id, int mid, bool p=true);
+        LiteralEffect(Engine * e, int id, int mid, bool p=true);
 
-        LiteralEffect(int id, int mid, const KeyList * param, bool p);
+        LiteralEffect(Engine * e, int id, int mid, const KeyList * param, bool p);
 
-	LiteralEffect(const LiteralEffect * le);
+	LiteralEffect(Engine * e, const LiteralEffect * le);
 
         /**
           @brief Destructor

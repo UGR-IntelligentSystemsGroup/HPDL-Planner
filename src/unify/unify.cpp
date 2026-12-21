@@ -8,24 +8,27 @@
 
 struct SubTypeOf
 {
-    SubTypeOf(const Type * super) {this->super = super;};
+    SubTypeOf(Engine * e, const Type * super) {this->engine = e; this->super = super;};
 
+    Engine * engine;
     const Type * super;
 
     bool operator()(const Type * t) const
     {
-        return parser_api->domain->isSubType(t->getId(),super->getId());
+        return engine->getDomain()->isSubType(t->getId(),super->getId());
     };
 };
 
-bool IsANumber(const Term * t){
-    const Type * super  = parser_api->domain->getType(0);
-    if(t->isObjectType() || (find_if(t->getBeginType(),t->getEndType(),SubTypeOf(super))!= t->getEndType()))
+bool IsANumber(Engine * engine, const Term * t){
+    const Type * super  = engine->getDomain()->getType(0);
+    if(t->isObjectType() || (find_if(t->getBeginType(),t->getEndType(),SubTypeOf(engine, super))!= t->getEndType()))
         return true;
     return false;
 };
 
 struct EqualTerm {
+    Engine * engine;
+    EqualTerm(Engine * e) {engine = e;};
     bool operator()(pkey k1, pkey k2) const {
         const vector<Type *> * t1, * t2;
 
@@ -50,10 +53,10 @@ struct EqualTerm {
         // es un numero
         if(k1.first == -1){
             if(k2.first < -1){
-                if(IsANumber(parser_api->termtable->variables[-k2.first -2])){
+                if(IsANumber(engine, engine->getTermTable()->variables[-k2.first -2])){
                     return true;
                 }
-                else if(parser_api->termtable->variables[-k2.first -2]->isObjectType()){
+                else if(engine->getTermTable()->variables[-k2.first -2]->isObjectType()){
                     return true;
                 }
             }
@@ -61,13 +64,13 @@ struct EqualTerm {
         }
 
         if(k1.first <= -2)
-            t1 = parser_api->termtable->variables[-k1.first -2]->getTypes();
+            t1 = engine->getTermTable()->variables[-k1.first -2]->getTypes();
         else
-            t1 = parser_api->termtable->constants[k1.first]->getTypes();
+            t1 = engine->getTermTable()->constants[k1.first]->getTypes();
 
         if(k2.first == -1){
             if(k1.first < -1){
-                if(t1->empty() || parser_api->termtable->variables[-k1.first -2]->hasTypeId(0)){
+                if(t1->empty() || engine->getTermTable()->variables[-k1.first -2]->hasTypeId(0)){
                     return true;
                 }
             }
@@ -75,9 +78,9 @@ struct EqualTerm {
         }
 
         if(k2.first <= -2)
-            t2 = parser_api->termtable->variables[-k2.first -2]->getTypes();
+            t2 = engine->getTermTable()->variables[-k2.first -2]->getTypes();
         else
-            t2 = parser_api->termtable->constants[k2.first]->getTypes();
+            t2 = engine->getTermTable()->constants[k2.first]->getTypes();
 
         if(t2->empty())
             return true;
@@ -88,7 +91,7 @@ struct EqualTerm {
         ee  = t1->end();
         while(i != e)
         {
-            if(find_if(t1->begin(),t1->end(),SubTypeOf((*i))) != ee)
+            if(find_if(t1->begin(),t1->end(),SubTypeOf(engine, (*i))) != ee)
                 return true;
             i++;
         }
@@ -116,10 +119,10 @@ struct EqualTerm {
         t1 = k1->getTypes();
 
         if(k2.first <= -2) {
-            t2 = parser_api->termtable->variables[-k2.first -2]->getTypes();
+            t2 = engine->getTermTable()->variables[-k2.first -2]->getTypes();
         }
         else {
-            t2 = parser_api->termtable->constants[k2.first]->getTypes();
+            t2 = engine->getTermTable()->constants[k2.first]->getTypes();
         }
 
 
@@ -128,7 +131,7 @@ struct EqualTerm {
         i = t2->begin();
         ee  = t1->end();
         while(i != e) {
-            if(find_if(t1->begin(),t1->end(),SubTypeOf((*i))) != ee) {
+            if(find_if(t1->begin(),t1->end(),SubTypeOf(engine, (*i))) != ee) {
                 return true;
             }
             i++;
@@ -141,9 +144,10 @@ struct EqualTerm {
 struct EqualTerm2
 {
     Unifier * u;
+    Engine * engine;
     //Unifier * aux;
 
-    EqualTerm2(Unifier * u) {this->u = u;};
+    EqualTerm2(Unifier * u) {this->u = u; this->engine = u->getEngine();};
 
     // Atenci�n, este operador no unificar� si en k2 se encuentra una variable, aunque puede
     // que exista una unificaci�n correcta.
@@ -176,10 +180,10 @@ struct EqualTerm2
                 return false;
         }
         else{
-            VariableSymbol * v = parser_api->termtable->getVariable(k1.first);
+            VariableSymbol * v = engine->getTermTable()->getVariable(k1.first);
             if(k2.first == -1){
                 // solo puedo unificar si la variable con la que unifico es num�rica.
-                if(IsANumber(v)){
+                if(IsANumber(engine, v)){
                     u->addSubstitution(k1.first,k2);
                     return true;
                 }
@@ -192,10 +196,10 @@ struct EqualTerm2
                 }
                 else {
                     const vector<Type *> * t1 = v->getTypes();
-                    const vector<Type *> * t2 = parser_api->termtable->getConstant(k2.first)->getTypes();
+                    const vector<Type *> * t2 = engine->getTermTable()->getConstant(k2.first)->getTypes();
                     typecit i, e = t1->end(), ee = t2->end();
                     for(i=t1->begin();i!=e;i++)
-                        if(find_if(t2->begin(),ee,SubTypeOf((*i))) != ee){
+                        if(find_if(t2->begin(),ee,SubTypeOf(engine, (*i))) != ee){
                             u->addSubstitution(k1.first,k2);
                             return true;
                         }
@@ -209,8 +213,9 @@ struct EqualTerm2
 struct EqualTerm3
 {
     Unifier * u;
+    Engine * engine;
 
-    EqualTerm3(Unifier * u) {this->u = u;};
+    EqualTerm3(Unifier * u) {this->u = u; this->engine = u->getEngine();};
 
     bool operator()(pkey k1, pkey k2) const {
         const vector<Type *> * t1, * t2;
@@ -227,7 +232,7 @@ struct EqualTerm3
         }
 
         if(k1.first <= -2) {
-            t1 = parser_api->termtable->variables[-k1.first -2]->getTypes();
+            t1 = engine->getTermTable()->variables[-k1.first -2]->getTypes();
         }
         else {
             return false;
@@ -237,7 +242,7 @@ struct EqualTerm3
         // el type "number" siempre tiene id 0
         if(k2.first == -1){
             if(k1.first < -1){
-                if(IsANumber(parser_api->termtable->variables[-k1.first -2])){
+                if(IsANumber(engine, engine->getTermTable()->variables[-k1.first -2])){
                     u->addSubstitution(k1.first,k2);
                     return true;
                 }
@@ -248,7 +253,7 @@ struct EqualTerm3
         if(k2.first <= -2){
             // El segundo es una variable.
             // Si hay unificaci�n se producir� substituci�n de tipos.
-            t2 = parser_api->termtable->variables[-k2.first -2]->getTypes();
+            t2 = engine->getTermTable()->variables[-k2.first -2]->getTypes();
             if(t2->empty())
             {
                 // el elemento que toca de v2 es de tipo object.
@@ -268,7 +273,7 @@ struct EqualTerm3
                 vector<Type *> * ts = new vector<Type *>;
                 while(i != e)
                 {
-                    if((j=find_if(t1->begin(),t1->end(),SubTypeOf((*i)))) != ee)
+                    if((j=find_if(t1->begin(),t1->end(),SubTypeOf(engine, (*i)))) != ee)
                         if(find(ts->begin(),ts->end(),*j) == ts->end())
                             ts->push_back(*j);
                     i++;
@@ -298,7 +303,7 @@ struct EqualTerm3
             }
 
             // el segundo es una constante
-            t2 = parser_api->termtable->constants[k2.first]->getTypes();
+            t2 = engine->getTermTable()->constants[k2.first]->getTypes();
 
             typecit i,e,ee;
             e = t1->end();
@@ -306,7 +311,7 @@ struct EqualTerm3
             ee  = t2->end();
             while(i != e)
             {
-                if(find_if(t2->begin(),ee,SubTypeOf((*i))) != ee){
+                if(find_if(t2->begin(),ee,SubTypeOf(engine, (*i))) != ee){
                     u->addSubstitution(k1.first,k2);
                     return true;
                 }
@@ -321,8 +326,9 @@ struct EqualTerm3
 struct EqualTerm4
 {
     Unifier * u;
+    Engine * engine;
 
-    EqualTerm4(Unifier * u) {this->u = u;};
+    EqualTerm4(Unifier * u) {this->u = u; this->engine = u->getEngine();};
 
     bool operator()(pkey k1, pkey k2) const
     {
@@ -342,7 +348,7 @@ struct EqualTerm4
 
         // El segundo siempre es una variable
         if(k2.first <= -2) {
-            t2 = parser_api->termtable->variables[-k2.first -2]->getTypes();
+            t2 = engine->getTermTable()->variables[-k2.first -2]->getTypes();
 	}
         else {
             return false;
@@ -352,7 +358,7 @@ struct EqualTerm4
         // el type "number" siempre tiene id 0
         if(k1.first == -1){
             if(k2.first < -1){
-                if(IsANumber(parser_api->termtable->variables[-k2.first -2])){
+                if(IsANumber(engine, engine->getTermTable()->variables[-k2.first -2])){
                     return true;
                 }
             }
@@ -362,7 +368,7 @@ struct EqualTerm4
         if(k1.first <= -2){
             // El primero es una variable.
             // Si hay unificaci�n se producir� intersecci�n de tipos.
-            t1 = parser_api->termtable->variables[-k1.first -2]->getTypes();
+            t1 = engine->getTermTable()->variables[-k1.first -2]->getTypes();
 
             // los dos son tipo object, hay unificaci�n
             if(t1->empty() && t2->empty())
@@ -393,7 +399,7 @@ struct EqualTerm4
                 while(i != e)
                 {
                     j = t1->begin();
-                    while((j=find_if(j,ee,SubTypeOf((*i)))) != ee){
+                    while((j=find_if(j,ee,SubTypeOf(engine, (*i)))) != ee){
                         if(find(ts->begin(),ts->end(),*j) == ts->end()){
                             ts->push_back(*j);
                         }
@@ -407,7 +413,7 @@ struct EqualTerm4
                 while(i != e)
                 {
                     j = t2->begin();
-                    while((j=find_if(j,ee,SubTypeOf((*i)))) != ee){
+                    while((j=find_if(j,ee,SubTypeOf(engine, (*i)))) != ee){
                         if(find(ts->begin(),ts->end(),*j) == ts->end()){
                             ts->push_back(*j);
                         }
@@ -443,7 +449,7 @@ struct EqualTerm4
         }
         else {
             // el primero es una constante
-            t1 = parser_api->termtable->constants[k1.first]->getTypes();
+            t1 = engine->getTermTable()->constants[k1.first]->getTypes();
 
             typecit i,e,ee;
             e = t2->end();
@@ -453,7 +459,7 @@ struct EqualTerm4
 
             ee  = t1->end();
             while(i != e){
-                if(find_if(t1->begin(),ee,SubTypeOf((*i))) != ee)
+                if(find_if(t1->begin(),ee,SubTypeOf(engine, (*i))) != ee)
                     return true;
                 i++;
             }
@@ -464,16 +470,16 @@ struct EqualTerm4
 };
 
 
-bool unify(const vector<pkey> * v1, const vector<pkey> * v2) {
+bool unify(Engine * engine, const vector<pkey> * v1, const vector<pkey> * v2) {
     if(v1->size() != v2->size())
         return false;
-    return equal(v1->begin(),v1->end(),v2->begin(),EqualTerm());
+    return equal(v1->begin(),v1->end(),v2->begin(),EqualTerm(engine));
 };
 
-bool unify(const vector<Term *> * v1, const vector<pkey> * v2) {
+bool unify(Engine * engine, const vector<Term *> * v1, const vector<pkey> * v2) {
     if(v1->size() != v2->size())
         return false;
-    return equal(v1->begin(),v1->end(),v2->begin(),EqualTerm());
+    return equal(v1->begin(),v1->end(),v2->begin(),EqualTerm(engine));
 };
 
 bool unify(const vector<pkey> * v1, const vector<pkey> * v2, Unifier * u) {

@@ -20,17 +20,17 @@ class FluentNumber :public Evaluable
 	/**
 	 * Constructor de la clase.
 	 */
-        FluentNumber(pkey val) {setValue(val); type = parser_api->domain->getModificableType(0);};
+        FluentNumber(Engine * e, pkey val) : SessionObject(e), Evaluable(e) {setValue(val); type = engine->getDomain()->getModificableType(0);};
 
 	/**
 	 * Constructor de la clase.
 	 */
-        FluentNumber(double v) {value.first= -1; value.second=v; type = parser_api->domain->getModificableType(0);};
+        FluentNumber(Engine * e, double v) : SessionObject(e), Evaluable(e) {value.first= -1; value.second=v; type = engine->getDomain()->getModificableType(0);};
 
 	/**
 	 * Constructor de copia.
 	 */
-	FluentNumber(const FluentNumber * other) :Evaluable(other) {value = other->value; type = parser_api->domain->getModificableType(0);};
+	FluentNumber(Engine * e, const FluentNumber * other) : SessionObject(e), Evaluable(e, other) {value = other->value; type = engine->getDomain()->getModificableType(0);};
 
 	/**
 	 * Destructor de la clase.
@@ -53,7 +53,7 @@ class FluentNumber :public Evaluable
 	 * Hace un clon the this.
 	 * @return una copia exacta a this.
 	 */
-        virtual Evaluable * cloneEvaluable(void) const {return new FluentNumber(this);};
+        virtual Evaluable * cloneEvaluable(void) const {return new FluentNumber(engine, this);};
 
 	/**
 	 * Imprime en texto la informaci�n sobre la clase.

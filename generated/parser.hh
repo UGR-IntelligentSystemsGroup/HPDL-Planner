@@ -209,7 +209,7 @@ extern int yydebug;
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
 union YYSTYPE
 {
-#line 203 "yacc/parser.yy"
+#line 211 "yacc/parser.yy"
 
         void * otype;
         const void * cotype;
@@ -230,7 +230,7 @@ typedef union YYSTYPE YYSTYPE;
 extern YYSTYPE yylval;
 
 
-int yyparse (void);
+int yyparse (Engine * engine, PAPI * papi);
 
 
 #endif /* !YY_YY_GENERATED_PARSER_HH_INCLUDED  */

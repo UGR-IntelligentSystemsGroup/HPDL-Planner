@@ -12,9 +12,9 @@ using namespace std;
 class AndGoal :public ContainerGoal
 {
     public:
-	   AndGoal(void) :ContainerGoal() {};
+	   explicit AndGoal(Engine * e = 0) : SessionObject(e), ContainerGoal(e) {};
 
-	   AndGoal(const AndGoal * ag);
+	   AndGoal(Engine * e, const AndGoal * ag);
 
            virtual ~AndGoal(void);
 	

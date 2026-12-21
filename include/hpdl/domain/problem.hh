@@ -9,7 +9,7 @@
 
 using namespace std;
 
-class Problem
+class Problem : public SessionObject
 {
     public:
 

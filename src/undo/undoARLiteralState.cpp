@@ -4,7 +4,8 @@
 #include "hpdl/undo/undoARLiteralState.hh"
 #include "hpdl/planner/plan.hh"
 
-UndoARLiteralState::UndoARLiteralState(Literal * l, bool v) 
+UndoARLiteralState::UndoARLiteralState(Engine * e, Literal * l, bool v) 
+    : SessionObject(e), UndoElement(e)
 {
     added=v;
     ref=l;
@@ -50,11 +51,11 @@ void UndoARLiteralState::undo(void)
 {
     // si fue a�adido eliminar del estado
     if(wasAdded()){
-	current_plan->deleteFromState(ref);
+	engine->getCurrentPlan()->deleteFromState(ref);
 	//deleted=true;
     }
     else 
-	current_plan->addToState(ref);
+	engine->getCurrentPlan()->addToState(ref);
 };
 
 // Si yo lo a�ado yo lo quito.
@@ -70,7 +71,7 @@ UndoARLiteralState::~UndoARLiteralState(void)
 	    //cerr << "("<< ref << ")" << " ---@@@@@ ----------------" << endl;
 	    //ref->printL(&cerr);
 	    //cerr << endl;
-	    current_plan->deleteFromState(ref);
+	    engine->getCurrentPlan()->deleteFromState(ref);
 	    delete ref;
 	}
 	ref =0;
@@ -79,6 +80,6 @@ UndoARLiteralState::~UndoARLiteralState(void)
 
 UndoElement * UndoARLiteralState::clone(void) const
 {
-    return new UndoARLiteralState(ref->cloneL(),added);
+    return new UndoARLiteralState(engine, ref->cloneL(),added);
 };
 

@@ -31,11 +31,11 @@ class PrimitiveTask: public Task
         * @param id es el identificador del nombre de la tarea.
         * @param mid Es el meta identificador de la tarea.
         */
-        PrimitiveTask(int id, int mid);
+        PrimitiveTask(Engine * e, int id, int mid);
 
-        PrimitiveTask(int id, int mid, const KeyList * kl);
+        PrimitiveTask(Engine * e, int id, int mid, const KeyList * kl);
 
-        PrimitiveTask(const PrimitiveTask * o);
+        PrimitiveTask(Engine * e, const PrimitiveTask * o);
 
         /**
         @brief Destructor

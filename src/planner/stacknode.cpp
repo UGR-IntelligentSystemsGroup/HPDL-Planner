@@ -35,7 +35,7 @@ struct PrintUndoElementln2
     };
 };
 
-StackNode::StackNode(void) {
+StackNode::StackNode(Engine * e) : SessionObject(e) {
     offspring = 0; 
     task = -1; utable = 0; methods = 0; 
     mpos = -1; done = false; oldsize=0; tcnStackSize=-1;
@@ -43,8 +43,8 @@ StackNode::StackNode(void) {
     backtrack = false; 
 };
 
-StackNode::StackNode(const VAgenda * age)
-    :agenda(*age)
+StackNode::StackNode(Engine * e, const VAgenda * age)
+    : SessionObject(e), agenda(*age)
 {offspring = 0; task = -1; utable = 0; methods = 0; 
     mpos = -1; done = false; oldsize=0; tl_tcnStackSize=-1;
     intervals = 0; tcnpos = 0; tcnStackSize=-1;taskid=-1;
@@ -52,8 +52,8 @@ StackNode::StackNode(const VAgenda * age)
 };
 
 // Constructor de copia
-StackNode::StackNode(const StackNode * o)
-    :lAdded(o->lAdded), lDeleted(o->lDeleted), agenda(o->agenda), explored(o->explored)
+StackNode::StackNode(Engine * e, const StackNode * o)
+    : SessionObject(e), lAdded(o->lAdded), lDeleted(o->lDeleted), agenda(o->agenda), explored(o->explored)
 {
         oldsize = o->oldsize;
 
@@ -93,16 +93,16 @@ StackNode::StackNode(const StackNode * o)
 };
 
 void StackNode::undoEffects(void) {
-    if(current_plan->FLAG_VERBOSE == 3){
-        for_each(stateChanges.begin(),stateChanges.end(),PrintUndoElementln2(errflow));
+    if(engine->getCurrentPlan()->FLAG_VERBOSE == 3){
+        for_each(stateChanges.begin(),stateChanges.end(),PrintUndoElementln2(errStream()));
     }
     for_each(stateChanges.begin(),stateChanges.end(),mem_fun(&UndoElement::undo));
 };
 
 void StackNode::undoApplyUnification(void)
 {
-    if(current_plan->FLAG_VERBOSE == 3) {
-        *errflow << "(uuu) Undoing unification." << endl;
+    if(engine->getCurrentPlan()->FLAG_VERBOSE == 3) {
+        *errStream() << "(uuu) Undoing unification." << endl;
     }
     // antes de deshacer la unificaci�n me aseguro que la
     // tabla de v�nculos causales no quede inconsistente
@@ -128,8 +128,8 @@ void StackNode::clearUndoApply(void) {
 };
 
 void StackNode::undoCLchanges(void) {
-    if(current_plan->FLAG_VERBOSE == 3){
-        *errflow << "(uuu) Undoing causal links." << endl;
+    if(engine->getCurrentPlan()->FLAG_VERBOSE == 3){
+        *errStream() << "(uuu) Undoing causal links." << endl;
     }
 
     for_each(undoCL.begin(),undoCL.end(),mem_fun(&UndoElement::undo));
@@ -209,8 +209,8 @@ void StackNode::undoSTP(STP * stp, int l)
 	l = tcnStackSize;
 
     if(l != -1){
-	if(current_plan->FLAG_VERBOSE){
-	    *errflow << "(uuu) Simple Temporal Network: ";
+	if(engine->getCurrentPlan()->FLAG_VERBOSE){
+	    *errStream() << "(uuu) Simple Temporal Network: ";
 	};
 	//cerr << "Restaurando: " << l << endl;
 	//cerr << stp->getUndoLevels() << endl;
@@ -219,8 +219,8 @@ void StackNode::undoSTP(STP * stp, int l)
 	    stp->UnSetLevel();
 	    //cerr << "Nuevo tope: " << stp->getUndoLevels() << endl;
 	}
-	if(current_plan->FLAG_VERBOSE){
-	    *errflow << (int)stp->getUndoLevels() << endl;
+	if(engine->getCurrentPlan()->FLAG_VERBOSE){
+	    *errStream() << (int)stp->getUndoLevels() << endl;
 	};
     }
 };

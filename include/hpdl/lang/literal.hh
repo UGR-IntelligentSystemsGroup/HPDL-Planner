@@ -21,11 +21,11 @@ class Literal: public Header
 	  @param n nombre del literal.
 	  @param p La polaridad, por defecto positiva.
 	  */
-	Literal(int id, int mid);
+	Literal(Engine * e, int id, int mid);
 
-	Literal(int id, int mid, const KeyList * param);
+	Literal(Engine * e, int id, int mid, const KeyList * param);
 
-	Literal(const Literal * other);
+	Literal(Engine * e, const Literal * other);
 
 	virtual ~Literal(void) {};
 

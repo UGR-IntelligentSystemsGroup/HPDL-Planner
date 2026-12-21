@@ -19,12 +19,12 @@ class Method : public Unifiable, public ParameterContainer
 	  cargo del puntero a todos los efectos de gesti�n de memoria.
 	  @see setTaskNetwork
 	  */
-	Method(int mid, const CompoundTask *t, TaskNetwork * tasknetwork=0);
+	Method(Engine * e, int mid, const CompoundTask *t, TaskNetwork * tasknetwork=0);
 
 	/**
 	 * Constructor de copia
 	 */
-	Method(const CompoundTask *t, const Method * other);
+	Method(Engine * e, const CompoundTask *t, const Method * other);
 
 	/**
 	  @brief Destructor

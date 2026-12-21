@@ -13,18 +13,19 @@ class Unifier;
  * Esta clase representa a los elementos que puedan ser utilizados
  * tanto en los operadores aritm�ticos como de comparaci�n.
 */
-class Evaluable
+class Evaluable : public virtual SessionObject
 {
     public:
         /**
         * El constructor de copia.
         */
-        Evaluable(const Evaluable * other) {};
+        Evaluable(Engine * e, const Evaluable * other) : SessionObject(e) {};
+        Evaluable(const Evaluable * other) : SessionObject(other ? other->getEngine() : 0) {};
 
         /**
         * El constructor por defecto
         */
-        Evaluable(void) {};
+        explicit Evaluable(Engine * e = 0) : SessionObject(e) {};
 
         /**
         * El destructor.

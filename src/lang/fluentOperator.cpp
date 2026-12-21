@@ -9,20 +9,20 @@ extern bool PRINT_NUMBERTYPE;
 extern bool PRINT_OBJECTTYPE;
 extern bool PRINT_DEFINEDTYPES;
 
-FluentOperator::FluentOperator(const FluentOperator * other)
-    :Evaluable(other) 
+FluentOperator::FluentOperator(Engine * e, const FluentOperator * other)
+    : SessionObject(e), Evaluable(e, other) 
 {
     op = other->op; 
     first = other->first->cloneEvaluable();
     second = 0;
     if(other->second)
 	second = other->second->cloneEvaluable();
-    tnumber = parser_api->domain->getModificableType(0);
+    tnumber = engine->getDomain()->getModificableType(0);
 }
 
 Evaluable * FluentOperator::cloneEvaluable(void) const
 {
-    return new FluentOperator(this);
+    return new FluentOperator(engine, this);
 }
 
 const char * FluentOperator::printOp(Operation c) const
@@ -149,14 +149,14 @@ pkey FluentOperator::eval(const State * state, const Unifier * u) const
     //cerr << "o[" << v2.first << "," << v2.second << "]" << endl;
     // solo se operar con n�meros
     if(v1.first != -1 || v2.first != -1){
-	*errflow << "FluentOperator:: Error: Evaluating expression: ";
+	*errStream() << "FluentOperator:: Error: Evaluating expression: ";
 	if(v1.first != -1)
-	    *errflow << "first operand.";
+	    *errStream() << "first operand.";
 	else
-	    *errflow << "second operand.";
-	*errflow << " Not a number or not defined." << endl;
-	printEvaluable(errflow,0);
-	*errflow << endl;
+	    *errStream() << "second operand.";
+	*errStream() << " Not a number or not defined." << endl;
+	printEvaluable(errStream(),0);
+	*errStream() << endl;
 	exit(-1);
     }
 
@@ -209,18 +209,18 @@ pkey FluentOperator::evaltp(const State * state, const Unifier * u, pkey * tp, b
 
     // si hay dos time points definitivamente no se como operar con ellos
     if(tp1.first != -1 && tp2.first != -1){
-	*errflow << "FluentOperator:: Error: expression with two or more time points." << endl;
-	printEvaluable(errflow,0);
-	*errflow << endl;
+	*errStream() << "FluentOperator:: Error: expression with two or more time points." << endl;
+	printEvaluable(errStream(),0);
+	*errStream() << endl;
 	exit(-1);
     }
 
     // si hay un time point y se utiliza un operador distinto de la suma
     // o la resta, tampoco se como operar con �l.
     if((tp1.first != -1 || tp2.first != -1) && (op != OADD && op != OSUBSTRACT)){
-	*errflow << "FluentOperator:: Error: unable to perform requested operation over a time point operator." << endl;
-	printEvaluable(errflow,0);
-	*errflow << endl;
+	*errStream() << "FluentOperator:: Error: unable to perform requested operation over a time point operator." << endl;
+	printEvaluable(errStream(),0);
+	*errStream() << endl;
 	exit(-1);
     }
 
@@ -231,14 +231,14 @@ pkey FluentOperator::evaltp(const State * state, const Unifier * u, pkey * tp, b
     //cerr << "o[" << v1.first << "," << v1.second << "]" << endl;
     //cerr << "o[" << v2.first << "," << v2.second << "]" << endl;
     if(v1.first != -1 || v2.first != -1){
-	*errflow << "FluentOperator:: Error: Evaluating expression: ";
+	*errStream() << "FluentOperator:: Error: Evaluating expression: ";
 	if(v1.first != -1)
-	    *errflow << "first operand.";
+	    *errStream() << "first operand.";
 	else
-	    *errflow << "second operand.";
-	*errflow << " Not a number or not defined." << endl;
-	printEvaluable(errflow,0);
-	*errflow << endl;
+	    *errStream() << "second operand.";
+	*errStream() << " Not a number or not defined." << endl;
+	printEvaluable(errStream(),0);
+	*errStream() << endl;
 	exit(-1);
     }
 

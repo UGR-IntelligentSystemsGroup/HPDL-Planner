@@ -93,13 +93,15 @@ inline int yylex(void)
     return lexer->yylex();
 };
 
-inline void yyerror(const char *s)
+inline void yyerror(Engine * engine, PAPI * papi, const char *s)
 {
+    (void) engine; (void) papi;
     lexer->LexerError(s);
 };
 
-inline void yywarning(const char *s)
+inline void yywarning(Engine * engine, PAPI * papi, const char *s)
 {
+    (void) engine; (void) papi;
     lexer->LexerWarning(s);
 };
 
@@ -108,10 +110,10 @@ struct SearchLineInfo
     string fileName;
     int lineNumber;
 
-    SearchLineInfo(const Type * t)
+    SearchLineInfo(PAPI * papi, const Type * t)
     {
         if(t->getFileId() != -1) {
-        fileName = parser_api->files[t->getFileId()];
+        fileName = papi->files[t->getFileId()];
         lineNumber = t->getLineNumber();
         }
         else{
@@ -120,15 +122,15 @@ struct SearchLineInfo
         }
     }
 
-    SearchLineInfo(const ConstantSymbol * c)
+    SearchLineInfo(PAPI * papi, const ConstantSymbol * c)
     {
-        fileName = parser_api->files[c->getFileId()];
+        fileName = papi->files[c->getFileId()];
         lineNumber = c->getLineNumber();
     }
 
-    SearchLineInfo(int mid) {
-        Meta * m = parser_api->domain->metainfo[mid];
-        fileName = parser_api->files[m->fileid];
+    SearchLineInfo(PAPI * papi, int mid) {
+        Meta * m = papi->domain->metainfo[mid];
+        fileName = papi->files[m->fileid];
         lineNumber = m->linenumber;
     }
 };
@@ -136,22 +138,24 @@ struct SearchLineInfo
 // este operador verifica que no se dan definiciones
 // de tipos redundantes
 struct TestTypeTree {
+    PAPI * papi;
+    TestTypeTree(PAPI * p) : papi(p) {};
     void operator()(Type * t) const {
         vector<Type *>::const_iterator i,e,j;
         e = t->getParentsEnd();
         if(t->getNumberOfParents() > 0)
         for(i = t->getParentsBegin(); i != e; i++){
                 if((*i)->isSubTypeOf(t)){
-                SearchLineInfo sli((*i));
+                SearchLineInfo sli(papi, (*i));
                 snprintf(parerr,256,"Ambiguous declaration type `%s' is subtype of `%s' near %d [%s].",(*i)->getName(),t->getName(),sli.lineNumber,sli.fileName.c_str());
-                yyerror(parerr);
+                lexer->LexerError(parerr);
                 }
                 else{
                 for(j = t->getParentsBegin(); j != e; j++)
                         if(i != j && (*i)->isSubTypeOf((*j))){
-                        SearchLineInfo sli((*j));
+                        SearchLineInfo sli(papi, (*j));
                         snprintf(parerr,256,"Ambiguous declaration type `%s' is subtype of `%s' near %d [%s].",(*i)->getName(),(*j)->getName(),sli.lineNumber,sli.fileName.c_str());
-                        yywarning(parerr);
+                        lexer->LexerWarning(parerr);
                         }
                 }
         }
@@ -163,9 +167,9 @@ struct TestTypeTree {
         for(i = vt->begin(); i != e; i++){
         for(j = vt->begin(); j != e; j++)
         if(i != j && (*i)->isSubTypeOf((*j))){
-                SearchLineInfo sli((*j));
+                SearchLineInfo sli(papi, (*j));
                 snprintf(parerr,256,"Ambiguous declaration type `%s' is subtype of `%s' near %d [%s].",(*i)->getName(),(*j)->getName(),sli.lineNumber,sli.fileName.c_str());
-                yywarning(parerr);
+                lexer->LexerWarning(parerr);
         }
         }
    };
@@ -175,18 +179,20 @@ struct TestTypeTree {
 // este operador verifica que un tipo est� correctamente
 // definido
 struct TestType {
+   PAPI * papi;
+   TestType(PAPI * p) : papi(p) {};
    void operator()(Type * t) const {
        // Se trata del tipo number
        if(t->getId() == 0)
         return;
 
-       SearchLineInfo sli(t);
+       SearchLineInfo sli(papi, t);
        if(!sli.lineNumber) {
         snprintf(parerr,256,"Trying to use an undefined type `%s'.",t->getName());
-        yyerror(parerr);
+        lexer->LexerError(parerr);
        }
        else{
-        TestTypeTree()(t);
+        (TestTypeTree(papi))(t);
        }
    };
 };
@@ -197,6 +203,8 @@ struct TestType {
 %verbose
 %define parse.error verbose
 %debug
+%parse-param {Engine * engine}
+%parse-param {PAPI * papi}
 // %glr-parser
 
 %union
@@ -451,7 +459,7 @@ domain_definition:              LEFTPAR PDDL_DEFINE
 
 domain_definition_2:            require_def  domain_definition_31
                                 | domain_definition_31
-                                {parser_api->domain->addRequirement("strips");}
+                                {engine->getDomain()->addRequirement("strips");}
                                 ;
 domain_definition_31:            customization_def domain_definition_32
                                 | domain_definition_32
@@ -482,27 +490,27 @@ domain_definition_7:            structure_def_list RIGHTPAR
                                 // tras la declaraci�n de acciones
                                 // comprobar que las tareas definidad en la
                                 // red de tareas realmente est�n definidas
-                                tasktablecit i,e =parser_api->domain->getEndTask();
+                                tasktablecit i,e =engine->getDomain()->getEndTask();
                                 methodcit j, em;
                                 bool errors=false;
                                 bool changes = true;
                                 while(changes){
                                         changes = false;
-                                        for(i=parser_api->domain->getBeginTask(); i!= e; i++){
+                                        for(i=engine->getDomain()->getBeginTask(); i!= e; i++){
                                         errors = false;
                                         if((*i).second->isCompoundTask()){
                                                 em = ((CompoundTask *)(*i).second)->getEndMethod();
                                                 for(j=((CompoundTask *)(*i).second)->getBeginMethod();j!= em; j++) {
-                                                if(!(*j)->getTaskNetwork()->isWellDefined(errflow,&changes))
+                                                if(!(*j)->getTaskNetwork()->isWellDefined(engine->err(),&changes))
                                                 {
                                                         errors = true;
                                                 };
                                                 }
                                         }
                                         if(errors) {
-                                                SearchLineInfo sli((*i).second->getMetaId());
+                                                SearchLineInfo sli(papi, (*i).second->getMetaId());
                                                 snprintf(parerr,256,"In the task network of task `%s' defined near %d [%s].",(*i).second->getName(),sli.lineNumber,sli.fileName.c_str());
-                                                yyerror(parerr);
+                                                yyerror(engine, papi, parerr);
                                         }
                                         }
                                 }
@@ -512,14 +520,14 @@ domain_definition_7:            structure_def_list RIGHTPAR
 
 domainName:                     LEFTPAR PDDL_DOMAIN term_name RIGHTPAR
                                 {
-                                    if(parser_api->domain->loaded)
+                                    if(engine->getDomain()->loaded)
                                     {
-                                        snprintf(parerr,256,"There is a domain [%s] already loaded.",parser_api->domain->getName());
-                                        yyerror(parerr);
+                                        snprintf(parerr,256,"There is a domain [%s] already loaded.",engine->getDomain()->getName());
+                                        yyerror(engine, papi, parerr);
                                         YYABORT;
                                     }
-                                    parser_api->domain->setDomainName(((string *)$3)->c_str());
-                                parser_api->domain->loaded=true;
+                                    engine->getDomain()->setDomainName(((string *)$3)->c_str());
+                                engine->getDomain()->loaded=true;
                                     delete (string *)$3;
                                 }
                                 | error
@@ -527,22 +535,22 @@ domainName:                     LEFTPAR PDDL_DOMAIN term_name RIGHTPAR
 
 problemName:                    LEFTPAR PDDL_PROBLEM term_name RIGHTPAR
                                 {
-                                    if(!parser_api->domain || !parser_api->problem)
+                                    if(!engine->getDomain() || !papi->problem)
                                     {
-                                        yyerror("No domain loaded.");
+                                        yyerror(engine, papi, "No domain loaded.");
                                         YYABORT;
                                     }
-                                    parser_api->problem->setProblemName(((string *)$3)->c_str());
+                                    papi->problem->setProblemName(((string *)$3)->c_str());
                                     delete (string *)$3;
                                 }
                                 ;
 
 domainRef:                      LEFTPAR PDDL_DOMAINREF term_name RIGHTPAR
                                 {
-                                    if(strcmp(parser_api->domain->getName(),((string *)$3)->c_str()))
+                                    if(strcmp(engine->getDomain()->getName(),((string *)$3)->c_str()))
                                     {
-                                        snprintf(parerr,256,"The problem requires the domain [%s] and the domain loaded is [%s].",((string *)$3)->c_str(),parser_api->domain->getName());
-                                        yyerror(parerr);
+                                        snprintf(parerr,256,"The problem requires the domain [%s] and the domain loaded is [%s].",((string *)$3)->c_str(),engine->getDomain()->getName());
+                                        yyerror(engine, papi, parerr);
                                         YYABORT;
                                     }
                                     delete (string *)$3;
@@ -559,37 +567,37 @@ require_key_list:               /* empty */
                                 ;
 
 require_key:                    PDDL_STRIPS
-                                { parser_api->domain->addRequirement(":strips");}
+                                { engine->getDomain()->addRequirement(":strips");}
                                 |PDDL_TYPING
-                                { parser_api->domain->addRequirement(":typing");}
+                                { engine->getDomain()->addRequirement(":typing");}
                                 |PDDL_NEGATIVE_PRECONDITIONS
-                                { parser_api->domain->addRequirement(":negative-preconditions");}
+                                { engine->getDomain()->addRequirement(":negative-preconditions");}
                                 |PDDL_DISJUNCTIVE_PRECONDITIONS
-                                { parser_api->domain->addRequirement(":disjunctive-preconditions");}
+                                { engine->getDomain()->addRequirement(":disjunctive-preconditions");}
                                 |PDDL_EQUALITY
-                                { parser_api->domain->addRequirement(":equality");}
+                                { engine->getDomain()->addRequirement(":equality");}
                                 |PDDL_EXISTENTIAL_PRECONDITIONS
-                                { parser_api->domain->addRequirement(":existential-preconditions");}
+                                { engine->getDomain()->addRequirement(":existential-preconditions");}
                                 |PDDL_UNIVERSAL_PRECONDITIONS
-                                { parser_api->domain->addRequirement(":universal-preconditions");}
+                                { engine->getDomain()->addRequirement(":universal-preconditions");}
                                 |PDDL_QUANTIFIED_PRECONDITIONS
-                                { parser_api->domain->addRequirement(":quantified-preconditions");}
+                                { engine->getDomain()->addRequirement(":quantified-preconditions");}
                                 |PDDL_CONDITIONAL_EFFECTS
-                                { parser_api->domain->addRequirement(":conditional-effects");}
+                                { engine->getDomain()->addRequirement(":conditional-effects");}
                                 |PDDL_FLUENTS
-                                { parser_api->domain->addRequirement(":fluents");}
+                                { engine->getDomain()->addRequirement(":fluents");}
                                 |PDDL_ADL
-                                { parser_api->domain->addRequirement(":adl");}
+                                { engine->getDomain()->addRequirement(":adl");}
                                 |PDDL_DURATIVE_ACTIONS
-                                { parser_api->domain->addRequirement(":durative-actions");}
+                                { engine->getDomain()->addRequirement(":durative-actions");}
                                 |PDDL_DERIVED_PREDICATES
-                                { parser_api->domain->addRequirement(":derived-predicates");}
+                                { engine->getDomain()->addRequirement(":derived-predicates");}
                                 |PDDL_TIMED_INITIAL_LITERALS
-                                { parser_api->domain->addRequirement(":timed-initial-literals");}
+                                { engine->getDomain()->addRequirement(":timed-initial-literals");}
                                 | META_TAGS
-                                { parser_api->domain->addRequirement(":metatags");}
+                                { engine->getDomain()->addRequirement(":metatags");}
                                 |HTN_EXPANSION
-                                { parser_api->domain->addRequirement(":htn-expansion");}
+                                { engine->getDomain()->addRequirement(":htn-expansion");}
                                 ;
 
 
@@ -601,18 +609,18 @@ term_name:                        PDDL_NAME
 
 types_def:                      LEFTPAR PDDL_TYPES typed_list RIGHTPAR
                                 {
-                                    if(!parser_api->domain->errtyping && !parser_api->domain->hasRequirement(":typing"))
+                                    if(!engine->getDomain()->errtyping && !engine->getDomain()->hasRequirement(":typing"))
                                     {
-                                        parser_api->domain->errtyping = true;
-                                        yyerror("Using a clause that requires `:typing' and is not declared in requirements clause");
+                                        engine->getDomain()->errtyping = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:typing' and is not declared in requirements clause");
                                     }
                                 // verificamos que los tipos han sido definidos correctamente
                                 if(!fast_parsing){
-                                        typetablecit b = parser_api->domain->getBeginType();
-                                        typetablecit e = parser_api->domain->getEndType();
-                                        for_each(b,e,TestType());
+                                        typetablecit b = engine->getDomain()->getBeginType();
+                                        typetablecit e = engine->getDomain()->getEndType();
+                                        for_each(b,e,TestType(papi));
                                 }
-                                parser_api->domain->buildTypeRelations();
+                                engine->getDomain()->buildTypeRelations();
                                 }
                                 ;
 
@@ -629,17 +637,17 @@ typed_list:                     /* empty */
                                 const Type * tmp;
                                 e = ptrTypes->end();
                                 for(i=ptrTypes->begin(); i != e; i++){
-                                        if((tmp=parser_api->domain->addType((*i))) != *i){
-                                        SearchLineInfo sli(tmp);
+                                        if((tmp=engine->getDomain()->addType((*i))) != *i){
+                                        SearchLineInfo sli(papi, tmp);
                                         if(sli.lineNumber){
                                         snprintf(parerr,256,"The type `%s' is already defined. (previous definition near %d [%s].",tmp->getName(),sli.lineNumber,sli.fileName.c_str());
-                                        yywarning(parerr);
+                                        yywarning(engine, papi, parerr);
                                         delete (*i);
                                         (*i) = 0;
                                         }
                                         else {
-                                        Type * n = parser_api->domain->getModificableType(tmp->getId());
-                                        n->setFileId(parser_api->fileid);
+                                        Type * n = engine->getDomain()->getModificableType(tmp->getId());
+                                        n->setFileId(papi->fileid);
                                         n->setLineNumber(lexer->getLineNumber());
                                         }
                                         }
@@ -654,22 +662,22 @@ typed_list:                     /* empty */
                                 const Type * tmp;
                                 e = ptrTypes->end();
                                 for(i=ptrTypes->begin(); i != e; i++){
-                                        if((tmp=parser_api->domain->addType((*i))) != *i){
-                                        SearchLineInfo sli(tmp);
+                                        if((tmp=engine->getDomain()->addType((*i))) != *i){
+                                        SearchLineInfo sli(papi, tmp);
                                         if(sli.lineNumber){
                                         snprintf(parerr,256,"The type `%s' is already defined. (previous definition near %d [%s].",tmp->getName(),sli.lineNumber,sli.fileName.c_str());
-                                        yywarning(parerr);
+                                        yywarning(engine, papi, parerr);
                                         delete (*i);
                                         (*i) = 0;
                                         }
                                         else {
-                                        Type * n = parser_api->domain->getModificableType(tmp->getId());
-                                        n->setFileId(parser_api->fileid);
+                                        Type * n = engine->getDomain()->getModificableType(tmp->getId());
+                                        n->setFileId(papi->fileid);
                                         n->setLineNumber(lexer->getLineNumber());
                                         }
                                         }
                                         if(ptrParents) {
-                                        Type * n = parser_api->domain->getModificableType((tmp)->getName());
+                                        Type * n = engine->getDomain()->getModificableType((tmp)->getName());
                                         n->addSuperTypes(ptrParents);
                                         }
                                 }
@@ -704,42 +712,42 @@ constant_list:                  /* empty */
 
 constant_def_list:              PDDL_NAME
                                 { vector<ConstantSymbol *> * ptr = new vector<ConstantSymbol *>;
-                                  ConstantSymbol * n = new ConstantSymbol($1);
+                                  ConstantSymbol * n = new ConstantSymbol(engine, $1);
                                   // comprobamos que la constante no se encuentre ya definida
-                                  ConstantSymbol * f = parser_api->termtable->getConstantFromName(n->getName());
+                                  ConstantSymbol * f = engine->getTermTable()->getConstantFromName(n->getName());
                                   if(f != 0){
                                     // Comprobar que los tipos sean iguales a la hora de generar un
                                     // error o bien un warning
-                                    SearchLineInfo sli(f);
+                                    SearchLineInfo sli(papi, f);
                                     snprintf(parerr,256,"Redefinition of the constant `%s'. (previous definition before or in line %d [%s]).",n->getName(),sli.lineNumber,sli.fileName.c_str());
-                                    yywarning(parerr);
+                                    yywarning(engine, papi, parerr);
                                     delete n;
                                   }
                                   else{
                                       ptr->push_back(n);
-                                      parser_api->termtable->addConstant(n);
-                                      n->setFileId(parser_api->fileid);
+                                      engine->getTermTable()->addConstant(n);
+                                      n->setFileId(papi->fileid);
                                       n->setLineNumber(lexer->getLineNumber());
                                   }
                                   $$=ptr;
                                 }
                                 | constant_def_list PDDL_NAME
                                 { vector<ConstantSymbol *> * ptr = (vector<ConstantSymbol *> *) $1;
-                                  ConstantSymbol * n = new ConstantSymbol($2);
+                                  ConstantSymbol * n = new ConstantSymbol(engine, $2);
                                   // comprobamos que la constante no se encuentre ya definida
-                                  ConstantSymbol * f = parser_api->termtable->getConstantFromName(n->getName());
+                                  ConstantSymbol * f = engine->getTermTable()->getConstantFromName(n->getName());
                                   if(f != 0){
                                       // Comprobar que los tipos sean iguales a la hora de generar un
                                       // error o bien un warning
-                                      SearchLineInfo sli(f);
+                                      SearchLineInfo sli(papi, f);
                                       snprintf(parerr,256,"Redefinition of the constant `%s'. (previous definition before or in line %d [%s]).",n->getName(),sli.lineNumber,sli.fileName.c_str());
-                                      yywarning(parerr);
+                                      yywarning(engine, papi, parerr);
                                       delete n;
                                  }
                                  else{
                                         ptr->push_back(n);
-                                        parser_api->termtable->addConstant(n);
-                                        n->setFileId(parser_api->fileid);
+                                        engine->getTermTable()->addConstant(n);
+                                        n->setFileId(papi->fileid);
                                         n->setLineNumber(lexer->getLineNumber());
                                 }
                                   $$=ptr;
@@ -767,11 +775,11 @@ type_def_list:                        PDDL_NAME
                                 { vector<Type *> * ptr = new vector<Type *>;
                                 if(strcasecmp($1,"object")==0){
                                 snprintf(parerr,256,"`object' is a built-in type and can't be redefined.");
-                                yyerror(parerr);
+                                yyerror(engine, papi, parerr);
                                 }
                                 else {
                                 Type * t = new Type($1);
-                                t->setFileId(parser_api->fileid);
+                                t->setFileId(papi->fileid);
                                 t->setLineNumber(lexer->getLineNumber());
                                 ptr->push_back(t);
                                 }
@@ -781,11 +789,11 @@ type_def_list:                        PDDL_NAME
                                 { vector<Type *> * ptr = (vector<Type *> *) $1;
                                 if(strcasecmp($2,"object")==0){
                                 snprintf(parerr,256,"`object' is a built-in type and can't be redefined.");
-                                yyerror(parerr);
+                                yyerror(engine, papi, parerr);
                                 }
                                 else {
                                 Type * t = new Type($2);
-                                t->setFileId(parser_api->fileid);
+                                t->setFileId(papi->fileid);
                                 t->setLineNumber(lexer->getLineNumber());
                                 ptr->push_back(t);
                                 }
@@ -803,18 +811,18 @@ type_ref:                        term_name
                                 $$ = 0;
                                 }
                                 else {
-                                Type * t = parser_api->domain->getModificableType(s->c_str());
+                                Type * t = engine->getDomain()->getModificableType(s->c_str());
                                 const Type * nt;
                                 if(!t){
                                         // cuando ocurre esto el tipo se crea de todas las maneras
                                         // pero posiblemente se trate de un error que deber�n gestionar
                                         // las reglas padre. Observar que en caso de que se cree como
                                         // nuevo el tipo no tendr� ni fichero ni l�nea asociados.
-                                        nt = parser_api->domain->addType(s->c_str());
-                                        t = parser_api->domain->getModificableType(nt->getId());
+                                        nt = engine->getDomain()->addType(s->c_str());
+                                        t = engine->getDomain()->getModificableType(nt->getId());
                                         if(errtypes){
                                                 snprintf(parerr,256,"Undeclared type `%s'.",s->c_str());
-                                                yyerror(parerr);
+                                                yyerror(engine, papi, parerr);
                                         }
                                 }
                                 delete s;
@@ -851,17 +859,17 @@ atomic_formula_skeleton:        LEFTPAR term_name
                                   Meta * mt=0;
                                   // buscamos si el literal ya est� definido en el diccionario de
                                   // nombres de literales
-                                  ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),(const char *) nameLit->c_str());
-                                  if(posit != (parser_api->domain->ldictionary).end()) {
-                                      lit = new LiteralEffect(posit->second,parser_api->domain->metainfo.size());
-                                      mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                      parser_api->domain->metainfo.push_back(mt);
+                                  ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),(const char *) nameLit->c_str());
+                                  if(posit != (engine->getDomain()->ldictionary).end()) {
+                                      lit = new LiteralEffect(engine, posit->second,engine->getDomain()->metainfo.size());
+                                      mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                      engine->getDomain()->metainfo.push_back(mt);
                                   }
                                   else {
-                                      lit = new LiteralEffect(idCounter++,parser_api->domain->metainfo.size());
-                                      mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                      parser_api->domain->metainfo.push_back(mt);
-                                      (parser_api->domain->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
+                                      lit = new LiteralEffect(engine, engine->takeId(),engine->getDomain()->metainfo.size());
+                                      mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                      engine->getDomain()->metainfo.push_back(mt);
+                                      (engine->getDomain()->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
                                   }
                                   container = lit;
                                   delete nameLit;
@@ -873,8 +881,8 @@ atomic_formula_skeleton:        LEFTPAR term_name
                                   delete context;
                                   context=0;
                                   // buscar predicados duplicados
-                                  int id = SearchDictionary(&(parser_api->domain->ldictionary),lit->getName())->second;
-                                  LiteralTableRange r = parser_api->domain->getLiteralRange(id);
+                                  int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
+                                  LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                   bool duplicated=false;
                                   literaltablecit ite;
                                   for(ite = r.first; ite != r.second && !duplicated; ite++) {
@@ -886,12 +894,12 @@ atomic_formula_skeleton:        LEFTPAR term_name
                                   }
 
                                   if(!duplicated) {
-                                      parser_api->domain->addLiteral(lit);
+                                      engine->getDomain()->addLiteral(lit);
                                   }
                                   else {
-                                      SearchLineInfo sli(lit->getMetaId());
+                                      SearchLineInfo sli(papi, lit->getMetaId());
                                       snprintf(parerr,256,"Conflicting predicate definition `%s' previous definition %d [%s].",lit->getName(),sli.lineNumber,sli.fileName.c_str());
-                                      yyerror(parerr);
+                                      yyerror(engine, papi, parerr);
                                       delete lit;
                                   }
                                 }
@@ -905,17 +913,17 @@ derived_formula_skeleton:       LEFTPAR term_name
                                   Meta * mt=0;
                                   // buscamos si el literal ya est� definido en el diccionario de
                                   // nombres de literales
-                                  ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),(const char *) nameLit->c_str());
-                                  if(posit != (parser_api->domain->ldictionary).end()) {
-                                      lit = new Axiom(posit->second,parser_api->domain->metainfo.size());
-                                      mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                      parser_api->domain->metainfo.push_back(mt);
+                                  ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),(const char *) nameLit->c_str());
+                                  if(posit != (engine->getDomain()->ldictionary).end()) {
+                                      lit = new Axiom(engine, posit->second,engine->getDomain()->metainfo.size());
+                                      mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                      engine->getDomain()->metainfo.push_back(mt);
                                   }
                                   else {
-                                      lit = new Axiom(idCounter++,parser_api->domain->metainfo.size());
-                                      mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                      parser_api->domain->metainfo.push_back(mt);
-                                      (parser_api->domain->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
+                                      lit = new Axiom(engine, engine->takeId(),engine->getDomain()->metainfo.size());
+                                      mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                      engine->getDomain()->metainfo.push_back(mt);
+                                      (engine->getDomain()->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
                                   }
                                   container = lit;
                                   delete nameLit;
@@ -928,14 +936,14 @@ derived_formula_skeleton:       LEFTPAR term_name
                                   // busco en el dominio los literales con el nombre capturado
                                   // y el n�mero de argumentos adecuado
                                   // Esto sirve para poner los tipos seg�n est�n definidos en la tabla de literales.
-                                  int id = SearchDictionary(&(parser_api->domain->ldictionary),lit->getName())->second;
-                                  LiteralTableRange r = parser_api->domain->getLiteralRange(id);
+                                  int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
+                                  LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                   bool unificacion=false;
                                   vector<Literal *> candidates;
                                   vector<Literal *>::const_iterator j;
                                   for(literaltablecit i = r.first; i != r.second && !unificacion; i++) {
                                       candidates.push_back((*i).second);
-                                      Unifier u;
+                                      Unifier u(engine);
                                       if(unify3(lit->getParameters(),(*i).second->getParameters(),&u)){
                                           u.applyTypeSubstitutions(0);
                                           unificacion=true;
@@ -943,18 +951,18 @@ derived_formula_skeleton:       LEFTPAR term_name
                                   }
                                   if(!unificacion){
                                           snprintf(parerr,256,"(1) No matching predicate for `%s'.",lit->toString());
-                                          yyerror(parerr);
+                                          yyerror(engine, papi, parerr);
                                           if(candidates.size() > 0) {
-                                          *errflow << "Possible candidates:" << endl;
+                                          *engine->err() << "Possible candidates:" << endl;
                                             for(j=candidates.begin();j!=candidates.end();j++) {
-                                          SearchLineInfo sli((*j)->getMetaId());
-                                               *errflow << "\t[" << sli.fileName << "]:" << sli.lineNumber;
-                                          (*j)->printL(errflow,1);
-                                          *errflow << endl;
+                                          SearchLineInfo sli(papi, (*j)->getMetaId());
+                                               *engine->err() << "\t[" << sli.fileName << "]:" << sli.lineNumber;
+                                          (*j)->printL(engine->err(),1);
+                                          *engine->err() << endl;
                                             }
                                           }
                                   }
-                                  parser_api->domain->addAxiom(lit);
+                                  engine->getDomain()->addAxiom(lit);
                                   $$ = lit;
                                 }
                                 | error
@@ -973,12 +981,12 @@ var_typel:                        /* empty */
                                   // si tenemos un contenedor donde meter la variable
                                   // la a�adimos
                                   if(!container)
-                                      *errflow << "(mensaje recordatorio) (-- Aqui deber�a haber un container --)" << endl;
+                                      *engine->err() << "(mensaje recordatorio) (-- Aqui deber�a haber un container --)" << endl;
                                   if(container){
                                       if(container->searchTermId($2->first) != container->parametersEnd()){
                                           // es raro que se tenga una variable repetida
-                                          snprintf(parerr,256,"Duplicated variable: `%s'.",parser_api->termtable->getVariable(*$2)->getName());
-                                          yywarning(parerr);
+                                          snprintf(parerr,256,"Duplicated variable: `%s'.",engine->getTermTable()->getVariable(*$2)->getName());
+                                          yywarning(engine, papi, parerr);
                                       }
                                       container->addParameter(*$2);
                                   }
@@ -986,19 +994,19 @@ var_typel:                        /* empty */
                                 | var_typel PDDL_HYPHEN type
                                 {
                                   if(!container)
-                                      *errflow << "(mensaje recordatorio) (-- Aqui deber�a haber un container --)" << endl;
+                                      *engine->err() << "(mensaje recordatorio) (-- Aqui deber�a haber un container --)" << endl;
                                   if(container && $3) {
                                       // recorremos hacia atr�s todas las variables insertadas anteriormente,
                                       // hasta encontrar la primera que no tiene tipo asignado.
                                       // A partir de este asignamos type
                                       vector<Type *> * vt = (vector<Type *> *)$3;
                                       if(!vt->empty()) {
-                                          TestTypeTree()(vt);
+                                          (TestTypeTree(papi))(vt);
                                           KeyList * kl = container->getModificableParameters();
                                           KeyList::iterator i,e;
                                           e = kl->end();
                                           for(i=kl->begin() + contador;i!=e;i++) {
-                                                  parser_api->termtable->getVariable(*i)->addTypes2(vt);
+                                                  engine->getTermTable()->getVariable(*i)->addTypes2(vt);
                                           }
                                       }
                                       delete vt;
@@ -1006,17 +1014,17 @@ var_typel:                        /* empty */
                                   }
                                   else if(!$3) {
                                       snprintf(parerr,256,"Type expected after `-'.");
-                                      yywarning(parerr);
+                                      yywarning(engine, papi, parerr);
                                   }
                                 }
                                 ;
 
 functions_def:                  LEFTPAR PDDL_FUNCTIONS function_typed_list RIGHTPAR
                                 {
-                                    if(!parser_api->domain->errfluents && !parser_api->domain->hasRequirement(":fluents"))
+                                    if(!engine->getDomain()->errfluents && !engine->getDomain()->hasRequirement(":fluents"))
                                     {
-                                        parser_api->domain->errfluents = true;
-                                        yyerror("Using a clause that requires `:fluents' and is not declared in requirements clause");
+                                        engine->getDomain()->errfluents = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:fluents' and is not declared in requirements clause");
                                     }
                                 }
                                 ;
@@ -1033,18 +1041,18 @@ function_def:                 LEFTPAR term_name
                                 Meta * mt=0;
                                 // buscamos si el literal ya est� definido en el diccionario de
                                 // nombres de literales
-                                ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),(const char *) nameLit->c_str());
-                                if(posit != (parser_api->domain->ldictionary).end()) {
-                                lit = new PyDefFunction(posit->second,parser_api->domain->metainfo.size());
-                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                parser_api->domain->metainfo.push_back(mt);
+                                ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),(const char *) nameLit->c_str());
+                                if(posit != (engine->getDomain()->ldictionary).end()) {
+                                lit = new PyDefFunction(engine, posit->second,engine->getDomain()->metainfo.size());
+                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                engine->getDomain()->metainfo.push_back(mt);
                                 }
                                 else
                                 {
-                                lit = new PyDefFunction(idCounter++,parser_api->domain->metainfo.size());
-                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                parser_api->domain->metainfo.push_back(mt);
-                                (parser_api->domain->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
+                                lit = new PyDefFunction(engine, engine->takeId(),engine->getDomain()->metainfo.size());
+                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                engine->getDomain()->metainfo.push_back(mt);
+                                (engine->getDomain()->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
                                 }
                                 container = lit;
                                 delete nameLit;
@@ -1057,8 +1065,8 @@ function_def:                 LEFTPAR term_name
                                 delete context;
                                 context=0;
                                 // buscar predicados duplicados
-                                int id = SearchDictionary(&(parser_api->domain->ldictionary),lit->getName())->second;
-                                LiteralTableRange r = parser_api->domain->getLiteralRange(id);
+                                int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
+                                LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                 bool duplicated=false;
                                 literaltablecit ite;
                                 for(ite = r.first; ite != r.second && !duplicated; ite++)
@@ -1070,18 +1078,18 @@ function_def:                 LEFTPAR term_name
                                 }
 
                                 if(!duplicated){
-                                parser_api->domain->addLiteral(lit);
+                                engine->getDomain()->addLiteral(lit);
                                 }
                                 else {
-                                SearchLineInfo sli(lit->getMetaId());
+                                SearchLineInfo sli(papi, lit->getMetaId());
                                 snprintf(parerr,256,"Conflicting function definition `%s' previous definition %d [%s].",lit->getName(),sli.lineNumber,sli.fileName.c_str());
-                                yyerror(parerr);
+                                yyerror(engine, papi, parerr);
                                 delete lit;
                                 }
                                 if($7){
                                 if(!lit->setCode($7)){
                                 snprintf(parerr,256,"Error in Python script code. Function: %s.",lit->getName());
-                                yyerror(parerr);
+                                yyerror(engine, papi, parerr);
                                 }
                                 }
                                 vector<Type *> * types = (vector<Type *> *) $6;
@@ -1097,7 +1105,7 @@ function_def:                 LEFTPAR term_name
 
 opt_type:                        /*empty*/
                                 {
-                                Type * number = parser_api->domain->getModificableType("number");
+                                Type * number = engine->getDomain()->getModificableType("number");
                                 vector<Type *> * vt = new vector<Type *>;
                                 vt->push_back(number);
                                 $$=vt;
@@ -1116,7 +1124,7 @@ code:                           /*empty*/
                                         $$ = code.c_str();
                                     }
                                     else {
-                                        yyerror("Parser compiled without Python support. Install python and recompile.");
+                                        yyerror(engine, papi, "Parser compiled without Python support. Install python and recompile.");
                                         $$ = 0;
                                     }
                                  }
@@ -1130,10 +1138,10 @@ structure_def:                   action_def
                                 | durative_action_def
                                 | derived_def
                                 {
-                                  if(!parser_api->domain->errder && !parser_api->domain->hasRequirement(":derived-predicates"))
+                                  if(!engine->getDomain()->errder && !engine->getDomain()->hasRequirement(":derived-predicates"))
                                   {
-                                        parser_api->domain->errhtn = true;
-                                        yyerror("Using a clause that requires `:derived-predicates' and is not declared in requirements clause");
+                                        engine->getDomain()->errhtn = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:derived-predicates' and is not declared in requirements clause");
                                   }
                                 }
                                 | htn_task_def
@@ -1149,18 +1157,18 @@ action_def:                     LEFTPAR
                                 Meta * mt = 0;
                                 // buscamos en el diccionario si la acci�n ya tiene un identificador
                                 // asociado, en cuyo caso lo reutilizamos
-                                ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),name->c_str());
-                                      if(posit != (parser_api->domain->ldictionary).end()) {
-                                        priTask = new PrimitiveTask(posit->second,parser_api->domain->metainfo.size());
-                                        mt = new Meta(name->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                        parser_api->domain->metainfo.push_back(mt);
+                                ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),name->c_str());
+                                      if(posit != (engine->getDomain()->ldictionary).end()) {
+                                        priTask = new PrimitiveTask(engine, posit->second,engine->getDomain()->metainfo.size());
+                                        mt = new Meta(name->c_str(),lexer->getLineNumber(),papi->fileid);
+                                        engine->getDomain()->metainfo.push_back(mt);
                                 }
                                       else
                                       {
-                                        priTask = new PrimitiveTask(idCounter++,parser_api->domain->metainfo.size());
-                                        mt = new Meta(name->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                        parser_api->domain->metainfo.push_back(mt);
-                                          (parser_api->domain->ldictionary).insert(make_pair(priTask->getName(),priTask->getId()));
+                                        priTask = new PrimitiveTask(engine, engine->takeId(),engine->getDomain()->metainfo.size());
+                                        mt = new Meta(name->c_str(),lexer->getLineNumber(),papi->fileid);
+                                        engine->getDomain()->metainfo.push_back(mt);
+                                          (engine->getDomain()->ldictionary).insert(make_pair(priTask->getName(),priTask->getId()));
                                       }
                                 container = priTask;
                                 delete name;
@@ -1175,7 +1183,7 @@ action_def:                     LEFTPAR
                                         tagv_ite tb, te = tv->end();
                                         int mid = ((PrimitiveTask *) container)->getMetaId();
                                         for(tb = tv->begin();tb!=te;tb++){
-                                        parser_api->domain->metainfo[mid]->addTag(*tb);
+                                        engine->getDomain()->metainfo[mid]->addTag(*tb);
                                         }
                                         tv->clear();
                                         delete tv;
@@ -1189,7 +1197,7 @@ action_def:                     LEFTPAR
                                 PrimitiveTask * priTask= (PrimitiveTask *) $<otype>4;
                                 priTask->setPrecondition((Goal *) $11);
                                 priTask->setEffect((Effect *) $12);
-                                parser_api->domain->addTask(priTask);
+                                engine->getDomain()->addTask(priTask);
                                 delete context;
                                 context = 0;
                                 }
@@ -1204,18 +1212,18 @@ htn_task_def:                   LEFTPAR
                                 Meta * mt=0;
                                 // buscamos en el diccionario si la acci�n ya tiene un identificador
                                 // asociado, en cuyo caso lo reutilizamos
-                                ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),name->c_str());
-                                      if(posit != (parser_api->domain->ldictionary).end()) {
-                                        compTask = new CompoundTask(posit->second,parser_api->domain->metainfo.size());
-                                        mt = new Meta(name->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                        parser_api->domain->metainfo.push_back(mt);
+                                ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),name->c_str());
+                                      if(posit != (engine->getDomain()->ldictionary).end()) {
+                                        compTask = new CompoundTask(engine, posit->second,engine->getDomain()->metainfo.size());
+                                        mt = new Meta(name->c_str(),lexer->getLineNumber(),papi->fileid);
+                                        engine->getDomain()->metainfo.push_back(mt);
                                 }
                                       else
                                       {
-                                        compTask = new CompoundTask(idCounter++,parser_api->domain->metainfo.size());
-                                        mt = new Meta(name->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                        parser_api->domain->metainfo.push_back(mt);
-                                          (parser_api->domain->ldictionary).insert(make_pair(compTask->getName(),compTask->getId()));
+                                        compTask = new CompoundTask(engine, engine->takeId(),engine->getDomain()->metainfo.size());
+                                        mt = new Meta(name->c_str(),lexer->getLineNumber(),papi->fileid);
+                                        engine->getDomain()->metainfo.push_back(mt);
+                                          (engine->getDomain()->ldictionary).insert(make_pair(compTask->getName(),compTask->getId()));
                                       }
                                 container = compTask;
                                 delete name;
@@ -1231,17 +1239,17 @@ htn_task_def:                   LEFTPAR
                                         tagv_ite tb, te = tv->end();
                                         int mid = ((CompoundTask *) container)->getMetaId();
                                         for(tb = tv->begin();tb!=te;tb++)
-                                        parser_api->domain->metainfo[mid]->addTag(*tb);
+                                        engine->getDomain()->metainfo[mid]->addTag(*tb);
                                         tv->clear();
                                         delete tv;
                                 }
-                                if(!parser_api->domain->errhtn && !parser_api->domain->hasRequirement(":htn-expansion"))
+                                if(!engine->getDomain()->errhtn && !engine->getDomain()->hasRequirement(":htn-expansion"))
                                 {
-                                        parser_api->domain->errhtn = true;
-                                        yyerror("Using a clause that requires `:htn-expansion' and is not declared in requirements clause");
+                                        engine->getDomain()->errhtn = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:htn-expansion' and is not declared in requirements clause");
                                 }
                                 CompoundTask * compTask= cbuilding;
-                                parser_api->domain->addTask(compTask);
+                                engine->getDomain()->addTask(compTask);
                                 delete context;
                                 context = 0;
                                 cbuilding=0;
@@ -1421,20 +1429,20 @@ method_body:                    LEFTPAR
                                         break;
                                         }
                                 if(definido){
-                                        SearchLineInfo sli((*i)->getMetaId());
+                                        SearchLineInfo sli(papi, (*i)->getMetaId());
                                         snprintf(parerr,256,"The method `%s' is already defined for this task in or before %d [%s].",(*i)->getName(),sli.lineNumber,sli.fileName.c_str());
-                                        yywarning(parerr);
+                                        yywarning(engine, papi, parerr);
                                 }
                                 Method * method=0;
-                                      method = new Method(parser_api->domain->metainfo.size(),cbuilding);
-                                Meta * mt = new Meta(name->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                parser_api->domain->metainfo.push_back(mt);
+                                      method = new Method(engine, engine->getDomain()->metainfo.size(),cbuilding);
+                                Meta * mt = new Meta(name->c_str(),lexer->getLineNumber(),papi->fileid);
+                                engine->getDomain()->metainfo.push_back(mt);
                                 if($5){
                                         TagVector * tv = (TagVector *) $5;
                                         tagv_ite tb, te = tv->end();
                                         int mid = method->getMetaId();
                                         for(tb = tv->begin();tb!=te;tb++)
-                                        parser_api->domain->metainfo[mid]->addTag(*tb);
+                                        engine->getDomain()->metainfo[mid]->addTag(*tb);
                                         tv->clear();
                                         delete tv;
                                 }
@@ -1446,7 +1454,7 @@ method_body:                    LEFTPAR
                                 // A�adimos al contexto las variables que tengo
                                 keylistcit j, k = method->parametersEnd();
                                 for(j=method->parametersBegin();j!=k;j++)
-                                        context->insert(make_pair(parser_api->termtable->getVariable((*j))->getName(),(*j).first));
+                                        context->insert(make_pair(engine->getTermTable()->getVariable((*j))->getName(),(*j).first));
                                 $<otype>$ = method;
                                 }
                                     preconditions_def
@@ -1499,7 +1507,7 @@ tag_element:                        LEFTPAR TAG PDDL_NAME
 
                                 // Fijar el valor
                                 if(container){
-                                        string value = processTextTag(text, container);
+                                        string value = processTextTag(engine, text, container);
                                         mt->setValue(value.c_str());
                                 }
                                 else{
@@ -1507,10 +1515,10 @@ tag_element:                        LEFTPAR TAG PDDL_NAME
                                 }
 
                                     $$ = mt;
-                                    if(!parser_api->domain->errmetatags && !parser_api->domain->hasRequirement(":metatags"))
+                                    if(!engine->getDomain()->errmetatags && !engine->getDomain()->hasRequirement(":metatags"))
                                     {
-                                        parser_api->domain->errmetatags = true;
-                                        yyerror("Using a clause that requires `:metatags' and is not declared in requirements clause");
+                                        engine->getDomain()->errmetatags = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:metatags' and is not declared in requirements clause");
                                     }
                                 }
                                 ;
@@ -1518,7 +1526,7 @@ tag_element:                        LEFTPAR TAG PDDL_NAME
 task_def:                       atomic_task_formula
                                 {$$=$1;}
                                 | LEFTPAR HTN_ACHIEVE goal_def RIGHTPAR
-                                {$$=0; *errflow << "No implementado achieve" << endl;}
+                                {$$=0; *engine->err() << "No implementado achieve" << endl;}
                                 | inlinetask
                                 {$$ =$1;}
                                 ;
@@ -1529,18 +1537,18 @@ inlinetask:                        LEFTPAR HTN_INLINE
                                 Meta * mt = 0;
                                 // buscamos en el diccionario si la acci�n ya tiene un identificador
                                 // asociado, en cuyo caso lo reutilizamos
-                                ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),":inline");
-                                      if(posit != (parser_api->domain->ldictionary).end()) {
-                                        priTask = new PrimitiveTask(posit->second,parser_api->domain->metainfo.size());
-                                        mt = new Meta(":inline",lexer->getLineNumber(),parser_api->fileid);
-                                        parser_api->domain->metainfo.push_back(mt);
+                                ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),":inline");
+                                      if(posit != (engine->getDomain()->ldictionary).end()) {
+                                        priTask = new PrimitiveTask(engine, posit->second,engine->getDomain()->metainfo.size());
+                                        mt = new Meta(":inline",lexer->getLineNumber(),papi->fileid);
+                                        engine->getDomain()->metainfo.push_back(mt);
                                 }
                                       else
                                       {
-                                        priTask = new PrimitiveTask(idCounter++,parser_api->domain->metainfo.size());
-                                        mt = new Meta(":inline",lexer->getLineNumber(),parser_api->fileid);
-                                        parser_api->domain->metainfo.push_back(mt);
-                                          (parser_api->domain->ldictionary).insert(make_pair(priTask->getName(),priTask->getId()));
+                                        priTask = new PrimitiveTask(engine, engine->takeId(),engine->getDomain()->metainfo.size());
+                                        mt = new Meta(":inline",lexer->getLineNumber(),papi->fileid);
+                                        engine->getDomain()->metainfo.push_back(mt);
+                                          (engine->getDomain()->ldictionary).insert(make_pair(priTask->getName(),priTask->getId()));
                                       }
                                 priTask->setInline();
                                 $<otype>$ = priTask;
@@ -1558,18 +1566,18 @@ inlinetask:                        LEFTPAR HTN_INLINE
                                 Meta * mt = 0;
                                 // buscamos en el diccionario si la acci�n ya tiene un identificador
                                 // asociado, en cuyo caso lo reutilizamos
-                                ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),":!inline");
-                                      if(posit != (parser_api->domain->ldictionary).end()) {
-                                        priTask = new PrimitiveTask(posit->second,parser_api->domain->metainfo.size());
-                                        mt = new Meta(":!inline",lexer->getLineNumber(),parser_api->fileid);
-                                        parser_api->domain->metainfo.push_back(mt);
+                                ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),":!inline");
+                                      if(posit != (engine->getDomain()->ldictionary).end()) {
+                                        priTask = new PrimitiveTask(engine, posit->second,engine->getDomain()->metainfo.size());
+                                        mt = new Meta(":!inline",lexer->getLineNumber(),papi->fileid);
+                                        engine->getDomain()->metainfo.push_back(mt);
                                 }
                                       else
                                       {
-                                        priTask = new PrimitiveTask(idCounter++,parser_api->domain->metainfo.size());
-                                        mt = new Meta(":!inline",lexer->getLineNumber(),parser_api->fileid);
-                                        parser_api->domain->metainfo.push_back(mt);
-                                          (parser_api->domain->ldictionary).insert(make_pair(priTask->getName(),priTask->getId()));
+                                        priTask = new PrimitiveTask(engine, engine->takeId(),engine->getDomain()->metainfo.size());
+                                        mt = new Meta(":!inline",lexer->getLineNumber(),papi->fileid);
+                                        engine->getDomain()->metainfo.push_back(mt);
+                                          (engine->getDomain()->ldictionary).insert(make_pair(priTask->getName(),priTask->getId()));
                                       }
                                 priTask->setInline(2);
                                 $<otype>$ = priTask;
@@ -1588,18 +1596,18 @@ atomic_task_formula:            LEFTPAR term_name
                                 string * name = (string *) $2;
                                 TaskHeader * th=0;
                                 MetaTH * mt = 0;
-                                ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),name->c_str());
-                                if(posit != (parser_api->domain->ldictionary).end()) {
-                                th = new TaskHeader(posit->second,parser_api->domain->metainfo.size());
-                                mt = new MetaTH(name->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                parser_api->domain->metainfo.push_back((Meta *)mt);
+                                ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),name->c_str());
+                                if(posit != (engine->getDomain()->ldictionary).end()) {
+                                th = new TaskHeader(engine, posit->second,engine->getDomain()->metainfo.size());
+                                mt = new MetaTH(name->c_str(),lexer->getLineNumber(),papi->fileid);
+                                engine->getDomain()->metainfo.push_back((Meta *)mt);
                                 }
                                 else
                                 {
-                                th = new TaskHeader(idCounter++,parser_api->domain->metainfo.size());
-                                mt = new MetaTH(name->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                parser_api->domain->metainfo.push_back((Meta *)mt);
-                                (parser_api->domain->ldictionary).insert(make_pair(th->getName(), th->getId()));
+                                th = new TaskHeader(engine, engine->takeId(),engine->getDomain()->metainfo.size());
+                                mt = new MetaTH(name->c_str(),lexer->getLineNumber(),papi->fileid);
+                                engine->getDomain()->metainfo.push_back((Meta *)mt);
+                                (engine->getDomain()->ldictionary).insert(make_pair(th->getName(), th->getId()));
                                 }
                                 container = th;
                                 delete name;
@@ -1624,21 +1632,21 @@ task_network:                   task_element
                                 // esto es una noop
                                 Meta * mt = 0;
                                 PrimitiveTask * priTask;
-                                ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),":!inline");
-                                    if(posit != (parser_api->domain->ldictionary).end()) {
-                                        priTask = new PrimitiveTask(posit->second,parser_api->domain->metainfo.size());
-                                        mt = new Meta(":inline",lexer->getLineNumber(),parser_api->fileid);
-                                        parser_api->domain->metainfo.push_back(mt);
+                                ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),":!inline");
+                                    if(posit != (engine->getDomain()->ldictionary).end()) {
+                                        priTask = new PrimitiveTask(engine, posit->second,engine->getDomain()->metainfo.size());
+                                        mt = new Meta(":inline",lexer->getLineNumber(),papi->fileid);
+                                        engine->getDomain()->metainfo.push_back(mt);
                                 }
                                     else
                                     {
-                                        priTask = new PrimitiveTask(idCounter++,parser_api->domain->metainfo.size());
-                                        mt = new Meta(":inline",lexer->getLineNumber(),parser_api->fileid);
-                                        parser_api->domain->metainfo.push_back(mt);
-                                          (parser_api->domain->ldictionary).insert(make_pair(priTask->getName(),priTask->getId()));
+                                        priTask = new PrimitiveTask(engine, engine->takeId(),engine->getDomain()->metainfo.size());
+                                        mt = new Meta(":inline",lexer->getLineNumber(),papi->fileid);
+                                        engine->getDomain()->metainfo.push_back(mt);
+                                          (engine->getDomain()->ldictionary).insert(make_pair(priTask->getName(),priTask->getId()));
                                     }
                                 priTask->setInline();
-                                TaskNetwork * tn = new TaskNetwork(priTask);
+                                TaskNetwork * tn = new TaskNetwork(engine, priTask);
                                 $$ = tn;
                                 }
                                 ;
@@ -1660,11 +1668,11 @@ task_list:                      task_list task_element
 
 task_element:                   task_def
                                 {
-                                $$ = new TaskNetwork((Task *) $1);
+                                $$ = new TaskNetwork(engine, (Task *) $1);
                                 }
                                 | EXCLAMATION task_def
                                 {
-                                TaskNetwork * tn = new TaskNetwork((Task *) $2);
+                                TaskNetwork * tn = new TaskNetwork(engine, (Task *) $2);
                                 tn->setInmediate(0,true);
                                 $$ = tn;
                                 }
@@ -1794,13 +1802,13 @@ goal_def:                       LEFTPAR RIGHTPAR
                                 { $$ = 0;}
                                 | LEFTPAR EXCLAMATION goal_def RIGHTPAR
                                 {
-                                CutGoal * cg = new CutGoal();
+                                CutGoal * cg = new CutGoal(engine);
                                 cg->setGoal((Goal *)$3);
                                 $<otype>$ = cg;
                                 }
                                 | LEFTPAR SORTBY
                                 {
-                                SortGoal * sg = new SortGoal();
+                                SortGoal * sg = new SortGoal(engine);
                                 container = sg;
                                 $<otype>$ = sg;
                                 }
@@ -1818,42 +1826,42 @@ goal_def:                       LEFTPAR RIGHTPAR
                                 keylistcit i, e = sg->endp();
                                 for(i=sg->beginp();i!=e;i++){
                                         if(!g->hasTerm((*i).first)) {
-                                        snprintf(parerr,256,"The variable you are trying to sort by (%s), doesn't appear in goal!.",parser_api->termtable->getVariable((*i))->getName());
-                                        yyerror(parerr);
+                                        snprintf(parerr,256,"The variable you are trying to sort by (%s), doesn't appear in goal!.",engine->getTermTable()->getVariable((*i))->getName());
+                                        yyerror(engine, papi, parerr);
                                         }
                                 }
                                 $<otype>$ = sg;
                                 }
                                 | LEFTPAR PDDL_BIND variable
                                 {
-                                $<otype>$ = new FluentVar((pkey *)$3);
+                                $<otype>$ = new FluentVar(engine, (pkey *)$3);
                                 }
                                 fluent_exp RIGHTPAR
                                 {
                                 FluentVar * fv = (FluentVar *) $<otype>4;
-                                BoundGoal * bg = new BoundGoal(fv,(Evaluable *)$5);
-                                    if(!parser_api->domain->errfluents && !parser_api->domain->hasRequirement(":fluents"))
+                                BoundGoal * bg = new BoundGoal(engine, fv,(Evaluable *)$5);
+                                    if(!engine->getDomain()->errfluents && !engine->getDomain()->hasRequirement(":fluents"))
                                     {
-                                        parser_api->domain->errfluents = true;
-                                        yyerror("Using a clause that requires `:fluents' and is not declared in requirements clause");
+                                        engine->getDomain()->errfluents = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:fluents' and is not declared in requirements clause");
                                     }
                                 $$ = bg;
                                 }
                                 | LEFTPAR PPRINT simple_goal_def RIGHTPAR
                                 {
-                                PrintGoal * pg = new PrintGoal();
+                                PrintGoal * pg = new PrintGoal(engine);
                                 pg->setGoal((Goal *) $3);
                                 $$ = pg;
                                 }
                                 | LEFTPAR PPRINT HTN_TEXT RIGHTPAR
                                 {
-                                PrintGoal * pg = new PrintGoal();
+                                PrintGoal * pg = new PrintGoal(engine);
                                 pg->setStr($3);
                                 $$ = pg;
                                 }
                                 | LEFTPAR PPRINT
                                 {
-                                PrintGoal * pg = new PrintGoal();
+                                PrintGoal * pg = new PrintGoal(engine);
                                 container = pg;
                                 $<otype>$ = pg;
                                 contador = 0;
@@ -1875,7 +1883,7 @@ goal_def:                       LEFTPAR RIGHTPAR
 
 simple_goal_def:                LEFTPAR PDDL_AND
                                 {
-                                AndGoal * ag = new AndGoal();
+                                AndGoal * ag = new AndGoal(engine);
                                 gcontainer.push_back(ag);
                                 $<otype>$ = ag;
                                 }
@@ -1890,7 +1898,7 @@ simple_goal_def:                LEFTPAR PDDL_AND
                                 }
                                 | LEFTPAR PDDL_OR
                                 {
-                                OrGoal * ag = new OrGoal();
+                                OrGoal * ag = new OrGoal(engine);
                                 gcontainer.push_back(ag);
                                 $<otype>$ = ag;
                                 }
@@ -1912,25 +1920,25 @@ simple_goal_def:                LEFTPAR PDDL_AND
                                 g->setPolarity(true);
                                 }
                                 /* negative-preconditions */
-                                if(!parser_api->domain->errnegative && !parser_api->domain->hasRequirement(":negative-preconditions"))
+                                if(!engine->getDomain()->errnegative && !engine->getDomain()->hasRequirement(":negative-preconditions"))
                                 {
-                                        parser_api->domain->errnegative = true;
-                                yyerror("Using a clause that requires `:negative-preconditions' and is not declared in requirements clause");
+                                        engine->getDomain()->errnegative = true;
+                                yyerror(engine, papi, "Using a clause that requires `:negative-preconditions' and is not declared in requirements clause");
                                 }
                                 $$ = g;
                                 }
                                 | LEFTPAR PDDL_IMPLY goal_def goal_def RIGHTPAR
                                 {
-                                $$ = new ImplyGoal((Goal *) $3, (Goal *) $4);
-                                    if(!parser_api->domain->errdisjunctive && !parser_api->domain->hasRequirement(":disjunctive-preconditions"))
+                                $$ = new ImplyGoal(engine, (Goal *) $3, (Goal *) $4);
+                                    if(!engine->getDomain()->errdisjunctive && !engine->getDomain()->hasRequirement(":disjunctive-preconditions"))
                                     {
-                                        parser_api->domain->errdisjunctive = true;
-                                        yyerror("Using a clause that requires `:disjunctive-preconditions' and is not declared in requirements clause");
+                                        engine->getDomain()->errdisjunctive = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:disjunctive-preconditions' and is not declared in requirements clause");
                                     }
                                 }
                                 | LEFTPAR PDDL_EXISTS
                                 {
-                                ExistsGoal * fag = new ExistsGoal();
+                                ExistsGoal * fag = new ExistsGoal(engine);
                                 container = fag;
                                 $<otype>$ = fag;
                                 }
@@ -1944,10 +1952,10 @@ simple_goal_def:                LEFTPAR PDDL_AND
                                 Goal * g = (Goal *) $8;
                                 fag->setGoal(g);
                                 /* universal-preconditions */
-                                    if(!parser_api->domain->errexistential && !parser_api->domain->hasRequirement(":existential-preconditions"))
+                                    if(!engine->getDomain()->errexistential && !engine->getDomain()->hasRequirement(":existential-preconditions"))
                                     {
-                                        parser_api->domain->errexistential = true;
-                                        yyerror("Using a clause that requires `:existential-preconditions' and is not declared in requirements clause");
+                                        engine->getDomain()->errexistential = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:existential-preconditions' and is not declared in requirements clause");
                                     }
                                 $$ = fag;
                                 }
@@ -1955,7 +1963,7 @@ simple_goal_def:                LEFTPAR PDDL_AND
                                 {
                                 // creamos el forall, y lo ponemos como
                                 // el elemento que va a contener a las variables
-                                ForallGoal * fag = new ForallGoal();
+                                ForallGoal * fag = new ForallGoal(engine);
                                 container = fag;
                                 $<otype>$ = fag;
                                 }
@@ -1969,10 +1977,10 @@ simple_goal_def:                LEFTPAR PDDL_AND
                                 Goal * g = (Goal *) $8;
                                 fag->setGoal(g);
                                 /* universal-preconditions */
-                                    if(!parser_api->domain->erruniversal && !parser_api->domain->hasRequirement(":universal-preconditions"))
+                                    if(!engine->getDomain()->erruniversal && !engine->getDomain()->hasRequirement(":universal-preconditions"))
                                     {
-                                        parser_api->domain->erruniversal = true;
-                                        yyerror("Using a clause that requires `:universal-preconditions' and is not declared in requirements clause");
+                                        engine->getDomain()->erruniversal = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:universal-preconditions' and is not declared in requirements clause");
                                     }
                                 $$ = fag;
                                 }
@@ -1987,13 +1995,13 @@ timed_goal:                     LEFTPAR time_specifier simple_goal_def RIGHTPAR
                                 Goal * g = (Goal *) $3;
                                 TimeInterval * ti = (TimeInterval *) $2;
                                 g->setTime(ti);
-                                    if(!parser_api->domain->errdurative && !parser_api->domain->hasRequirement(":durative-actions"))
+                                    if(!engine->getDomain()->errdurative && !engine->getDomain()->hasRequirement(":durative-actions"))
                                     {
-                                        parser_api->domain->errdurative = true;
-                                        yyerror("Using a clause that requires `:durative-actions' and is not declared in requirements clause");
+                                        engine->getDomain()->errdurative = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:durative-actions' and is not declared in requirements clause");
                                     }
                                     if(!isDurative) {
-                                        yyerror("Using a durative goal inside a non durative action.");
+                                        yyerror(engine, papi, "Using a durative goal inside a non durative action.");
                                     }
                                 $$ = g;
                                 };
@@ -2053,18 +2061,18 @@ literal_effect:                        LEFTPAR term_name
                                 Meta * mt=0;
                                 // buscamos si el literal ya est� definido en el diccionario de
                                 // nombres de literales (deber�a estarlo)
-                                ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),nameLit->c_str());
-                                if(posit != (parser_api->domain->ldictionary).end()) {
-                                lit = new LiteralEffect(posit->second,parser_api->domain->metainfo.size());
-                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                parser_api->domain->metainfo.push_back(mt);
+                                ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),nameLit->c_str());
+                                if(posit != (engine->getDomain()->ldictionary).end()) {
+                                lit = new LiteralEffect(engine, posit->second,engine->getDomain()->metainfo.size());
+                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                engine->getDomain()->metainfo.push_back(mt);
                                 }
                                 else
                                 {
-                                lit = new LiteralEffect(idCounter++,parser_api->domain->metainfo.size());
-                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                parser_api->domain->metainfo.push_back(mt);
-                                (parser_api->domain->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
+                                lit = new LiteralEffect(engine, engine->takeId(),engine->getDomain()->metainfo.size());
+                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                engine->getDomain()->metainfo.push_back(mt);
+                                (engine->getDomain()->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
                                 }
                                 container = lit;
                                 delete nameLit;
@@ -2078,15 +2086,15 @@ literal_effect:                        LEFTPAR term_name
                                 // busco en el dominio los literales con el nombre capturado
                                   // y el n�mero de argumentos adecuado
                                   // Esto sirve para poner los tipos seg�n est�n definidos en la tabla de literales.
-                                int id = SearchDictionary(&(parser_api->domain->ldictionary),lit->getName())->second;
-                                  LiteralTableRange r = parser_api->domain->getLiteralRange(id);
+                                int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
+                                  LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                 bool unificacion=false;
                                 vector<Literal *> candidates;
                                 vector<Literal *>::const_iterator j;
                                   for(literaltablecit i = r.first; i != r.second && !unificacion; i++)
                                   {
                                 candidates.push_back((*i).second);
-                                     Unifier u;
+                                     Unifier u(engine);
                                      if(unify3(lit->getParameters(),(*i).second->getParameters(),&u)){
                                         u.applyTypeSubstitutions(0);
                                         unificacion=true;
@@ -2094,14 +2102,14 @@ literal_effect:                        LEFTPAR term_name
                                   }
                                 if(!unificacion){
                                         snprintf(parerr,256,"(2) No matching predicate for `%s'.",lit->toString());
-                                        yyerror(parerr);
+                                        yyerror(engine, papi, parerr);
                                         if(candidates.size() > 0) {
-                                        *errflow << "Possible candidates:" << endl;
+                                        *engine->err() << "Possible candidates:" << endl;
                                           for(j=candidates.begin();j!=candidates.end();j++) {
-                                        SearchLineInfo sli((*j)->getMetaId());
-                                             *errflow << "\t[" << sli.fileName << "]:" << sli.lineNumber;
-                                        (*j)->printL(errflow,1);
-                                        *errflow << endl;
+                                        SearchLineInfo sli(papi, (*j)->getMetaId());
+                                             *engine->err() << "\t[" << sli.fileName << "]:" << sli.lineNumber;
+                                        (*j)->printL(engine->err(),1);
+                                        *engine->err() << endl;
                                           }
                                         }
                                 }
@@ -2116,18 +2124,18 @@ atomic_formula_term_goal:       LEFTPAR term_name
                                 Meta * mt = 0;
                                 // buscamos si el literal ya est� definido en el diccionario de
                                 // nombres de literales (deber�a estarlo)
-                                ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),nameLit->c_str());
-                                if(posit != (parser_api->domain->ldictionary).end()) {
-                                lit = new LiteralGoal(posit->second,parser_api->domain->metainfo.size());
-                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                parser_api->domain->metainfo.push_back(mt);
+                                ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),nameLit->c_str());
+                                if(posit != (engine->getDomain()->ldictionary).end()) {
+                                lit = new LiteralGoal(engine, posit->second,engine->getDomain()->metainfo.size());
+                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                engine->getDomain()->metainfo.push_back(mt);
                                 }
                                 else
                                 {
-                                lit = new LiteralGoal(idCounter++,parser_api->domain->metainfo.size());
-                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                parser_api->domain->metainfo.push_back(mt);
-                                (parser_api->domain->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
+                                lit = new LiteralGoal(engine, engine->takeId(),engine->getDomain()->metainfo.size());
+                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                engine->getDomain()->metainfo.push_back(mt);
+                                (engine->getDomain()->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
                                 }
                                 container = lit;
                                 delete nameLit;
@@ -2141,15 +2149,15 @@ atomic_formula_term_goal:       LEFTPAR term_name
                                 // busco en el dominio los literales con el nombre capturado
                                   // y el n�mero de argumentos adecuado
                                   // Esto sirve para poner los tipos seg�n est�n definidos en la tabla de literales.
-                                int id = SearchDictionary(&(parser_api->domain->ldictionary),lit->getName())->second;
-                                  LiteralTableRange r = parser_api->domain->getLiteralRange(id);
+                                int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
+                                  LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                 bool unificacion=false;
                                 vector<Literal *> candidates;
                                 vector<Literal *>::const_iterator j;
                                   for(literaltablecit i = r.first; i != r.second && !unificacion; i++)
                                   {
                                 candidates.push_back((*i).second);
-                                     Unifier u;
+                                     Unifier u(engine);
                                      if(unify3(lit->getParameters(),(*i).second->getParameters(),&u)){
                                         u.applyTypeSubstitutions(0);
                                         unificacion=true;
@@ -2157,14 +2165,14 @@ atomic_formula_term_goal:       LEFTPAR term_name
                                   }
                                 if(!unificacion){
                                         snprintf(parerr,256,"(3) No matching predicate for `%s'.",lit->toString());
-                                        yyerror(parerr);
+                                        yyerror(engine, papi, parerr);
                                         if(candidates.size() > 0) {
-                                        *errflow << "Possible candidates:" << endl;
+                                        *engine->err() << "Possible candidates:" << endl;
                                           for(j=candidates.begin();j!=candidates.end();j++) {
-                                        SearchLineInfo sli((*j)->getMetaId());
-                                             *errflow << "\t[" << sli.fileName << "]:" << sli.lineNumber;
-                                        (*j)->printL(errflow,1);
-                                        *errflow << endl;
+                                        SearchLineInfo sli(papi, (*j)->getMetaId());
+                                             *engine->err() << "\t[" << sli.fileName << "]:" << sli.lineNumber;
+                                        (*j)->printL(engine->err(),1);
+                                        *engine->err() << endl;
                                           }
                                         }
                                 }
@@ -2181,23 +2189,23 @@ term:                           term_name
                                 {
                                 string * c = (string *) $1;
                                 if(!container)
-                                *errflow << "(mensaje recordatorio) (-- Aqui deber�a haber un container --)" << endl;
+                                *engine->err() << "(mensaje recordatorio) (-- Aqui deber�a haber un container --)" << endl;
                                 if(container){
                                 // la constante deber�a haberse definido con anterioridad, en otro caso
                                 // se trata de un error
-                                ldictionaryit posit = (parser_api->domain->cdictionary).find(c->c_str());
-                                if(posit != (parser_api->domain->ldictionary).end()) {
+                                ldictionaryit posit = (engine->getDomain()->cdictionary).find(c->c_str());
+                                if(posit != (engine->getDomain()->ldictionary).end()) {
                                         // devolver el pkey de la constante
                                         container->addParameter(make_pair((*posit).second, 0));
                                         contador = container->getModificableParameters()->size()+1;
                                 }
                                 else {
                                      snprintf(parerr,256,"Undefined constant `%s'.",c->c_str());
-                                     yyerror(parerr);
-                                     ConstantSymbol * n = new ConstantSymbol(c->c_str(),-1);
+                                     yyerror(engine, papi, parerr);
+                                     ConstantSymbol * n = new ConstantSymbol(engine, c->c_str(),-1);
                                      n->setLineNumber(lexer->getLineNumber());
-                                     n->setFileId(parser_api->fileid);
-                                     container->addParameter(parser_api->termtable->addConstant(n));
+                                     n->setFileId(papi->fileid);
+                                     container->addParameter(engine->getTermTable()->addConstant(n));
                                      contador = container->getModificableParameters()->size()+1;
                                 }
                                 }
@@ -2206,7 +2214,7 @@ term:                           term_name
                                 | variable
                                 {
                                 if(!container)
-                                *errflow << "(mensaje recordatorio) (-- Aqui deber�a haber un container --)" << endl;
+                                *engine->err() << "(mensaje recordatorio) (-- Aqui deber�a haber un container --)" << endl;
                                 if(container){
                                 container->addParameter(*$1);
                                 if(container->getModificableParameters()->empty())
@@ -2216,7 +2224,7 @@ term:                           term_name
                                 | variable PDDL_HYPHEN type
                                 {
                                 if(!container)
-                                *errflow << "(mensaje recordatorio) (-- Aqui deber�a haber un container --)" << endl;
+                                *engine->err() << "(mensaje recordatorio) (-- Aqui deber�a haber un container --)" << endl;
                                 if(container && $3){
                                 // recorremos hacia atr�s todas las variables insertadas anteriormente,
                                 // hasta encontrar la primera que no tiene tipo asignado.
@@ -2226,16 +2234,16 @@ term:                           term_name
                                 container->addParameter(*$1);
                                 vector<Type *> * vt = (vector<Type *> *)$3;
                                 if(!vt->empty()) {
-                                TestTypeTree()(vt);
+                                (TestTypeTree(papi))(vt);
                                 KeyList * kl = container->getModificableParameters();
                                 KeyList::iterator i,e;
                                 e = kl->end();
                                 for(i=kl->begin() + contador;i!=e;i++)
                                 {
-                                        if(parser_api->termtable->isVariable(*i)){
-                                        if(!parser_api->termtable->getVariable(*i)->specializeTypes(vt)){
-                                                snprintf(parerr,256,"Unable to specialize the type(s) for variable `%s'.",parser_api->termtable->getVariable(*i)->getName());
-                                                yyerror(parerr);
+                                        if(engine->getTermTable()->isVariable(*i)){
+                                        if(!engine->getTermTable()->getVariable(*i)->specializeTypes(vt)){
+                                                snprintf(parerr,256,"Unable to specialize the type(s) for variable `%s'.",engine->getTermTable()->getVariable(*i)->getName());
+                                                yyerror(engine, papi, parerr);
                                         }
                                         }
                                 }
@@ -2245,13 +2253,13 @@ term:                           term_name
                                 }
                                 else if(!$3) {
                                         snprintf(parerr,256,"Type expected after `-'.");
-                                        yywarning(parerr);
+                                        yywarning(engine, papi, parerr);
                                 }
                                 }
                                 | number
                                 {
                                 if(!container)
-                                *errflow << "(mensaje recordatorio) (-- Aqui deber�a haber un container --)" << endl;
+                                *engine->err() << "(mensaje recordatorio) (-- Aqui deber�a haber un container --)" << endl;
                                 if(container){
                                 container->addParameter(make_pair(-1,$1));
                                 contador = container->getModificableParameters()->size() +1;
@@ -2299,21 +2307,21 @@ variable:                       var
                                       if(posit==context->end()){
                                           // no se encontr� ninguna variable igual en el contexto
                                           // se crea una nueva
-                                          VariableSymbol * v = new VariableSymbol(-1,parser_api->domain->metainfo.size());
-                                          Meta * mt = new Meta($1,lexer->getLineNumber(),parser_api->fileid);
-                                          id = parser_api->termtable->addVariable(v);
-                                          parser_api->domain->metainfo.push_back(mt);
-                                          context->insert(make_pair(parser_api->termtable->getVariable(id)->getName(),id.first));
+                                          VariableSymbol * v = new VariableSymbol(engine, -1,engine->getDomain()->metainfo.size());
+                                          Meta * mt = new Meta($1,lexer->getLineNumber(),papi->fileid);
+                                          id = engine->getTermTable()->addVariable(v);
+                                          engine->getDomain()->metainfo.push_back(mt);
+                                          context->insert(make_pair(engine->getTermTable()->getVariable(id)->getName(),id.first));
                                       }
                                       else {
                                           id.first=(*posit).second;
                                       }
                                   }
                                   else {
-                                       VariableSymbol * v = new VariableSymbol(-1,parser_api->domain->metainfo.size());
-                                       Meta * mt = new Meta($1,lexer->getLineNumber(),parser_api->fileid);
-                                       id = parser_api->termtable->addVariable(v);
-                                       parser_api->domain->metainfo.push_back(mt);
+                                       VariableSymbol * v = new VariableSymbol(engine, -1,engine->getDomain()->metainfo.size());
+                                       Meta * mt = new Meta($1,lexer->getLineNumber(),papi->fileid);
+                                       id = engine->getTermTable()->addVariable(v);
+                                       engine->getDomain()->metainfo.push_back(mt);
                                   }
                                   // devolvemos la variable
                                   $$ = &id;
@@ -2334,37 +2342,37 @@ f_comp:                         LEFTPAR binary_comp fluent_exp fluent_exp RIGHTP
 
 binary_comp:                    GREATHER
                                 {
-                                ComparationGoal * cg =  new ComparationGoal();
+                                ComparationGoal * cg =  new ComparationGoal(engine);
                                 cg->setComparator(CGREATHER);
                                 $$ = cg;
                                 }
                                 | LESS
                                 {
-                                ComparationGoal * cg =  new ComparationGoal();
+                                ComparationGoal * cg =  new ComparationGoal(engine);
                                 cg->setComparator(CLESS);
                                 $$ = cg;
                                 }
                                 | EQUAL
                                 {
-                                ComparationGoal * cg =  new ComparationGoal();
+                                ComparationGoal * cg =  new ComparationGoal(engine);
                                 cg->setComparator(CEQUAL);
                                 $$ = cg;
                                 }
                                 | GREATHER_EQUAL
                                 {
-                                ComparationGoal * cg =  new ComparationGoal();
+                                ComparationGoal * cg =  new ComparationGoal(engine);
                                 cg->setComparator(CGREATHER_EQUAL);
                                 $$ = cg;
                                 }
                                 | LESS_EQUAL
                                 {
-                                ComparationGoal * cg =  new ComparationGoal();
+                                ComparationGoal * cg =  new ComparationGoal(engine);
                                 cg->setComparator(CLESS_EQUAL);
                                 $$ = cg;
                                 }
                                 | DISTINCT
                                 {
-                                ComparationGoal * cg =  new ComparationGoal();
+                                ComparationGoal * cg =  new ComparationGoal(engine);
                                 cg->setComparator(CDISTINCT);
                                 $$ = cg;
                                 }
@@ -2372,7 +2380,7 @@ binary_comp:                    GREATHER
 
 fluent_exp:                      number
                                 {
-                                FluentNumber * f = new FluentNumber($1);
+                                FluentNumber * f = new FluentNumber(engine, $1);
                                 isNumber = true;
                                 $$ = f;
                                 }
@@ -2381,14 +2389,14 @@ fluent_exp:                      number
                                 Evaluable * first, * second;
                                 first = (Evaluable *) $3;
                                 second = (Evaluable *) $4;
-                                const Type * number = parser_api->domain->getType("number");
+                                const Type * number = engine->getDomain()->getType("number");
                                 if(!first->isType(number)) {
                                 snprintf(parerr,256,"Operand `%s' is not of number type.",first->toStringEvaluable());
-                                yyerror(parerr);
+                                yyerror(engine, papi, parerr);
                                 }
                                 if(!second->isType(number)) {
                                 snprintf(parerr,256,"Operand `%s' is not of number type.",second->toStringEvaluable());
-                                yyerror(parerr);
+                                yyerror(engine, papi, parerr);
                                 }
                                 fo->setFirst(first);
                                 fo->setSecond(second);
@@ -2396,26 +2404,26 @@ fluent_exp:                      number
                                 }
                                 | LEFTPAR unary_op fluent_exp silly_exp RIGHTPAR
                                 {
-                                FluentOperator * fo = new FluentOperator((Operation)$2);
+                                FluentOperator * fo = new FluentOperator(engine, (Operation)$2);
                                 Evaluable * first, * second;
                                 first = (Evaluable *) $3;
                                 second = (Evaluable *) $4;
-                                const Type * number = parser_api->domain->getType("number");
+                                const Type * number = engine->getDomain()->getType("number");
                                 if(!first->isType(number)) {
                                         snprintf(parerr,256,"Operand `%s' is not of number type.",first->toStringEvaluable());
-                                        yyerror(parerr);
+                                        yyerror(engine, papi, parerr);
                                 }
                                 if(second)
                                         if(!second->isType(number)) {
                                         snprintf(parerr,256,"Operand `%s' is not of number type.",second->toStringEvaluable());
-                                        yyerror(parerr);
+                                        yyerror(engine, papi, parerr);
                                         }
                                 fo->setFirst(first);
                                 if(second)
                                         fo->setSecond(second);
                                 if(second && $2 != OSUBSTRACT) {
                                         snprintf(parerr,256,"Using two arguments in a operator that only needs one: %s.",fo->toStringEvaluable());
-                                        yyerror(parerr);
+                                        yyerror(engine, papi, parerr);
                                 }
                                 $$ = fo;
                                 }
@@ -2425,17 +2433,17 @@ fluent_exp:                      number
                                 }
                                 | variable
                                 {
-                                FluentVar * v = new FluentVar($1);
+                                FluentVar * v = new FluentVar(engine, $1);
                                 // comprobar que la variable sea de tipo number
-                                if(!v->isType(parser_api->domain->getType("number"))){
+                                if(!v->isType(engine->getDomain()->getType("number"))){
                                         // Dar warning si es objeto.
                                         if(v->isObjectType()) {
-                                        parser_api->termtable->getVariable(v->getId())->specializeTypes(parser_api->domain->getModificableType("number"));
-                                        snprintf(parerr,256,"Seting type of `%s' to number.",parser_api->termtable->getVariable(v->getId())->getName());
-                                        yywarning(parerr);
+                                        engine->getTermTable()->getVariable(v->getId())->specializeTypes(engine->getDomain()->getModificableType("number"));
+                                        snprintf(parerr,256,"Seting type of `%s' to number.",engine->getTermTable()->getVariable(v->getId())->getName());
+                                        yywarning(engine, papi, parerr);
                                         }
                                         else
-                                        parser_api->termtable->getVariable(v->getId())->specializeTypes(parser_api->domain->getModificableType("number"));
+                                        engine->getTermTable()->getVariable(v->getId())->specializeTypes(engine->getDomain()->getModificableType("number"));
                                 }
                                 $$ = v;
                                 }
@@ -2443,18 +2451,18 @@ fluent_exp:                      number
                                 {
                                 string * c = (string *) $1;
                                 FluentConstant * f;
-                                ldictionaryit posit = (parser_api->domain->cdictionary).find(c->c_str());
-                                if(posit != (parser_api->domain->ldictionary).end()) {
+                                ldictionaryit posit = (engine->getDomain()->cdictionary).find(c->c_str());
+                                if(posit != (engine->getDomain()->ldictionary).end()) {
                                         // devolver el pkey de la constante
-                                        f = new FluentConstant(make_pair((*posit).second, 0));
+                                        f = new FluentConstant(engine, make_pair((*posit).second, 0));
                                 }
                                 else {
                                     snprintf(parerr,256,"Undefined constant `%s'.",c->c_str());
-                                    yyerror(parerr);
-                                    ConstantSymbol * n = new ConstantSymbol(c->c_str(),-1);
+                                    yyerror(engine, papi, parerr);
+                                    ConstantSymbol * n = new ConstantSymbol(engine, c->c_str(),-1);
                                     n->setLineNumber(lexer->getLineNumber());
-                                    n->setFileId(parser_api->fileid);
-                                    f = new FluentConstant(parser_api->termtable->addConstant(n));
+                                    n->setFileId(papi->fileid);
+                                    f = new FluentConstant(engine, engine->getTermTable()->addConstant(n));
                                 }
                                 delete c;
                                 $$ = f;
@@ -2477,27 +2485,27 @@ unary_op:                        PDDL_HYPHEN
 
 binary_op:                      PLUS
                                 {
-                                FluentOperator * fo = new FluentOperator(OADD);
+                                FluentOperator * fo = new FluentOperator(engine, OADD);
                                 $$ = fo;
                                 }
                                 | MULTIPLY
                                 {
-                                FluentOperator * fo = new FluentOperator(OTIMES);
+                                FluentOperator * fo = new FluentOperator(engine, OTIMES);
                                 $$ = fo;
                                 }
                                 | DIVIDE
                                 {
-                                FluentOperator * fo = new FluentOperator(ODIVIDE);
+                                FluentOperator * fo = new FluentOperator(engine, ODIVIDE);
                                 $$ = fo;
                                 }
                                 | POW
                                 {
-                                FluentOperator * fo = new FluentOperator(OPOW);
+                                FluentOperator * fo = new FluentOperator(engine, OPOW);
                                 $$ = fo;
                                 }
                                 /*| PDDL_HYPHEN
                                 {
-                                FluentOperator * fo = new FluentOperator(OSUBSTRACT);
+                                FluentOperator * fo = new FluentOperator(engine, OSUBSTRACT);
                                 $$ = fo;
                                 }*/
                                 ;
@@ -2508,33 +2516,33 @@ f_head:                                /*term_name
                                 string * nameLit = (string *) $1;
                                 Function * lit=0;
                                 Meta * mt = 0;
-                                ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),(const char *) nameLit->c_str());
-                                if(posit != (parser_api->domain->ldictionary).end()) {
-                                        lit = new Function(posit->second,parser_api->domain->metainfo.size(),false,0);
-                                        mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                        parser_api->domain->metainfo.push_back(mt);
+                                ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),(const char *) nameLit->c_str());
+                                if(posit != (engine->getDomain()->ldictionary).end()) {
+                                        lit = new Function(engine, posit->second,engine->getDomain()->metainfo.size(),false,0);
+                                        mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                        engine->getDomain()->metainfo.push_back(mt);
                                 }
                                 else
                                 {
-                                lit = new Function(idCounter++,parser_api->domain->metainfo.size(),false,0);
-                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                parser_api->domain->metainfo.push_back(mt);
-                                (parser_api->domain->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
+                                lit = new Function(engine, engine->takeId(),engine->getDomain()->metainfo.size(),false,0);
+                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                engine->getDomain()->metainfo.push_back(mt);
+                                (engine->getDomain()->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
                                 }
                                 delete nameLit;
                                 // comprobaciones de correctitud
                                 // busco en el dominio los literales con el nombre capturado
                                   // y el n�mero de argumentos adecuado
                                   // Esto sirve para poner los tipos seg�n est�n definidos en la tabla de literales.
-                                int id = SearchDictionary(&(parser_api->domain->ldictionary),lit->getName())->second;
-                                  LiteralTableRange r = parser_api->domain->getLiteralRange(id);
+                                int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
+                                  LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                 bool unificacion=false;
                                 vector<Literal *> candidates;
                                 vector<Literal *>::const_iterator j;
                                   for(literaltablecit i = r.first; i != r.second && !unificacion; i++)
                                   {
                                 candidates.push_back((*i).second);
-                                     Unifier u;
+                                     Unifier u(engine);
                                      if(unify3(lit->getParameters(),(*i).second->getParameters(),&u)){
                                         u.applyTypeSubstitutions(0);
                                         if(((Function *)(*i).second)->isPython()){
@@ -2546,14 +2554,14 @@ f_head:                                /*term_name
                                   }
                                 if(!unificacion){
                                         snprintf(parerr,256,"(4) No matching predicate for `%s'.",lit->toString());
-                                        yyerror(parerr);
+                                        yyerror(engine, papi, parerr);
                                         if(candidates.size() > 0) {
-                                        *errflow << "Possible candidates:" << endl;
+                                        *engine->err() << "Possible candidates:" << endl;
                                           for(j=candidates.begin();j!=candidates.end();j++) {
-                                        SearchLineInfo sli((*j)->getMetaId());
-                                             *errflow << "\t[" << sli.fileName << "]:" << sli.lineNumber;
-                                        (*j)->printL(errflow,1);
-                                        *errflow << endl;
+                                        SearchLineInfo sli(papi, (*j)->getMetaId());
+                                             *engine->err() << "\t[" << sli.fileName << "]:" << sli.lineNumber;
+                                        (*j)->printL(engine->err(),1);
+                                        *engine->err() << endl;
                                           }
                                         }
                                 }
@@ -2565,18 +2573,18 @@ f_head:                                /*term_name
                                 string * nameLit = (string *) $2;
                                 Function * lit=0;
                                 Meta * mt = 0;
-                                ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),(const char *) nameLit->c_str());
-                                if(posit != (parser_api->domain->ldictionary).end()) {
-                                        lit = new Function(posit->second,parser_api->domain->metainfo.size(),false,0);
-                                        mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                        parser_api->domain->metainfo.push_back(mt);
+                                ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),(const char *) nameLit->c_str());
+                                if(posit != (engine->getDomain()->ldictionary).end()) {
+                                        lit = new Function(engine, posit->second,engine->getDomain()->metainfo.size(),false,0);
+                                        mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                        engine->getDomain()->metainfo.push_back(mt);
                                 }
                                 else
                                 {
-                                lit = new Function(idCounter++,parser_api->domain->metainfo.size(),false,0);
-                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                parser_api->domain->metainfo.push_back(mt);
-                                (parser_api->domain->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
+                                lit = new Function(engine, engine->takeId(),engine->getDomain()->metainfo.size(),false,0);
+                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                engine->getDomain()->metainfo.push_back(mt);
+                                (engine->getDomain()->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
                                 }
                                 container = lit;
                                 delete nameLit;
@@ -2590,15 +2598,15 @@ f_head:                                /*term_name
                                 // busco en el dominio los literales con el nombre capturado
                                   // y el n�mero de argumentos adecuado
                                   // Esto sirve para poner los tipos seg�n est�n definidos en la tabla de literales.
-                                int id = SearchDictionary(&(parser_api->domain->ldictionary),lit->getName())->second;
-                                  LiteralTableRange r = parser_api->domain->getLiteralRange(id);
+                                int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
+                                  LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                 bool unificacion=false;
                                 vector<Literal *> candidates;
                                 vector<Literal *>::const_iterator j;
                                   for(literaltablecit i = r.first; i != r.second && !unificacion; i++)
                                   {
                                 candidates.push_back((*i).second);
-                                     Unifier u;
+                                     Unifier u(engine);
                                      if(unify3(lit->getParameters(),(*i).second->getParameters(),&u)){
                                         u.applyTypeSubstitutions(0);
                                         //if(((Function *)(*i).second)->isPython()){
@@ -2610,14 +2618,14 @@ f_head:                                /*term_name
                                   }
                                 if(!unificacion){
                                         snprintf(parerr,256,"(5) No matching predicate for `%s'.",lit->toString());
-                                        yyerror(parerr);
+                                        yyerror(engine, papi, parerr);
                                         if(candidates.size() > 0) {
-                                        *errflow << "Possible candidates:" << endl;
+                                        *engine->err() << "Possible candidates:" << endl;
                                           for(j=candidates.begin();j!=candidates.end();j++) {
-                                        SearchLineInfo sli((*j)->getMetaId());
-                                             *errflow << "\t[" << sli.fileName << "]:" << sli.lineNumber;
-                                        (*j)->printL(errflow,1);
-                                        *errflow << endl;
+                                        SearchLineInfo sli(papi, (*j)->getMetaId());
+                                             *engine->err() << "\t[" << sli.fileName << "]:" << sli.lineNumber;
+                                        (*j)->printL(engine->err(),1);
+                                        *engine->err() << endl;
                                           }
                                         }
                                 }
@@ -2630,33 +2638,33 @@ f_head_ref:                        /*LEFTPAR term_name RIGHTPAR
                                 string * nameLit = (string *) $3;
                                 FluentLiteral * lit=0;
                                 Meta * mt = 0;
-                                ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),(const char *) nameLit->c_str());
-                                if(posit != (parser_api->domain->ldictionary).end()) {
-                                        lit = new FluentLiteral(posit->second,parser_api->domain->metainfo.size());
-                                        mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                        parser_api->domain->metainfo.push_back(mt);
+                                ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),(const char *) nameLit->c_str());
+                                if(posit != (engine->getDomain()->ldictionary).end()) {
+                                        lit = new FluentLiteral(engine, posit->second,engine->getDomain()->metainfo.size());
+                                        mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                        engine->getDomain()->metainfo.push_back(mt);
                                 }
                                 else
                                 {
-                                lit = new FluentLiteral(idCounter++,parser_api->domain->metainfo.size());
-                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                parser_api->domain->metainfo.push_back(mt);
-                                (parser_api->domain->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
+                                lit = new FluentLiteral(engine, engine->takeId(),engine->getDomain()->metainfo.size());
+                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                engine->getDomain()->metainfo.push_back(mt);
+                                (engine->getDomain()->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
                                 }
                                 delete nameLit;
                                 // comprobaciones de correctitud
                                 // busco en el dominio los literales con el nombre capturado
                                   // y el n�mero de argumentos adecuado
                                   // Esto sirve para poner los tipos seg�n est�n definidos en la tabla de literales.
-                                int id = SearchDictionary(&(parser_api->domain->ldictionary),lit->getName())->second;
-                                  LiteralTableRange r = parser_api->domain->getLiteralRange(id);
+                                int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
+                                  LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                 bool unificacion=false;
                                 vector<Literal *> candidates;
                                 vector<Literal *>::const_iterator j;
                                   for(literaltablecit i = r.first; i != r.second && !unificacion; i++)
                                   {
                                 candidates.push_back((*i).second);
-                                     Unifier u;
+                                     Unifier u(engine);
                                      if(unify3(lit->getParameters(),(*i).second->getParameters(),&u)){
                                         u.applyTypeSubstitutions(0);
                                         unificacion=true;
@@ -2664,14 +2672,14 @@ f_head_ref:                        /*LEFTPAR term_name RIGHTPAR
                                   }
                                 if(!unificacion){
                                         snprintf(parerr,256,"(6) No matching predicate for `%s'.",lit->toString());
-                                        yyerror(parerr);
+                                        yyerror(engine, papi, parerr);
                                         if(candidates.size() > 0) {
-                                        *errflow << "Possible candidates:" << endl;
+                                        *engine->err() << "Possible candidates:" << endl;
                                           for(j=candidates.begin();j!=candidates.end();j++) {
-                                        SearchLineInfo sli((*j)->getMetaId());
-                                             *errflow << "\t[" << sli.fileName << "]:" << sli.lineNumber;
-                                        (*j)->printL(errflow,1);
-                                        *errflow << endl;
+                                        SearchLineInfo sli(papi, (*j)->getMetaId());
+                                             *engine->err() << "\t[" << sli.fileName << "]:" << sli.lineNumber;
+                                        (*j)->printL(engine->err(),1);
+                                        *engine->err() << endl;
                                           }
                                         }
                                 }
@@ -2683,18 +2691,18 @@ f_head_ref:                        /*LEFTPAR term_name RIGHTPAR
                                 string * nameLit = (string *) $2;
                                 FluentLiteral * lit=0;
                                 Meta * mt = 0;
-                                ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),(const char *) nameLit->c_str());
-                                if(posit != (parser_api->domain->ldictionary).end()) {
-                                        lit = new FluentLiteral(posit->second,parser_api->domain->metainfo.size());
-                                        mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                        parser_api->domain->metainfo.push_back(mt);
+                                ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),(const char *) nameLit->c_str());
+                                if(posit != (engine->getDomain()->ldictionary).end()) {
+                                        lit = new FluentLiteral(engine, posit->second,engine->getDomain()->metainfo.size());
+                                        mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                        engine->getDomain()->metainfo.push_back(mt);
                                 }
                                 else
                                 {
-                                lit = new FluentLiteral(idCounter++,parser_api->domain->metainfo.size());
-                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                parser_api->domain->metainfo.push_back(mt);
-                                (parser_api->domain->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
+                                lit = new FluentLiteral(engine, engine->takeId(),engine->getDomain()->metainfo.size());
+                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                engine->getDomain()->metainfo.push_back(mt);
+                                (engine->getDomain()->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
                                 }
                                 container = lit;
                                 delete nameLit;
@@ -2708,15 +2716,15 @@ f_head_ref:                        /*LEFTPAR term_name RIGHTPAR
                                 // busco en el dominio los literales con el nombre capturado
                                 // y el n�mero de argumentos adecuado
                                 // Esto sirve para poner los tipos seg�n est�n definidos en la tabla de literales.
-                                int id = SearchDictionary(&(parser_api->domain->ldictionary),lit->getName())->second;
-                                  LiteralTableRange r = parser_api->domain->getLiteralRange(id);
+                                int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
+                                  LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                 bool unificacion=false;
                                 vector<Literal *> candidates;
                                 vector<Literal *>::const_iterator j;
                                   for(literaltablecit i = r.first; i != r.second && !unificacion; i++)
                                   {
                                 candidates.push_back((*i).second);
-                                     Unifier u;
+                                     Unifier u(engine);
                                      if(unify3(lit->getParameters(),(*i).second->getParameters(),&u)){
                                         u.applyTypeSubstitutions(0);
                                         unificacion=true;
@@ -2724,14 +2732,14 @@ f_head_ref:                        /*LEFTPAR term_name RIGHTPAR
                                   }
                                 if(!unificacion){
                                         snprintf(parerr,256,"(7) No matching predicate for `%s'.",lit->toString());
-                                        yyerror(parerr);
+                                        yyerror(engine, papi, parerr);
                                         if(candidates.size() > 0) {
-                                        *errflow << "Possible candidates:" << endl;
+                                        *engine->err() << "Possible candidates:" << endl;
                                           for(j=candidates.begin();j!=candidates.end();j++) {
-                                        SearchLineInfo sli((*j)->getMetaId());
-                                             *errflow << "\t[" << sli.fileName << "]:" << sli.lineNumber;
-                                        (*j)->printL(errflow,1);
-                                        *errflow << endl;
+                                        SearchLineInfo sli(papi, (*j)->getMetaId());
+                                             *engine->err() << "\t[" << sli.fileName << "]:" << sli.lineNumber;
+                                        (*j)->printL(engine->err(),1);
+                                        *engine->err() << endl;
                                           }
                                         }
                                 }
@@ -2750,7 +2758,7 @@ effect:                         LEFTPAR RIGHTPAR
                                 {$$=0;}
                                 | LEFTPAR PDDL_AND
                                 {
-                                AndEffect * ae = new AndEffect();
+                                AndEffect * ae = new AndEffect(engine);
                                 econtainer.push_back(ae);
                                 }
                                 c_effect_list RIGHTPAR
@@ -2774,14 +2782,14 @@ timed_effect:                        LEFTPAR time_point p_effect RIGHTPAR
                                 else{
                                         ((FluentEffect *)e)->setTime(ti);
                                 }
-                                    if(!parser_api->domain->errdurative && !parser_api->domain->hasRequirement(":durative-actions"))
+                                    if(!engine->getDomain()->errdurative && !engine->getDomain()->hasRequirement(":durative-actions"))
                                     {
-                                        parser_api->domain->errdurative = true;
-                                        yyerror("Using a clause that requires `:durative-actions' and is not declared in requirements clause");
+                                        engine->getDomain()->errdurative = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:durative-actions' and is not declared in requirements clause");
                                     }
                                     if(!isDurative)
                                     {
-                                        yyerror("Using a durative effect inside a non durative action.");
+                                        yyerror(engine, papi, "Using a durative effect inside a non durative action.");
                                     }
                                 $$ = e;
                                 };
@@ -2792,7 +2800,7 @@ c_effect:                       LEFTPAR
                                 {
                                 // creamos el forall, y lo ponemos como
                                 // el elemento que va a contener a las variables
-                                ForallEffect * fae = new ForallEffect();
+                                ForallEffect * fae = new ForallEffect(engine);
                                 container = fae;
                                 $<otype>$ = fae;
                                 }
@@ -2806,20 +2814,20 @@ c_effect:                       LEFTPAR
                                 ForallEffect * fae = (ForallEffect *) $<otype>3;
                                 Effect * e = (Effect *) $8;
                                 fae->setEffect(e);
-                                    if(!parser_api->domain->errconditionals && !parser_api->domain->hasRequirement(":conditional-effects"))
+                                    if(!engine->getDomain()->errconditionals && !engine->getDomain()->hasRequirement(":conditional-effects"))
                                     {
-                                        parser_api->domain->errconditionals = true;
-                                        yyerror("Using a clause that requires `:conditional-effects' and is not declared in requirements clause");
+                                        engine->getDomain()->errconditionals = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:conditional-effects' and is not declared in requirements clause");
                                     }
                                 $$ = fae;
                                 }
                                 | LEFTPAR PDDL_WHEN goal_def cond_effect RIGHTPAR
                                 {
-                                WhenEffect * we = new WhenEffect((Goal *)$3,(Effect *)$4);
-                                    if(!parser_api->domain->errconditionals && !parser_api->domain->hasRequirement(":conditional-effects"))
+                                WhenEffect * we = new WhenEffect(engine, (Goal *)$3,(Effect *)$4);
+                                    if(!engine->getDomain()->errconditionals && !engine->getDomain()->hasRequirement(":conditional-effects"))
                                     {
-                                        parser_api->domain->errconditionals = true;
-                                        yyerror("Using a clause that requires `:conditional-effects' and is not declared in requirements clause");
+                                        engine->getDomain()->errconditionals = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:conditional-effects' and is not declared in requirements clause");
                                     }
                                 $$ = we;
                                 }
@@ -2841,11 +2849,11 @@ c_effect_list:                  /* empty */
 
 p_effect:                       LEFTPAR assign_op f_head_ref fluent_exp RIGHTPAR
                                 {
-                                FluentEffect * fe = new FluentEffect((FOperation)$2,(FluentLiteral *)$3,(Evaluable *)$4);
-                                    if(!parser_api->domain->errfluents && !parser_api->domain->hasRequirement(":fluents"))
+                                FluentEffect * fe = new FluentEffect(engine, (FOperation)$2,(FluentLiteral *)$3,(Evaluable *)$4);
+                                    if(!engine->getDomain()->errfluents && !engine->getDomain()->hasRequirement(":fluents"))
                                     {
-                                        parser_api->domain->errfluents = true;
-                                        yyerror("Using a clause that requires `:fluents' and is not declared in requirements clause");
+                                        engine->getDomain()->errfluents = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:fluents' and is not declared in requirements clause");
                                     }
                                 $$ = fe;
                                 }
@@ -2872,7 +2880,7 @@ p_effect_list:                  /* empty */
 
 cond_effect:                    LEFTPAR PDDL_AND
                                 {
-                                AndEffect * ae = new AndEffect();
+                                AndEffect * ae = new AndEffect(engine);
                                 econtainer.push_back(ae);
                                 }
                                 p_effect_list RIGHTPAR
@@ -2946,19 +2954,17 @@ init:                           LEFTPAR PDDL_INIT
 
 init_el:                        literal_name
                                 {
-                                parser_api->problem->addToInitialState((LiteralEffect *)$1);
-                                //parser_api->problem->getInitialContext()->stateChanges.push_back(new UndoARLiteralState((Literal *)$1,true));
+                                papi->problem->addToInitialState((LiteralEffect *)$1);
                                 }
                                 | LEFTPAR EQUAL f_head number RIGHTPAR
                                 {
                                 Function * f = (Function *) $3;
                                 f->setValue($4);
-                                parser_api->problem->addToInitialState(f);
-                                //parser_api->problem->getInitialContext()->stateChanges.push_back(new UndoARLiteralState(f,true));
-                                if(!parser_api->domain->errfluents && !parser_api->domain->hasRequirement(":fluents"))
+                                papi->problem->addToInitialState(f);
+                                if(!engine->getDomain()->errfluents && !engine->getDomain()->hasRequirement(":fluents"))
                                     {
-                                        parser_api->domain->errfluents = true;
-                                        yyerror("Using a clause that requires `:fluents' and is not declared in requirements clause");
+                                        engine->getDomain()->errfluents = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:fluents' and is not declared in requirements clause");
                                     }
                                 }
                                 | LEFTPAR {isNumber = false;} number_time_point literal_name RIGHTPAR
@@ -2969,19 +2975,18 @@ init_el:                        literal_name
                                 LiteralEffect * l = (LiteralEffect *) $4;
                                 if(!isNumber){
                                         snprintf(parerr,256,"Expecting a number in time initialization: `%s'",l->getName());
-                                        yyerror(parerr);
+                                        yyerror(engine, papi, parerr);
                                 }
                                 else {
                                         l->setTime(n);
                                 }
                                     /*requires timed-initial-literals */
-                                if(!parser_api->domain->errdurative && !parser_api->domain->hasRequirement(":durative-actions"))
+                                if(!engine->getDomain()->errdurative && !engine->getDomain()->hasRequirement(":durative-actions"))
                                 {
-                                        parser_api->domain->errdurative = true;
-                                        yyerror("Using a clause that requires `:timed-initial-literals' and is not declared in requirements clause");
+                                        engine->getDomain()->errdurative = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:timed-initial-literals' and is not declared in requirements clause");
                                 }
-                                parser_api->problem->addToInitialState(l);
-                                //parser_api->problem->getInitialContext()->stateChanges.push_back(new UndoARLiteralState(l,true));
+                                papi->problem->addToInitialState(l);
                                 }
                                 | LEFTPAR PDDL_BETWEEN number
                                 PDDL_AND number
@@ -2990,17 +2995,16 @@ init_el:                        literal_name
                                 RIGHTPAR
                                 {
                                 LiteralEffect * l = (LiteralEffect *) $7;
-                                TimeLineLiteralEffect * tl = new TimeLineLiteralEffect(l->getId(),l->getMetaId(),l->getParameters(),l->getPolarity());
+                                TimeLineLiteralEffect * tl = new TimeLineLiteralEffect(engine, l->getId(),l->getMetaId(),l->getParameters(),l->getPolarity());
                                 delete l;
-                                if(!parser_api->domain->errdurative && !parser_api->domain->hasRequirement(":durative-actions"))
+                                if(!engine->getDomain()->errdurative && !engine->getDomain()->hasRequirement(":durative-actions"))
                                 {
-                                        parser_api->domain->errdurative = true;
-                                        yyerror("Using a clause that requires `:timed-initial-literals' and is not declared in requirements clause");
+                                        engine->getDomain()->errdurative = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:timed-initial-literals' and is not declared in requirements clause");
                                 }
                                 tl->setInterval((int)$3,(int)$5);
                                 tl->setGap((int)$6);
-                                parser_api->problem->addToInitialState(tl);
-                                //parser_api->problem->getInitialContext()->stateChanges.push_back(new UndoARLiteralState(tl,true));
+                                papi->problem->addToInitialState(tl);
                                 $$ = 0;
                                 }
                                 ;
@@ -3008,7 +3012,7 @@ init_el:                        literal_name
 optional_repetition:                PDDL_AND_EVERY number
                                 {
                                 if($2 < 0){
-                                        yyerror("Expecting a positive number.");
+                                        yyerror(engine, papi, "Expecting a positive number.");
                                         $$ = 0;
                                 }
                                 else
@@ -3025,24 +3029,24 @@ init_el_list:                   /*empty*/
                                 ;
 
 goal:                           LEFTPAR PDDL_GOAL goal_def RIGHTPAR
-                                { *errflow << "Los goal 'planos' de pddl no est�n soportados." << endl;}
+                                { *engine->err() << "Los goal 'planos' de pddl no est�n soportados." << endl;}
                                 | LEFTPAR
                                     HTN_TASKSGOAL
                                     meta_list
                                     HTN_TASKS task_network
                                 RIGHTPAR
                                 {
-                                parser_api->problem->setInitialGoal((TaskNetwork *)$5);
-                                   if(!parser_api->domain->errhtn && !parser_api->domain->hasRequirement(":htn-expansion"))
+                                papi->problem->setInitialGoal((TaskNetwork *)$5);
+                                   if(!engine->getDomain()->errhtn && !engine->getDomain()->hasRequirement(":htn-expansion"))
                                    {
-                                        parser_api->domain->errhtn = true;
-                                        yyerror("Using a clause that requires `:htn-expansion' that is not declared in requirements clause");
+                                        engine->getDomain()->errhtn = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:htn-expansion' that is not declared in requirements clause");
                                    }
                                 if($3){
                                 TagVector * tv = (TagVector *) $3;
                                 tagv_ite tb, te = tv->end();
                                 for(tb = tv->begin();tb!=te;tb++)
-                                        parser_api->problem->meta.addTag((*tb));
+                                        papi->problem->meta.addTag((*tb));
                                 tv->clear();
                                 delete tv;
                                 }
@@ -3052,10 +3056,10 @@ goal:                           LEFTPAR PDDL_GOAL goal_def RIGHTPAR
                                 bool changes=true;
                                 while(changes){
                                 changes = false;
-                                if(!((TaskNetwork *) $5)->isWellDefined(errflow,&changes))
+                                if(!((TaskNetwork *) $5)->isWellDefined(engine->err(),&changes))
                                 {
                                         snprintf(parerr,256,"In the task network of goal specification.");
-                                        yyerror(parerr);
+                                        yyerror(engine, papi, parerr);
                                 }
                                 }
 
@@ -3079,18 +3083,18 @@ atomic_formula_name:            LEFTPAR term_name
                                 Meta * mt = 0;
                                 // buscamos si el literal ya est� definido en el diccionario de
                                 // nombres de literales (deber�a estarlo)
-                                ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),nameLit->c_str());
-                                if(posit != (parser_api->domain->ldictionary).end()) {
-                                lit = new LiteralEffect(posit->second,parser_api->domain->metainfo.size());
-                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                parser_api->domain->metainfo.push_back(mt);
+                                ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),nameLit->c_str());
+                                if(posit != (engine->getDomain()->ldictionary).end()) {
+                                lit = new LiteralEffect(engine, posit->second,engine->getDomain()->metainfo.size());
+                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                engine->getDomain()->metainfo.push_back(mt);
                                 }
                                 else
                                 {
-                                lit = new LiteralEffect(idCounter++,parser_api->domain->metainfo.size());
-                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                parser_api->domain->metainfo.push_back(mt);
-                                (parser_api->domain->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
+                                lit = new LiteralEffect(engine, engine->takeId(),engine->getDomain()->metainfo.size());
+                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                engine->getDomain()->metainfo.push_back(mt);
+                                (engine->getDomain()->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
                                 }
                                 container = lit;
                                 delete nameLit;
@@ -3104,28 +3108,28 @@ atomic_formula_name:            LEFTPAR term_name
                                 // busco en el dominio los literales con el nombre capturado
                                   // y el n�mero de argumentos adecuado
                                   // Esto sirve para poner los tipos seg�n est�n definidos en la tabla de literales.
-                                int id = SearchDictionary(&(parser_api->domain->ldictionary),lit->getName())->second;
-                                  LiteralTableRange r = parser_api->domain->getLiteralRange(id);
+                                int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
+                                  LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                 bool unificacion=false;
                                 vector<Literal *> candidates;
                                 vector<Literal *>::const_iterator j;
                                   for(literaltablecit i = r.first; i != r.second && !unificacion; i++)
                                   {
                                 candidates.push_back((*i).second);
-                                     if(unify(lit->getParameters(),(*i).second->getParameters())){
+                                     if(unify(engine, lit->getParameters(),(*i).second->getParameters())){
                                         unificacion=true;
                                      }
                                   }
                                 if(!unificacion){
                                         snprintf(parerr,256,"(8) No matching predicate for `%s'.",lit->toString());
-                                        yyerror(parerr);
+                                        yyerror(engine, papi, parerr);
                                         if(candidates.size() > 0) {
-                                        *errflow << "Possible candidates:" << endl;
+                                        *engine->err() << "Possible candidates:" << endl;
                                           for(j=candidates.begin();j!=candidates.end();j++) {
-                                        SearchLineInfo sli((*j)->getMetaId());
-                                             *errflow << "\t[" << sli.fileName << "]:" << sli.lineNumber;
-                                        (*j)->printL(errflow,1);
-                                        *errflow << endl;
+                                        SearchLineInfo sli(papi, (*j)->getMetaId());
+                                             *engine->err() << "\t[" << sli.fileName << "]:" << sli.lineNumber;
+                                        (*j)->printL(engine->err(),1);
+                                        *engine->err() << endl;
                                           }
                                         }
                                 }
@@ -3143,18 +3147,18 @@ durative_action_def:            LEFTPAR
                                 isDurative = true;
                                 // buscamos en el diccionario si la acci�n ya tiene un identificador
                                 // asociado, en cuyo caso lo reutilizamos
-                                ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),name->c_str());
-                                      if(posit != (parser_api->domain->ldictionary).end()) {
-                                        priTask = new PrimitiveTask(posit->second,parser_api->domain->metainfo.size());
-                                        mt = new Meta(name->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                        parser_api->domain->metainfo.push_back(mt);
+                                ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),name->c_str());
+                                      if(posit != (engine->getDomain()->ldictionary).end()) {
+                                        priTask = new PrimitiveTask(engine, posit->second,engine->getDomain()->metainfo.size());
+                                        mt = new Meta(name->c_str(),lexer->getLineNumber(),papi->fileid);
+                                        engine->getDomain()->metainfo.push_back(mt);
                                 }
                                       else
                                       {
-                                        priTask = new PrimitiveTask(idCounter++,parser_api->domain->metainfo.size());
-                                        mt = new Meta(name->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                        parser_api->domain->metainfo.push_back(mt);
-                                          (parser_api->domain->ldictionary).insert(make_pair(priTask->getName(),priTask->getId()));
+                                        priTask = new PrimitiveTask(engine, engine->takeId(),engine->getDomain()->metainfo.size());
+                                        mt = new Meta(name->c_str(),lexer->getLineNumber(),papi->fileid);
+                                        engine->getDomain()->metainfo.push_back(mt);
+                                          (engine->getDomain()->ldictionary).insert(make_pair(priTask->getName(),priTask->getId()));
                                       }
                                 container = priTask;
                                 delete name;
@@ -3170,7 +3174,7 @@ durative_action_def:            LEFTPAR
                                         tagv_ite tb, te = tv->end();
                                         int mid = ((PrimitiveTask *) $<otype>4)->getMetaId();
                                         for(tb = tv->begin();tb!=te;tb++){
-                                                parser_api->domain->metainfo[mid]->addTag(*tb);
+                                                engine->getDomain()->metainfo[mid]->addTag(*tb);
                                         }
                                         tv->clear();
                                         delete tv;
@@ -3190,12 +3194,12 @@ durative_action_def:            LEFTPAR
                                  PrimitiveTask * priTask= (PrimitiveTask *) $<otype>4;
                                  priTask->setPrecondition((Goal *) $15);
                                  priTask->setEffect((Effect *) $17);
-                                 parser_api->domain->addTask(priTask);
+                                 engine->getDomain()->addTask(priTask);
                                  delete context;
                                  context = 0;
-                                 if(!parser_api->domain->errdurative && !parser_api->domain->hasRequirement(":durative-actions")){
-                                     parser_api->domain->errdurative = true;
-                                     yyerror("Using a clause that requires `:durative-actions' and is not declared in requirements clause");
+                                 if(!engine->getDomain()->errdurative && !engine->getDomain()->hasRequirement(":durative-actions")){
+                                     engine->getDomain()->errdurative = true;
+                                     yyerror(engine, papi, "Using a clause that requires `:durative-actions' and is not declared in requirements clause");
                                  }
                                 };
 sdur_constraint_list:           sdur_constraint
@@ -3255,11 +3259,11 @@ time_specifier:                 time_point
 
 time_point:                        PDDL_ATSTART
                                 {
-                                $$ = new FluentNumber((double)ATSTART);
+                                $$ = new FluentNumber(engine, (double)ATSTART);
                                 }
                                 | PDDL_ATEND
                                 {
-                                $$ = new FluentNumber((double)ATEND);
+                                $$ = new FluentNumber(engine, (double)ATEND);
                                 }
                                 | number_time_point
                                 { $$ = $1;}
@@ -3268,10 +3272,10 @@ time_point:                        PDDL_ATSTART
 number_time_point:                {AtExpected = true;} PDDL_AT {AtExpected = false;} fluent_exp
                                 {
                                 Evaluable * c = (Evaluable *) $4;
-                                const Type * number = parser_api->domain->getType("number");
+                                const Type * number = engine->getDomain()->getType("number");
                                 if(!c->isType(number)) {
                                 snprintf(parerr,256,"Expression `%s' is not numeric.",c->toStringEvaluable());
-                                yyerror(parerr);
+                                yyerror(engine, papi, parerr);
                                 }
                                 $$ = c;
                                 }
@@ -3313,7 +3317,7 @@ derived_body:                   derived_formula_skeleton goal_def
                                         if($2){
                                         if(!a->setCode($2)){
                                                 snprintf(parerr,256,"Error in Python script code. Axiom: %s.",a->getName());
-                                                yyerror(parerr);
+                                                yyerror(engine, papi, parerr);
                                         }
                                         }
                                 }
@@ -3369,11 +3373,11 @@ command:                    DBG_QUIT
                             }
                             | DBG_VERBOSE DBG_ON
                             {
-                                current_plan->FLAG_VERBOSE = 1;
+                                engine->getCurrentPlan()->FLAG_VERBOSE = 1;
                             }
                             | DBG_VERBOSE DBG_OFF
                             {
-                                current_plan->FLAG_VERBOSE = 0;
+                                engine->getCurrentPlan()->FLAG_VERBOSE = 0;
                             }
                             ;
 
@@ -3639,12 +3643,12 @@ set:                        DBG_SET DBG_VIEWER
                             }
                             | DBG_SET DBG_VERBOSITY
                         {
-                                cerr << current_plan->FLAG_VERBOSE << endl;
+                                cerr << engine->getCurrentPlan()->FLAG_VERBOSE << endl;
                         }
                             | DBG_SET DBG_VERBOSITY EQUAL PDDL_DNUMBER
                         {
                                 if($4 >= 0 && $4 <= 3)
-                                current_plan->FLAG_VERBOSE = (int) $4;
+                                engine->getCurrentPlan()->FLAG_VERBOSE = (int) $4;
                         }
                             ;
 
@@ -3732,20 +3736,20 @@ simple_formula_term_goal:   LEFTPAR term_name
                                 Meta * mt = 0;
                                 // buscamos si el literal ya est� definido en el diccionario de
                                 // nombres de literales (deber�a estarlo)
-                                ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),nameLit->c_str());
-                                if(posit != (parser_api->domain->ldictionary).end()) {
-                                lit = new LiteralGoal(posit->second,parser_api->domain->metainfo.size());
-                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                parser_api->domain->metainfo.push_back(mt);
+                                ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),nameLit->c_str());
+                                if(posit != (engine->getDomain()->ldictionary).end()) {
+                                lit = new LiteralGoal(engine, posit->second,engine->getDomain()->metainfo.size());
+                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                engine->getDomain()->metainfo.push_back(mt);
                                 }
                                 else
                                 {
                                 snprintf(parerr,256,"Undefined name: `%s'.",nameLit->c_str());
-                                yyerror(parerr);
-                                lit = new LiteralGoal(idCounter,parser_api->domain->metainfo.size());
-                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                parser_api->domain->metainfo.push_back(mt);
-                                (parser_api->domain->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
+                                yyerror(engine, papi, parerr);
+                                lit = new LiteralGoal(engine, engine->currentId(),engine->getDomain()->metainfo.size());
+                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                engine->getDomain()->metainfo.push_back(mt);
+                                (engine->getDomain()->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
                                 }
                                 container = lit;
                                 delete nameLit;
@@ -3759,45 +3763,45 @@ simple_formula_term_goal:   LEFTPAR term_name
                                 // busco en el dominio los literales con el nombre capturado
                                   // y el n�mero de argumentos adecuado
                                   // Esto sirve para poner los tipos seg�n est�n definidos en la tabla de literales.
-                                int id = SearchDictionary(&(parser_api->domain->ldictionary),lit->getName())->second;
-                                  LiteralTableRange r = parser_api->domain->getLiteralRange(id);
+                                int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
+                                  LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                 bool unificacion=false;
                                 vector<Literal *> candidates;
                                   for(literaltablecit i = r.first; i != r.second && !unificacion; i++)
                                   {
                                 candidates.push_back((*i).second);
-                                     if(unify((*i).second->getParameters(),lit->getParameters())){
+                                     if(unify(engine, (*i).second->getParameters(),lit->getParameters())){
                                         unificacion=true;
                                      }
                                   }
-                                  TaskTableRange tr = parser_api->domain->getTaskRange(id);
+                                  TaskTableRange tr = engine->getDomain()->getTaskRange(id);
                                 vector<Task *> candidates2;
                                   for(tasktablecit k = tr.first; k != tr.second && !unificacion; k++)
                                   {
                                 candidates2.push_back((*k).second);
-                                     if(unify((*k).second->getParameters(),lit->getParameters())){
+                                     if(unify(engine, (*k).second->getParameters(),lit->getParameters())){
                                         unificacion=true;
                                      }
                                   }
                                 if(!unificacion){
                                 snprintf(parerr,256,"No matching predicate or action for: `%s'.",lit->toString());
-                                yyerror(parerr);
+                                yyerror(engine, papi, parerr);
                                 if(candidates.size() > 0) {
-                                        *errflow << "Possible candidate predicates:" << endl;
+                                        *engine->err() << "Possible candidate predicates:" << endl;
                                         vector<Literal *>::const_iterator j;
                                         for(j=candidates.begin();j!=candidates.end();j++) {
-                                        SearchLineInfo sli((*j)->getMetaId());
-                                        (*j)->printL(errflow,0);
-                                        *errflow << endl;
+                                        SearchLineInfo sli(papi, (*j)->getMetaId());
+                                        (*j)->printL(engine->err(),0);
+                                        *engine->err() << endl;
                                         }
                                 }
                                 if(candidates2.size() > 0) {
-                                        *errflow << "Possible candidate tasks:" << endl;
+                                        *engine->err() << "Possible candidate tasks:" << endl;
                                         vector<Task *>::const_iterator j;
                                         for(j=candidates2.begin();j!=candidates2.end();j++) {
-                                        SearchLineInfo sli((*j)->getMetaId());
-                                        (*j)->printHead(errflow);
-                                        *errflow << endl;
+                                        SearchLineInfo sli(papi, (*j)->getMetaId());
+                                        (*j)->printHead(engine->err());
+                                        *engine->err() << endl;
                                         }
                                 }
                                 delete lit;
@@ -3820,37 +3824,37 @@ customization_list:                customization_element
 
 customization_element:                LEFTPAR EQUAL TIMEUNIT time_unit RIGHTPAR
                                 {
-                                parser_api->setFlagTUnit((TimeUnit) $4);
+                                papi->setFlagTUnit((TimeUnit) $4);
                                 }
                                 | LEFTPAR EQUAL TIMEFORMAT HTN_TEXT RIGHTPAR
                                 {
-                                parser_api->setTFormat($4);
+                                papi->setTFormat($4);
                                 }
                                 | LEFTPAR EQUAL TIMEHORIZON PDDL_DNUMBER RIGHTPAR
                                 {
-                                parser_api->setMTHorizon((int) rint($4));
+                                papi->setMTHorizon((int) rint($4));
                                 }
                                 | LEFTPAR EQUAL RELTIMEHORIZON PDDL_DNUMBER RIGHTPAR
                                 {
-                                parser_api->setRTHorizon((int) rint($4));
+                                papi->setRTHorizon((int) rint($4));
                                 }
                                 | LEFTPAR EQUAL TIMESTART PDDL_DNUMBER RIGHTPAR
                                 {
-                                if(parser_api->getTStart() != 0){
+                                if(papi->getTStart() != 0){
                                         snprintf(parerr,256,":time-start redefinition.");
-                                        yyerror(parerr);
+                                        yyerror(engine, papi, parerr);
                                 }
-                                parser_api->setTStart((time_t) $4);
+                                papi->setTStart((time_t) $4);
                                 };
 
 python_init:                        LEFTPAR PYTHON_INIT code RIGHTPAR
                                 {
 #ifdef PYTHON_FOUND
-                                if(parser_api->wpython.loadStr($3)){
-                                        yyerror("While parsing :pyinit.");
+                                if(papi->wpython.loadStr($3)){
+                                        yyerror(engine, papi, "While parsing :pyinit.");
                                 }
 #else
-                                yyerror("Parser compiled without Python support. Install python and recompile.");
+                                yyerror(engine, papi, "Parser compiled without Python support. Install python and recompile.");
 #endif
                                 }
 

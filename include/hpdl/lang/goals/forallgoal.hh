@@ -19,13 +19,13 @@ class ForallGoal : public Goal, public ParameterContainer
         /**
           @brief Constructor.
          */
-        ForallGoal(Goal *g, bool polarity=true);
+        ForallGoal(Engine * e, Goal *g, bool polarity=true);
 
-        ForallGoal(Goal *g, bool polarity, const KeyList * p);
+        ForallGoal(Engine * e, Goal *g, bool polarity, const KeyList * p);
 
-	ForallGoal(const ForallGoal * g);
+	ForallGoal(Engine * e, const ForallGoal * g);
 
-	ForallGoal(void);
+	explicit ForallGoal(Engine * e = 0);
 
         /**
           @brief Devuelve el objetivo del forall.

@@ -3,12 +3,14 @@
 #include "hpdl/unify/unifier.hh"
 #include "hpdl/common/termTable.hh"
 
-ParameterContainer::ParameterContainer(const KeyList * v) 
+ParameterContainer::ParameterContainer(Engine * e, const KeyList * v) 
+    : SessionObject(e)
 {
     parameters.insert(parameters.begin(),v->begin(),v->end());
 };
 
-ParameterContainer::ParameterContainer(const ParameterContainer * pc) 
+ParameterContainer::ParameterContainer(Engine * e, const ParameterContainer * pc) 
+    : SessionObject(e)
 {
     parameters.insert(parameters.begin(),pc->parameters.begin(),pc->parameters.end());
 };
@@ -17,20 +19,18 @@ ParameterContainer::~ParameterContainer(void)
 {
 
     //cerr << "==================================================================" << endl;
-    //parser_api->termtable->print(&cerr);
     // si hay una variable que nos referencia eliminar dicha referencia
     keylistit i, e = parameters.end();
     for(i=parameters.begin() ;i!= e;i++) {
 	if((*i).first < -1) {
-	    parser_api->termtable->getVariable((*i))->removeReference(this);
+	    engine->getTermTable()->getVariable((*i))->removeReference(this);
 	    //cerr << "(ee)";
-	    //parser_api->termtable->getVariable(*i)->print(&cerr);
+	    //engine->getTermTable()->getVariable(*i)->print(&cerr);
 	    //cerr << " ";
 	}
     }
     //cerr << "Erased: " << this << endl;
     //cerr << "==================================================================" << endl;
-    //parser_api->termtable->print(&cerr);
     //cerr << "==================================================================" << endl;
 };
 
@@ -46,18 +46,18 @@ void ParameterContainer::varRenaming(Unifier *u, VUndo * undo){
 	    // deshacer los cambios provocados por el renaming
             if(u->getSubstitution((*i).first,&p)){
 		if(undo) 
-		    undo->push_back(new UndoChangeValue(this,pos,(*i),p));
+		    undo->push_back(new UndoChangeValue(engine, this,pos,(*i),p));
 		(*i) = p;
 		if((*i).first < -1)
-		    parser_api->termtable->getVariable(*i)->addReference(new UndoChangeValue(this,pos,*i,*i));
+		    engine->getTermTable()->getVariable(*i)->addReference(new UndoChangeValue(engine, this,pos,*i,*i));
 	    }
             else
             {
                 //se crea una nueva entrada en la tabla de t�rminos
-                pkey nv = parser_api->termtable->addVariable((VariableSymbol *) parser_api->termtable->getVariable((*i))->clone());
+                pkey nv = engine->getTermTable()->addVariable((VariableSymbol *) engine->getTermTable()->getVariable((*i))->clone());
 		if(undo)
-		    undo->push_back(new UndoChangeValue(this,pos,(*i),nv));
-                parser_api->termtable->getVariable(nv)->addReference(new UndoChangeValue(this,pos,nv,nv));
+		    undo->push_back(new UndoChangeValue(engine, this,pos,(*i),nv));
+                engine->getTermTable()->getVariable(nv)->addReference(new UndoChangeValue(engine, this,pos,nv,nv));
                 u->addSubstitution((*i).first,nv);
                 (*i) = nv; 
             }

@@ -12,22 +12,22 @@
 //Variable para controlar la impresion
 extern bool PRINTING_FUNCTIONS;
 
-LiteralEffect::LiteralEffect(int id, int mid, bool p)
-    :Effect(), Literal(id,mid), TimeStamped()
+LiteralEffect::LiteralEffect(Engine * e, int id, int mid, bool p)
+    : SessionObject(e), Effect(e), Literal(e, id,mid), TimeStamped()
 {
     polarity = p;
     maintain = false;
 }
 
-LiteralEffect::LiteralEffect(int id, int mid, const KeyList * param, bool p)
-    :Effect(), Literal(id,mid,param), TimeStamped()
+LiteralEffect::LiteralEffect(Engine * e, int id, int mid, const KeyList * param, bool p)
+    : SessionObject(e), Effect(e), Literal(e, id,mid,param), TimeStamped()
 {
     polarity = p;
     maintain = false;
 }
 
-LiteralEffect::LiteralEffect(const LiteralEffect * le) 
-    :Effect(le), Literal(le), TimeStamped(le)
+LiteralEffect::LiteralEffect(Engine * e, const LiteralEffect * le) 
+    : SessionObject(e), Effect(e, le), Literal(e, le), TimeStamped(le)
 {
     polarity = le->polarity; 
     maintain = false;
@@ -35,12 +35,12 @@ LiteralEffect::LiteralEffect(const LiteralEffect * le)
 
 Expression * LiteralEffect::clone(void) const
 {
-    return new LiteralEffect(this);
+    return new LiteralEffect(engine, this);
 };
 
 Literal * LiteralEffect::cloneL(void) const
 {
-    return new LiteralEffect(this);
+    return new LiteralEffect(engine, this);
 };
 
 void LiteralEffect::print(ostream * os, int indent) const
@@ -107,7 +107,7 @@ void LiteralEffect::toxml(XmlWriter * writer) const{
 	time->toxmlEvaluable(writer);
 	writer->endTag();
     }
-    for_each(parameters.begin(),parameters.end(),ToXMLKey(writer));
+    for_each(parameters.begin(),parameters.end(),ToXMLKey(writer, engine));
     writer->endTag();
 }
 
@@ -123,12 +123,12 @@ bool LiteralEffect::apply(State *sta, VUndo * undo, Unifier * uf){
 	if(hasVariables())
 	{
 	    // insultar al personal y abortar.
-	    *errflow << "Runtime error: Trying to assert a literal in the current state with unbound vars." << endl;
-	    print(errflow,NINDENT);
+	    *errStream() << "Runtime error: Trying to assert a literal in the current state with unbound vars." << endl;
+	    print(errStream(),NINDENT);
 	    exit(EXIT_FAILURE);
 	}
 	LiteralEffect * l = (LiteralEffect *)this->clone();
-	u = new UndoARLiteralState(l,true);
+	u = new UndoARLiteralState(engine, l,true);
 	u->time = evalTime();
 	undo->push_back(u);
     }
@@ -144,19 +144,19 @@ bool LiteralEffect::apply(State *sta, VUndo * undo, Unifier * uf){
 	isit i = range.first;
 	isit e = range.second;
 	while(i != e){
-	    if(unify(&parameters,(*i).second->getParameters())){
+	    if(unify(engine, &parameters,(*i).second->getParameters())){
 		// si tratamos de eliminar un literal protegido se produce un
 		// fallo
 		if((*i).second->isLEffect()) {
 		    if(((LiteralEffect *)(*i).second)->isMaintain()) {
-			if(current_plan->FLAG_VERBOSE)
+			if(engine->getCurrentPlan()->FLAG_VERBOSE)
 			    cerr << "(***) Triying to remove a protected effect. " << endl;
 			return false;
 		    }
 		}
 		aux = i;
 		i++;
-		u = new UndoARLiteralState((*aux).second,false);
+		u = new UndoARLiteralState(engine, (*aux).second,false);
 		u->time = evalTime();
 		undo->push_back(u);
 		sta->getLiteralTable()->erase(aux);
@@ -197,7 +197,7 @@ bool LiteralEffect::provides(const Literal * l) const
 {
     if(l->getId() == this->getId())
 	if(getPol() == l->getPol())
-	    if(unify(this->getParameters(),l->getParameters()))
+	    if(unify(engine, this->getParameters(),l->getParameters()))
 		return true;
     return false;
 };

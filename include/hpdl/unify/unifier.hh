@@ -23,24 +23,25 @@ typedef vSubstitutions::iterator subsit;
 
 struct ApplyVarSubstitution{
     VUndo * undo;
+    Engine * engine;
 
-    ApplyVarSubstitution(VUndo *u);
+    ApplyVarSubstitution(VUndo *u, Engine * e);
     void operator()(const pair<const int,pair<int,float> > & item);
 };
 
-class Unifier 
+class Unifier : public SessionObject
 {
     public:
 	/**
 	 * Constructor por defecto.
 	 */
-	Unifier(void);
+	explicit Unifier(Engine * e = 0);
 
 	/** 
 	 * Constructor de copia.
 	 * @param other El elemento del cual haremos una copia exacta.
 	 */
-	Unifier(const Unifier * other);
+	Unifier(Engine * e, const Unifier * other);
 
 	/**
 	 * El destructor de la clase

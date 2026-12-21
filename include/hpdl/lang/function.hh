@@ -53,7 +53,7 @@ class Function: public LiteralEffect
        * @param p La polaridad
        * @param val El valor almacenado. 
        */
-      Function(int id, int mid, bool p, double val);
+      Function(Engine * e, int id, int mid, bool p, double val);
 
       /**
        * Constructor de clase.
@@ -63,13 +63,13 @@ class Function: public LiteralEffect
        * @param val El valor almacenado. 
        * @param parameters La lista de par�metros del fluent.
        */
-      Function(int id, int mid, bool p, double val,const KeyList * parameters);
+      Function(Engine * e, int id, int mid, bool p, double val,const KeyList * parameters);
 
       /**
        * El constructor de copia
        * @param c La funci�n a clonar
        */
-      Function(const Function *c);
+      Function(Engine * e, const Function *c);
 
       /**
        * Saber si el objeto es una funci�n

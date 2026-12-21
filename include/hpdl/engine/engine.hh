@@ -26,9 +26,9 @@ class PAPI;
  * (PAPI) y adoptan el modelo que este crea. PAPI presta esos punteros: los
  * libera el Engine.
  *
- * El nucleo que aun no recibe el Engine por parametro (gramatica bison,
- * plan.cpp, depurador) lo alcanza con Engine::active(), la sesion sobre la que
- * estan trabajando; ver hpdl/engine/bridge.hh.
+ * Cada objeto del modelo conoce la sesion a la que pertenece (SessionObject).
+ * La gramatica y el nucleo reciben el Engine explicitamente; no hay sesion
+ * "activa" global.
  */
 class Engine {
     public:
@@ -40,9 +40,9 @@ class Engine {
         bool loadProblem(const char * problemfile, bool fast = true);
         bool parse(const char * domainfile, const char * problemfile, bool fast = true);
 
-        Domain * getDomain(void) const { return domain; }
-        Problem * getProblem(void) const { return problem; }
-        TermTable * getTermTable(void) const { return termtable; }
+        Domain * getDomain(void) const;
+        Problem * getProblem(void) const;
+        TermTable * getTermTable(void) const;
         PAPI * getAPI(void) const { return api; }
         bool hasErrors(void) const;
 
@@ -58,19 +58,9 @@ class Engine {
         void setCurrentPlan(Plan * p) { current = p; }
 
         /** Contador de identificadores de la sesion. */
-        int takeId(void) { return idCounter++; }
-        void resetIds(void) { idCounter = 0; }
-
-        /** Marca esta sesion como la activa (la usan los accesos heredados). */
-        void activate(void);
-
-        /** Sesion activa, o 0 si no hay ninguna. */
-        static Engine * active(void) { return active_engine; }
-
-        static PAPI * apiOfActive(void);
-        static std::ostream * errStreamOfActive(void);
-        static int & idOfActive(void);
-        static Plan * planOfActive(void);
+        int takeId(void) { return next_id++; }
+        int currentId(void) const { return next_id; }
+        void resetIds(void) { next_id = 0; }
 
         // --- API de lectura/escritura del dominio ----------------------------
         char * printDomain(void);
@@ -118,14 +108,11 @@ class Engine {
         Plan * plan;
         Plan * current;
         std::ostream * err_stream;
-        int idCounter;
-        Engine * prev_active;
+        int next_id;
 
         // Buffers devueltos por los getters textuales del dominio.
         std::string scratch;
         std::ostringstream pddl_out;
-
-        static Engine * active_engine;
 };
 
 #endif

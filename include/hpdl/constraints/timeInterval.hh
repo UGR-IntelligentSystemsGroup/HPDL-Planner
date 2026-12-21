@@ -23,18 +23,18 @@ class State;
  * Si se establece el tiempo de fin pero no el de inicio, el intervalo se evaluar� como
  * entre start = 0 y el tiempo establecido en el fin
  */
-class TimeInterval{
+class TimeInterval : public SessionObject {
     public:
 	/**
 	 * Constructor por defecto.
 	 */
-	TimeInterval(void);
+	explicit TimeInterval(Engine * e = 0);
 
 	/**
 	 * Constructor de copia.
 	 * /param other El objeto a copiar.
 	 */
-	TimeInterval(const TimeInterval * other);
+	TimeInterval(Engine * e, const TimeInterval * other);
 
 	/**
 	 * Destructor

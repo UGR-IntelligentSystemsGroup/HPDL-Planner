@@ -29,7 +29,7 @@ int Controlrules::selectPermutableTask(StackNode *context) {
 	int suselected;
 	suselected = context->agenda.at(sucount-1).first;
 
-	//*errflow << "Numero de Selecciones unordered: " << sucount << " elegimos la " << suselected << endl;
+	//*err << "Numero de Selecciones unordered: " << sucount << " elegimos la " << suselected << endl;
 	
 	return suselected;
 }
@@ -45,7 +45,7 @@ int Controlrules::selectTaskExpansion(StackNode *context) {
 	int eselected;
 	eselected = ecount - 1;
 	
-	//*errflow << "Numero de Expansiones Posibles: " << ecount << " elegimos la " << eselected << endl;
+	//*err << "Numero de Expansiones Posibles: " << ecount << " elegimos la " << eselected << endl;
 	
 	return eselected;
 
@@ -62,7 +62,7 @@ int Controlrules::selectMethod(StackNode *context) {
 	int mselected;
 	mselected = 0;
 	
-	//*errflow << "Numero de Metodos Posibles: " << mcount << " elegimos el " << mselected << endl;
+	//*err << "Numero de Metodos Posibles: " << mcount << " elegimos el " << mselected << endl;
 	
 	return mselected;
 }
@@ -79,7 +79,7 @@ int Controlrules::selectUnification(StackNode *context) {
 	int uselected;
 	uselected = 0;	
 		
-	//*errflow << "Numero de Unificaciones Posible: " << ucount << " elegimos la " << uselected << " Tarea(" << context->task << " " << context->taskid << ")" << endl;
+	//*err << "Numero de Unificaciones Posible: " << ucount << " elegimos la " << uselected << " Tarea(" << context->task << " " << context->taskid << ")" << endl;
 	
 	return uselected;
 }

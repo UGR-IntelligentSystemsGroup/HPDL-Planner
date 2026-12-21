@@ -290,6 +290,15 @@ t_sin_flex_bison_en_cmake() {
         no "el build no exige flex ni bison" "CMakeLists.txt los busca"
     else ok "el build no exige flex ni bison (usa generated/)"; fi
 }
+t_sin_bridge() {
+    local hits
+    if [ -e "$ROOT/include/hpdl/engine/bridge.hh" ]; then
+        no "sin puente de sesion activa" "include/hpdl/engine/bridge.hh existe"; return
+    fi
+    hits="$(grep -rnE 'bridge\.hh|\berrflow\b|\bidCounter\b|\bparser_api\b|\bcurrent_plan\b' \
+            "$ROOT/include" "$ROOT/src" "$ROOT/yacc" 2>/dev/null | sed "s|$ROOT/||" | tr '\n' ' ')"
+    eq "sin restos del puente (bridge.hh, errflow, idCounter, parser_api, current_plan)" "$hits" ""
+}
 
 # --------------------------------------------------------------------------
 # 22  el parser versionado es reproducible con flex+bison
@@ -320,7 +329,7 @@ TESTS="binario_existe ayuda sin_argumentos parse_blocks parse_move plan_blocks p
 plan_hddl plan_hddl_const plan_goal_hddl plan_iteracion ciclo_sin_avance parse_hddl plan_bloques determinismo rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
 salida_texto salida_xml salida_json arbol format_output format_output_repeat format_output_order
 panda_valida includes_resueltos gramatica_sincronizada
-sin_python2 layout sin_flex_bison_en_cmake parser_reproducible"
+sin_python2 layout sin_flex_bison_en_cmake parser_reproducible sin_bridge"
 
 if [ "$ONLY" = "all" ]; then
     echo "== HPDL-Planner: bateria de tests =="

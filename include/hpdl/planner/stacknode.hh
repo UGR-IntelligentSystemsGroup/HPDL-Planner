@@ -46,7 +46,7 @@ typedef TPlan::const_iterator plancite;
     en dos grandes grupos informaci�n que mantiene el "estado actual (contexto)" e informaci�n
     para poder volver al contexto anterior (informaci�n de undo).
  */
-class StackNode
+class StackNode : public SessionObject
 {
     public:
 	// -------------------------------------------------------------------
@@ -136,16 +136,16 @@ class StackNode
 	// -------------------------------------------------------------------
 
 	// Inicializar las estructuras de datos.
-        StackNode(void);
+        explicit StackNode(Engine * e = 0);
 
 	/**
 	 * Constructor de copia. Tener cuidado con �l, no se deber�a usar si no sabes
 	 * lo que est�s haciendo. No realiza una copia completa del contexto. �OJO!, solo
 	 * de los puntos de decisi�n.
 	 */
-	StackNode(const StackNode * o);
+	StackNode(Engine * e, const StackNode * o);
 
-	StackNode(const VAgenda * a);
+	StackNode(Engine * e, const VAgenda * a);
 
 	// destructor del nodo
         ~StackNode(void);

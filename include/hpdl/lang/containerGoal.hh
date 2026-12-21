@@ -15,8 +15,8 @@ using namespace std;
 class ContainerGoal : public Goal
 {
     public:
-	ContainerGoal() {};
-	ContainerGoal(const Goal * o) :Goal(o) {};
+	explicit ContainerGoal(Engine * e = 0) : SessionObject(e), Goal(e) {};
+	ContainerGoal(Engine * e, const Goal * o) : SessionObject(e), Goal(e, o) {};
 
         virtual void addGoal(const Goal * g) = 0;
 

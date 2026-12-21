@@ -38,7 +38,7 @@ using namespace std;
 class ComparationGoal :public Goal
 {
   public:
-    ComparationGoal(void);
+    explicit ComparationGoal(Engine * e = 0);
 
     virtual bool isComparationGoal(void) {return true;};
 

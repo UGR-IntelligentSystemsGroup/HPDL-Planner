@@ -16,9 +16,10 @@ using namespace std;
  * disponer de una clase ra�z para tratar de unificar toda la informaci�n.
  */
 
-class UndoElement
+class UndoElement : public virtual SessionObject
 {
     public:
+	explicit UndoElement(Engine * e = 0) : SessionObject(e) {};
 	// Es interesante poder mostrar por pantalla el contenido de las
 	// ED de undo. De esta forma se facilita la depuraci�n
 	virtual void print(ostream * os) const = 0;

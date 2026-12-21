@@ -23,8 +23,8 @@ extern string str2XML(string s);
 extern vector<pair<time_t,time_t> > * schedule;
 
 
-    PrimitiveTask::PrimitiveTask(int id, int mid)
-:Task(id,mid), tpoints(0,0)
+    PrimitiveTask::PrimitiveTask(Engine * e, int id, int mid)
+: SessionObject(e), Task(e, id,mid), tpoints(0,0)
 {
     precondition = 0;
     effect = 0;
@@ -33,8 +33,8 @@ extern vector<pair<time_t,time_t> > * schedule;
     contextIndex = -1;
 };
 
-    PrimitiveTask::PrimitiveTask(int id, int mid, const KeyList * kl)
-:Task(id,mid,kl), tpoints(0,0)
+    PrimitiveTask::PrimitiveTask(Engine * e, int id, int mid, const KeyList * kl)
+: SessionObject(e), Task(e, id,mid,kl), tpoints(0,0)
 {
     precondition = 0;
     effect = 0;
@@ -43,8 +43,8 @@ extern vector<pair<time_t,time_t> > * schedule;
     contextIndex = -1;
 };
 
-    PrimitiveTask::PrimitiveTask(const PrimitiveTask * o)
-:Task(o->getId(),o->getMetaId(),o->getParameters()), tpoints(o->tpoints)
+    PrimitiveTask::PrimitiveTask(Engine * e, const PrimitiveTask * o)
+: SessionObject(e), Task(e, o->getId(),o->getMetaId(),o->getParameters()), tpoints(o->tpoints)
 {
     if(o->precondition)
         precondition = (Goal *) o->precondition->clone();
@@ -122,7 +122,7 @@ void PrimitiveTask::print(ostream * os, int indent) const {
         else
             *os << s << "(:action " << getName();
         *os <<  endl << s << " :parameters (";
-        for_each(parameters.begin(),parameters.end(), PrintKey(os));
+        for_each(parameters.begin(),parameters.end(), PrintKey(os, engine));
         *os << ")";
         //Recuperamos los valores anteriores
         PRINT_OBJECTTYPE = PRINT_OBJECTTYPE2;
@@ -186,34 +186,34 @@ void PrimitiveTask::toxml(XmlWriter * writer, bool complete) const
         ->addAttrib("id",getId());
 
 
-    if(current_plan && current_plan->hasPlan()){
-        const TaskNetwork * tn = current_plan->getTaskNetwork();
+    if(engine->getCurrentPlan() && engine->getCurrentPlan()->hasPlan()){
+        const TaskNetwork * tn = engine->getCurrentPlan()->getTaskNetwork();
         pair<time_t,time_t> i1, i2;
         char s[128];
 
         writer->addAttrib("indx",tn->getIndexOf(this));
-        if(current_plan->getDomain()->isTimed()){
-            i1 = current_plan->getTimeRef(tpoints.first);
-            i2 = current_plan->getTimeRef(tpoints.second);
+        if(engine->getCurrentPlan()->getDomain()->isTimed()){
+            i1 = engine->getCurrentPlan()->getTimeRef(tpoints.first);
+            i2 = engine->getCurrentPlan()->getTimeRef(tpoints.second);
 
             if(i1.first != 0){
-                strftime(s,127,current_plan->XML_TFORMAT.c_str(),localtime(&(i1.first)));
+                strftime(s,127,engine->getCurrentPlan()->XML_TFORMAT.c_str(),localtime(&(i1.first)));
                 writer->addAttrib("start",s);}
 
                 if(i1.second != 0){
-                    strftime(s,127,current_plan->XML_TFORMAT.c_str(),localtime(&(i1.second)));
+                    strftime(s,127,engine->getCurrentPlan()->XML_TFORMAT.c_str(),localtime(&(i1.second)));
                     writer->addAttrib("latest_start",s);}
 
                     if(i2.first != 0){
-                        strftime(s,127,current_plan->XML_TFORMAT.c_str(),localtime(&(i2.first)));
+                        strftime(s,127,engine->getCurrentPlan()->XML_TFORMAT.c_str(),localtime(&(i2.first)));
                         writer->addAttrib("end",s);}
 
                         if(i2.second != 0){
-                            strftime(s,127,current_plan->XML_TFORMAT.c_str(),localtime(&(i2.second)));
+                            strftime(s,127,engine->getCurrentPlan()->XML_TFORMAT.c_str(),localtime(&(i2.second)));
                             writer->addAttrib("latest_end",s);}
 
                             if(i1.first != 0 && i2.first != 0) {
-                                float div = TU_Transform[current_plan->getProblem()->FLAG_TIME_UNIT];
+                                float div = TU_Transform[engine->getCurrentPlan()->getProblem()->FLAG_TIME_UNIT];
                                 float duration = (i2.first - i1.first)/div;
                                 writer->addAttrib("duration",duration);
                             }
@@ -224,13 +224,13 @@ void PrimitiveTask::toxml(XmlWriter * writer, bool complete) const
         }
 
         string output,value;
-        tagv_cite tb, te = parser_api->domain->metainfo[getMetaId()]->getEndTags();
-        for(tb = parser_api->domain->metainfo[getMetaId()]->getBeginTags(); tb!= te; tb++){
+        tagv_cite tb, te = engine->getDomain()->metainfo[getMetaId()]->getEndTags();
+        for(tb = engine->getDomain()->metainfo[getMetaId()]->getBeginTags(); tb!= te; tb++){
             writer->startTag("meta");
             writer->addAttrib("name",(*tb)->getName());
             value = ((TextTag *)(*tb))->getValue();
-            if(current_plan->getDomain()->isTimed())
-                output = replaceVars(value,&tpoints,current_plan->getSchedule());
+            if(engine->getCurrentPlan()->getDomain()->isTimed())
+                output = replaceVars(value,&tpoints,engine->getCurrentPlan()->getSchedule());
             else
                 output = replaceVars(value,0,0);
             writer->addCharacter(output);
@@ -238,17 +238,17 @@ void PrimitiveTask::toxml(XmlWriter * writer, bool complete) const
         }
 
         // obtener la definici�n de la tarea del dominio, para sacar los par�metros sin instanciar
-        const Task * def = current_plan->getDomain()->getTaskMetaID(getId(),getMetaId());
+        const Task * def = engine->getCurrentPlan()->getDomain()->getTaskMetaID(getId(),getMetaId());
 
         writer->startTag("parameters");
         // imprimir los par�metros
         pkey parameter,def_parameter;
         string name;
-        ToXMLKey w(writer);
+        ToXMLKey w(writer, engine);
         for(int i=0; i<sizep();i++){
             parameter = getParameter(i);
             def_parameter = def->getParameter(i);
-            name = parser_api->termtable->getTerm(def_parameter)->getName();
+            name = engine->getTermTable()->getTerm(def_parameter)->getName();
             name = name.substr(1);
             writer->startTag("parameter")
                 ->addAttrib("pos",i)
@@ -307,7 +307,7 @@ void PrimitiveTask::toxml(XmlWriter * writer, bool complete) const
         // Obtener un listado de los efectos producidos por esta acc�n
         if(contextIndex != -1){
             writer->startTag("effect");
-            const StackNode * context = current_plan->getContext(contextIndex);
+            const StackNode * context = engine->getCurrentPlan()->getContext(contextIndex);
             undocit i,e = context->stateChanges.end();
             for(i = context->stateChanges.begin(); i != e; i++)
                 (*i)->toxml(writer);
@@ -316,7 +316,7 @@ void PrimitiveTask::toxml(XmlWriter * writer, bool complete) const
     }
     else{
         writer->startTag("parameters");
-        for_each(parameters.begin(),parameters.end(), ToXMLKey(writer));
+        for_each(parameters.begin(),parameters.end(), ToXMLKey(writer, engine));
         writer->endTag();
 
         writer->startTag("precondition");
@@ -340,7 +340,7 @@ void PrimitiveTask::toxml(XmlWriter * writer, bool complete) const
 void PrimitiveTask::printHead(ostream * os) const
 {
     *os << ":action (" << getName();
-    for_each(parameters.begin(),parameters.end(), PrintKey(os));
+    for_each(parameters.begin(),parameters.end(), PrintKey(os, engine));
     *os << ")" << endl;
 };
 
@@ -351,10 +351,10 @@ void PrimitiveTask::prettyPrint(ostream * os, pair<unsigned int,unsigned int> tp
     char cad[32];
 
     // obtener la cadena a procesar
-    const Tag * t = parser_api->domain->metainfo[getMetaId()]->getTag("prettyprint");
+    const Tag * t = engine->getDomain()->metainfo[getMetaId()]->getTag("prettyprint");
     if(t == 0){
         *os << ":action (" << getName();
-        for_each(parameters.begin(),parameters.end(), PrintKey(os));
+        for_each(parameters.begin(),parameters.end(), PrintKey(os, engine));
         *os << ")";
         if (start >= 0){
             snprintf(cad,31,"%d",start);
@@ -372,10 +372,10 @@ void PrimitiveTask::prettyPrint(ostream * os, pair<unsigned int,unsigned int> tp
 
 void PrimitiveTask::prettyPrintNoDur(ostream * os) const {
     // obtener la cadena a procesar
-    const Tag * t = parser_api->domain->metainfo[getMetaId()]->getTag("prettyprint");
+    const Tag * t = engine->getDomain()->metainfo[getMetaId()]->getTag("prettyprint");
     if(t == 0){
         *os << ":action (" << getName();
-        for_each(parameters.begin(),parameters.end(), PrintKey(os));
+        for_each(parameters.begin(),parameters.end(), PrintKey(os, engine));
         *os << ")";
         return;
     }
@@ -392,10 +392,10 @@ const char * PrimitiveTask::replaceVars(string s, const pair<unsigned int,unsign
     bool has_modificador = false;
 
     time_t plan_start;
-    if(!current_plan->getProblem()->FLAG_TIME_START)
+    if(!engine->getCurrentPlan()->getProblem()->FLAG_TIME_START)
         time(&plan_start);
     else
-        plan_start = current_plan->getProblem()->FLAG_TIME_START;
+        plan_start = engine->getCurrentPlan()->getProblem()->FLAG_TIME_START;
 
     //cout << s << endl;
 
@@ -416,10 +416,10 @@ const char * PrimitiveTask::replaceVars(string s, const pair<unsigned int,unsign
                     time_t start = (*sched)[tpoints->first].first;
                     if (start >= 0){
                         if(has_modificador && modificador == 'i'){
-                            snprintf(cad,31,"%d",(int)rint(start/(1.0*TU_Transform[current_plan->getProblem()->FLAG_TIME_UNIT])));
+                            snprintf(cad,31,"%d",(int)rint(start/(1.0*TU_Transform[engine->getCurrentPlan()->getProblem()->FLAG_TIME_UNIT])));
                         }
                         else
-                            strftime(cad,127,current_plan->getProblem()->TFORMAT.c_str(),localtime(&start));
+                            strftime(cad,127,engine->getCurrentPlan()->getProblem()->TFORMAT.c_str(),localtime(&start));
                         output = output + cad;
                     }
                 }
@@ -427,10 +427,10 @@ const char * PrimitiveTask::replaceVars(string s, const pair<unsigned int,unsign
                     time_t end = (*sched)[tpoints->second].first;
                     if (end >= 0){
                         if(has_modificador && modificador == 'i'){
-                            snprintf(cad,31,"%d",(int)rint(end/(1.0*TU_Transform[current_plan->getProblem()->FLAG_TIME_UNIT])));
+                            snprintf(cad,31,"%d",(int)rint(end/(1.0*TU_Transform[engine->getCurrentPlan()->getProblem()->FLAG_TIME_UNIT])));
                         }
                         else
-                            strftime(cad,127,current_plan->getProblem()->TFORMAT.c_str(),localtime(&end));
+                            strftime(cad,127,engine->getCurrentPlan()->getProblem()->TFORMAT.c_str(),localtime(&end));
                         output = output + cad;
                     }
                 }
@@ -438,7 +438,7 @@ const char * PrimitiveTask::replaceVars(string s, const pair<unsigned int,unsign
                     time_t start = (*sched)[tpoints->first].first;
                     time_t end = (*sched)[tpoints->second].first;
                     if (start >= 0 && end >= 0){
-                        snprintf(cad,31,"%f",(difftime(end,start)/(1.0*TU_Transform[current_plan->getProblem()->FLAG_TIME_UNIT])));
+                        snprintf(cad,31,"%f",(difftime(end,start)/(1.0*TU_Transform[engine->getCurrentPlan()->getProblem()->FLAG_TIME_UNIT])));
                         output = output + cad;
                     }
                 }
@@ -447,16 +447,16 @@ const char * PrimitiveTask::replaceVars(string s, const pair<unsigned int,unsign
                 else {
                     if(parameters[v-1].first == -1){
                         if(has_modificador && modificador == 'd'){
-                            time_t mtime = plan_start + (int) (parameters[v-1].second*TU_Transform[current_plan->getProblem()->FLAG_TIME_UNIT]);
-                            strftime(cad,127,current_plan->getProblem()->TFORMAT.c_str(),localtime(&mtime));
+                            time_t mtime = plan_start + (int) (parameters[v-1].second*TU_Transform[engine->getCurrentPlan()->getProblem()->FLAG_TIME_UNIT]);
+                            strftime(cad,127,engine->getCurrentPlan()->getProblem()->TFORMAT.c_str(),localtime(&mtime));
                         }
                         else
                             snprintf(cad,31,"%f",parameters[v-1].second);
                         output = output + cad;
                     }
                     else{
-                        //parser_api->termtable->print(&cerr);
-                        output = output + parser_api->termtable->getTerm(parameters[v - 1].first)->getName();
+                        //engine->getTermTable()->print(&cerr);
+                        output = output + engine->getTermTable()->getTerm(parameters[v - 1].first)->getName();
                     }
                 }
                 output.push_back(*b);
@@ -484,14 +484,14 @@ const char * PrimitiveTask::replaceVars(string s, const pair<unsigned int,unsign
         if(v == (int) parameters.size()+1 && tpoints){
             time_t start = (*sched)[tpoints->first].first;
             if (start >= 0){
-                strftime(cad,127,current_plan->getProblem()->TFORMAT.c_str(),localtime(&start));
+                strftime(cad,127,engine->getCurrentPlan()->getProblem()->TFORMAT.c_str(),localtime(&start));
                 output = output + cad;
             }
         }
         else if(v == (int) parameters.size() + 2 && tpoints){
             time_t end = (*sched)[tpoints->second].first;
             if (end >= 0){
-                strftime(cad,127,current_plan->getProblem()->TFORMAT.c_str(),localtime(&end));
+                strftime(cad,127,engine->getCurrentPlan()->getProblem()->TFORMAT.c_str(),localtime(&end));
                 output = output + cad;
             }
         }
@@ -511,8 +511,8 @@ const char * PrimitiveTask::replaceVars(string s, const pair<unsigned int,unsign
                 output = output + cad;
             }
             else{
-                //parser_api->termtable->print(&cerr);
-                output = output + parser_api->termtable->getTerm(parameters[v - 1].first)->getName();
+                //engine->getTermTable()->print(&cerr);
+                output = output + engine->getTermTable()->getTerm(parameters[v - 1].first)->getName();
             }
         }
     }
@@ -543,12 +543,12 @@ const char * PrimitiveTask::replaceVars(string s, const pair<unsigned int,unsign
         for(upos=u->begin();upos!=uend;upos++){
             if(upos->second.first == -1){
 
-                time_t mtime = plan_start + (int) (upos->second.second*TU_Transform[current_plan->getProblem()->FLAG_TIME_UNIT]);
-                strftime(dbuffer,127,current_plan->getProblem()->TFORMAT.c_str(),localtime(&mtime));
+                time_t mtime = plan_start + (int) (upos->second.second*TU_Transform[engine->getCurrentPlan()->getProblem()->FLAG_TIME_UNIT]);
+                strftime(dbuffer,127,engine->getCurrentPlan()->getProblem()->TFORMAT.c_str(),localtime(&mtime));
                 snprintf(buffer,31,"%f",upos->second.second);
 
                 // capturar el nombre de la variable
-                varname = parser_api->termtable->getTerm(upos->first)->getName();
+                varname = engine->getTermTable()->getTerm(upos->first)->getName();
 
                 snprintf(upper_var,123,"%s",varname);
                 len = strlen(upper_var);
@@ -590,9 +590,9 @@ const char * PrimitiveTask::replaceVars(string s, const pair<unsigned int,unsign
                 }
             }
             else{
-                varname = parser_api->termtable->getTerm(upos->first)->getName();
+                varname = engine->getTermTable()->getTerm(upos->first)->getName();
                 // capturar el nombre de la variable
-                sname = parser_api->termtable->getTerm(upos->second.first)->getName();
+                sname = engine->getTermTable()->getTerm(upos->second.first)->getName();
                 //cerr << varname << endl;
 
                 snprintf(var_buffer,127,"%s",varname);
@@ -648,7 +648,7 @@ const char * PrimitiveTask::replaceVars2(string s, const pair<unsigned int,unsig
                 else if(v == (int)parameters.size() + 3){
                     int dur = end - start;
                     if (dur >= 0){
-                        snprintf(cad,31,"%d",(int)rint(dur/(1.0*TU_Transform[current_plan->getProblem()->FLAG_TIME_UNIT])));
+                        snprintf(cad,31,"%d",(int)rint(dur/(1.0*TU_Transform[engine->getCurrentPlan()->getProblem()->FLAG_TIME_UNIT])));
                         output = output + cad;
                     }
                 }
@@ -660,8 +660,8 @@ const char * PrimitiveTask::replaceVars2(string s, const pair<unsigned int,unsig
                         output = output + cad;
                     }
                     else{
-                        //parser_api->termtable->print(&cerr);
-                        output = output + parser_api->termtable->getTerm(parameters[v - 1].first)->getName();
+                        //engine->getTermTable()->print(&cerr);
+                        output = output + engine->getTermTable()->getTerm(parameters[v - 1].first)->getName();
                     }
                 }
                 output.push_back(*b);
@@ -695,7 +695,7 @@ const char * PrimitiveTask::replaceVars2(string s, const pair<unsigned int,unsig
         else if(v == (int)parameters.size() + 3){
             int dur = end - start;
             if (dur >= 0){
-                snprintf(cad,31,"%d",(int)rint(dur/(1.0*TU_Transform[current_plan->getProblem()->FLAG_TIME_UNIT])));
+                snprintf(cad,31,"%d",(int)rint(dur/(1.0*TU_Transform[engine->getCurrentPlan()->getProblem()->FLAG_TIME_UNIT])));
                 output = output + cad;
             }
         }
@@ -707,8 +707,8 @@ const char * PrimitiveTask::replaceVars2(string s, const pair<unsigned int,unsig
                 output = output + cad;
             }
             else{
-                //parser_api->termtable->print(&cerr);
-                output = output + parser_api->termtable->getTerm(parameters[v - 1].first)->getName();
+                //engine->getTermTable()->print(&cerr);
+                output = output + engine->getTermTable()->getTerm(parameters[v - 1].first)->getName();
             }
         }
     }
@@ -727,7 +727,7 @@ void PrimitiveTask::prettyPrint(ostream * os, pair<unsigned int,unsigned int> tp
     //    output = output + "[inf,";
     //}
     //else{
-    //    strftime(cad,127,current_plan->getProblem()->TFORMAT.c_str(),localtime(&start));
+    //    strftime(cad,127,engine->getCurrentPlan()->getProblem()->TFORMAT.c_str(),localtime(&start));
     //    output = output + "[" + cad + ",";
     //}
 
@@ -735,7 +735,7 @@ void PrimitiveTask::prettyPrint(ostream * os, pair<unsigned int,unsigned int> tp
     //    output = output + "inf] ";
     //}
     //else{
-    //    strftime(cad,127,current_plan->getProblem()->TFORMAT.c_str(),localtime(&end));
+    //    strftime(cad,127,engine->getCurrentPlan()->getProblem()->TFORMAT.c_str(),localtime(&end));
     //    output = output + cad + "] ";
     //}
 
@@ -743,7 +743,7 @@ void PrimitiveTask::prettyPrint(ostream * os, pair<unsigned int,unsigned int> tp
     //    output = output + "[inf,";
     //}
     //else{
-    //    strftime(cad,127,current_plan->getProblem()->TFORMAT.c_str(),localtime(&lstart));
+    //    strftime(cad,127,engine->getCurrentPlan()->getProblem()->TFORMAT.c_str(),localtime(&lstart));
     //    output = output + "[" + cad + ",";
     //}
 
@@ -751,21 +751,21 @@ void PrimitiveTask::prettyPrint(ostream * os, pair<unsigned int,unsigned int> tp
     //    output = output + "inf] ";
     //}
     //else{
-    //    strftime(cad,127,current_plan->getProblem()->TFORMAT.c_str(),localtime(&lend));
+    //    strftime(cad,127,engine->getCurrentPlan()->getProblem()->TFORMAT.c_str(),localtime(&lend));
     //    output = output + cad + "] ";
     //}
 
     // obtener la cadena a procesar
-    const Tag * t = parser_api->domain->metainfo[getMetaId()]->getTag("prettyprint");
+    const Tag * t = engine->getDomain()->metainfo[getMetaId()]->getTag("prettyprint");
     char cad[128];
     if(t == 0){
         *os << ":action (" << getName();
-        for_each(parameters.begin(),parameters.end(), PrintKey(os));
+        for_each(parameters.begin(),parameters.end(), PrintKey(os, engine));
         *os << ")";
         if (start >= 0){
-            strftime(cad,127,current_plan->getProblem()->TFORMAT.c_str(),localtime(&start));
+            strftime(cad,127,engine->getCurrentPlan()->getProblem()->TFORMAT.c_str(),localtime(&start));
             *os << " start: " << cad;
-            strftime(cad,127,current_plan->getProblem()->TFORMAT.c_str(),localtime(&end));
+            strftime(cad,127,engine->getCurrentPlan()->getProblem()->TFORMAT.c_str(),localtime(&end));
             *os << " end: " << cad;
         }
         return;
@@ -777,7 +777,7 @@ void PrimitiveTask::prettyPrint(ostream * os, pair<unsigned int,unsigned int> tp
 
 Expression * PrimitiveTask::clone(void) const
 {
-    return new PrimitiveTask(this);
+    return new PrimitiveTask(engine, this);
 }
 
 bool PrimitiveTask::applyEffects(State * sta, VUndo * undo, Unifier * uf)
@@ -785,7 +785,7 @@ bool PrimitiveTask::applyEffects(State * sta, VUndo * undo, Unifier * uf)
     bool v = true;
     if(effect)
         v = effect->apply(sta,undo,uf);
-    contextIndex = current_plan->getContextIndex();
+    contextIndex = engine->getCurrentPlan()->getContextIndex();
     commitEffects(sta,undo,this);
     return v;
 }
@@ -806,7 +806,7 @@ void PrimitiveTask::commitEffects(State * sta, VUndo * undo, const PrimitiveTask
     Literal * l;
     isit j;
 
-    if(!current_plan->getDomain()->isTimed()){
+    if(!producer->getEngine()->getCurrentPlan()->getDomain()->isTimed()){
         undoit i,e = undo->end();
         for(i = undo->begin(); i != e; i++) {
             if((*i)->isUndoARLiteralState()) {
@@ -859,7 +859,7 @@ void PrimitiveTask::commitEffects(State * sta, VUndo * undo, const PrimitiveTask
                 // funciones (fluents) permanecen durante toda la ejecuci�n, por eso
                 // es importante restaurarlas completamente a sus estado original tras
                 // un backtracking.
-                undos2Add.push_back(new UndoChangeProducer(l,l->getProducer()));
+                undos2Add.push_back(new UndoChangeProducer(producer->getEngine(), l,l->getProducer()));
                 l->setProducer(producer);
             }
         }
@@ -875,7 +875,7 @@ void PrimitiveTask::commitEffects(State * sta, VUndo * undo, const PrimitiveTask
                     if((j=find_if(range.first,range.second,EqualLit(l->getParameters()))) == range.second){
                         LiteralEffect * notl = (LiteralEffect *) ((LiteralEffect *)l)->clone();
                         notl->setPolarity(false);
-                        undo->push_back(new UndoARLiteralState(notl,true));
+                        undo->push_back(new UndoARLiteralState(producer->getEngine(), notl,true));
                         notl->setProducer(producer);
                         sta->addLiteral(notl);
                     }
@@ -963,8 +963,8 @@ bool PrimitiveTask::isReachable(ostream * err) const
     if(precondition) {
         if(!precondition->isReachable(err,true)){
             *err << "In action: " << getName() << " defined near or in: ";
-            *err << "[" << parser_api->files[parser_api->domain->metainfo[getMetaId()]->fileid] << "]";
-            *err << ":" << parser_api->domain->metainfo[getMetaId()]->linenumber << endl;
+            *err << "[" << engine->getAPI()->files[engine->getDomain()->metainfo[getMetaId()]->fileid] << "]";
+            *err << ":" << engine->getDomain()->metainfo[getMetaId()]->linenumber << endl;
             return false;
         }
         else

@@ -16,20 +16,20 @@ class Unifier;
  * Esta clase abstracta implementa la funcionalidad b�sica de los elementos
  * de tipo t�rmino. Constantes y Variables.
  */
-class Term
+class Term : public virtual SessionObject
 {
     public:
 
 	/**
 	  @brief Constructor de t�rminos
 	  */
-	Term(int id) {this->id=id;};
+	Term(Engine * e, int id) : SessionObject(e) {this->id=id;};
 
-	Term(int id, const vctype * v) :types(*v) {this->id=id;};
+	Term(Engine * e, int id, const vctype * v) : SessionObject(e), types(*v) {this->id=id;};
 
-	Term(void) {id=-1;};
+	Term(Engine * e = 0) : SessionObject(e) {id=-1;};
 
-	Term(const Term * other) :types(other->types) {this->id=id;};
+	Term(Engine * e, const Term * other) : SessionObject(e), types(other->types) {this->id=id;};
 
 	virtual ~Term(void) {};
 

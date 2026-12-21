@@ -27,7 +27,8 @@ static char * simple_read_line(const char * prompt)
 bool FLAG_DEBUG=false;
 bool FLAG_RDEBUG=false;
 Debugger * debugger = 0;
-extern int yyparse();
+class Engine;
+extern int yyparse(Engine * engine, class PAPI * papi);
 
 vector<string> autocompletion;
 
@@ -59,19 +60,19 @@ void Debugger::init(void)
     autocompletion.push_back("apply");
     autocompletion.push_back("verbosity");
 
-    literaltablecit i, e =parser_api->domain->getEndLiteral();
+    literaltablecit i, e =engine->getDomain()->getEndLiteral();
 
-    for(i=parser_api->domain->getBeginLiteral(); i != e; i++) {
+    for(i=engine->getDomain()->getBeginLiteral(); i != e; i++) {
         autocompletion.push_back((*i).second->getName());
     }
 
-    typetablecit it, et = parser_api->domain->getEndType();
-    for(it=parser_api->domain->getBeginType(); it != et; it++) {
+    typetablecit it, et = engine->getDomain()->getEndType();
+    for(it=engine->getDomain()->getBeginType(); it != et; it++) {
         autocompletion.push_back((*it)->getName());
     }
 
-    tasktablecit b, ee = parser_api->domain->getEndTask();
-    for(b=parser_api->domain->getBeginTask(); b != ee; b++) {
+    tasktablecit b, ee = engine->getDomain()->getEndTask();
+    for(b=engine->getDomain()->getBeginTask(); b != ee; b++) {
         autocompletion.push_back((*b).second->getName());
     }
 };
@@ -103,7 +104,7 @@ char * command_generator (const char * text,int state)
     return ((char *)NULL);
 }
 
-Debugger::Debugger(void){
+Debugger::Debugger(Engine * e) : SessionObject(e) {
     next = true;
     nexp = false;
     tmpdir = "./";
@@ -153,9 +154,9 @@ int Debugger::prompt(Plan * plan)
         while(!cont && !next && !nexp)
         {
             if(!lexer)
-                lexer = new MyLexer();
-            lexer->switch_streams(preprocessLine(),errflow);
-            yyparse();
+                lexer = new MyLexer(0, 0, engine);
+            lexer->switch_streams(preprocessLine(),errStream());
+            yyparse(engine, engine->getAPI());
         }
 
     }
@@ -167,9 +168,9 @@ istream * Debugger::preprocessLine(void){
 
     for(int i=0; i < (int) displayList.size() && enabledDisplays[i]; i++)
     {
-        *errflow << "Display " << i << "::";
-        displayList[i]->print(errflow);
-        *errflow << endl;
+        *errStream() << "Display " << i << "::";
+        displayList[i]->print(errStream());
+        *errStream() << endl;
         printSymbol(displayList[i]);
     }
     string read="";
@@ -188,40 +189,40 @@ istream * Debugger::preprocessLine(void){
 
 void Debugger::printState(void) const
 {
-    plan->getState()->print(errflow);
+    plan->getState()->print(errStream());
 }
 
 void Debugger::printAgenda(void) const{
     const VAgenda * agenda = plan->getCurrentAgenda();
     VAgenda::const_iterator kk, jj;
 
-    plan->getTaskNetwork()->printAgenda(errflow,0,agenda);
+    plan->getTaskNetwork()->printAgenda(errStream(),0,agenda);
 
-    *errflow << "===========" << endl;
+    *errStream() << "===========" << endl;
     if(agenda->size() > 0){
-        *errflow << endl << "Not explored (" << agenda->size() << "): ";
+        *errStream() << endl << "Not explored (" << agenda->size() << "): ";
         kk = agenda->end();
         for(jj = agenda->begin(); jj != kk; jj++)
-            *errflow << " " << (*jj).first;
-        *errflow <<  endl;
+            *errStream() << " " << (*jj).first;
+        *errStream() <<  endl;
     }
     else{
-        *errflow << "Agenda is empty" << endl;
+        *errStream() << "Agenda is empty" << endl;
     }
 }
 
 void Debugger::printPlan(void) const
 {
-    for_each(plan->getCurrentPlan()->begin(),plan->getCurrentPlan()->end(),PrintHead<Task,TaskNetwork>(errflow,0,plan->getTaskNetwork()));
+    for_each(plan->getCurrentPlan()->begin(),plan->getCurrentPlan()->end(),PrintHead<Task,TaskNetwork>(errStream(),0,plan->getTaskNetwork()));
 }
 
 void Debugger::printDisplays(void) const
 {
     for(int i=0; i < (int) displayList.size(); i++)
     {
-        *errflow << "Display " << i << "::";
-        displayList[i]->print(errflow);
-        *errflow << endl;
+        *errStream() << "Display " << i << "::";
+        displayList[i]->print(errStream());
+        *errStream() << endl;
     }
 }
 
@@ -230,7 +231,7 @@ void Debugger::printLiteral(const LiteralGoal * lg) const{
     // literales del estado que coinciden con mi nombre
     ISTable_range  r = plan->getState()->getRange(lg->getId());
     // axiomas del dominio que coinciden con mi nombre
-    AxiomTableRange ra = parser_api->domain->getAxiomRange(lg->getId());
+    AxiomTableRange ra = engine->getDomain()->getAxiomRange(lg->getId());
 
     bool matching=false;
 
@@ -242,19 +243,19 @@ void Debugger::printLiteral(const LiteralGoal * lg) const{
         e = r.second;
         for(i = r.first; i != e; i++)
             if((*i).second->getPol()){
-                if(unify((*i).second->getParameters(),lg->getParameters())){
+                if(unify(engine, (*i).second->getParameters(),lg->getParameters())){
                     matching = true;
-                    (*i).second->printL(errflow,0);
-                    *errflow << endl;
+                    (*i).second->printL(errStream(),0);
+                    *errStream() << endl;
                 }
             }
 
         ea = ra.second;
         for(ba = ra.first; ba!= ea; ba++)
-            if(unify((*ba).second->getParameters(),lg->getParameters())){
+            if(unify(engine, (*ba).second->getParameters(),lg->getParameters())){
                 matching = true;
-                (*ba).second->print(errflow,0);
-                *errflow << endl;
+                (*ba).second->print(errStream(),0);
+                *errStream() << endl;
             }
 
         TPlan::const_iterator j, k = plan->getCurrentPlan()->end();
@@ -263,12 +264,12 @@ void Debugger::printLiteral(const LiteralGoal * lg) const{
             const Task * t = plan->getTaskNetwork()->getTask(*j);
             if(strcasecmp(t->getName(), lg->getName()) == 0)
             {
-                if(unify(t->getParameters(),lg->getParameters()))
+                if(unify(engine, t->getParameters(),lg->getParameters()))
                 {
                     matching = true;
-                    *errflow << "Found in plan: " << endl;
-                    t->print(errflow);
-                    *errflow << endl;
+                    *errStream() << "Found in plan: " << endl;
+                    t->print(errStream());
+                    *errStream() << endl;
                 }
             }
         }
@@ -280,12 +281,12 @@ void Debugger::printLiteral(const LiteralGoal * lg) const{
             const Task * t = plan->getTaskNetwork()->getTask((*jj).first);
             if(strcasecmp(t->getName(), lg->getName()) == 0)
             {
-                if(unify(t->getParameters(),lg->getParameters()))
+                if(unify(engine, t->getParameters(),lg->getParameters()))
                 {
                     matching = true;
-                    *errflow << "Found in agenda: " << endl;
-                    t->print(errflow);
-                    *errflow << endl;
+                    *errStream() << "Found in agenda: " << endl;
+                    t->print(errStream());
+                    *errStream() << endl;
                 }
             }
         }
@@ -295,10 +296,10 @@ void Debugger::printLiteral(const LiteralGoal * lg) const{
     {
         e = r.second;
         for(i = r.first;i != e; i++)
-            if(unify((*i).second->getParameters(),lg->getParameters()))
+            if(unify(engine, (*i).second->getParameters(),lg->getParameters()))
                 if(!(*i).second->getPol()){
-                    (*i).second->printL(errflow,0);
-                    *errflow << endl;
+                    (*i).second->printL(errStream(),0);
+                    *errStream() << endl;
                     matching = true;
                 }
     }
@@ -348,17 +349,17 @@ void Debugger::printOptions(void) const
         int c = 0;
         for(i = options->begin(); i != e; i++, c++)
         {
-            *errflow << "[" << c << "] " << (*i) << endl;
+            *errStream() << "[" << c << "] " << (*i) << endl;
         }
     }
     else
     {
-        *errflow << "Next task(s) in agenda: ";
+        *errStream() << "Next task(s) in agenda: ";
         VAgenda::const_iterator i;
         for(i = plan->getCurrentAgenda()->begin(); i != plan->getCurrentAgenda()->end(); i++){
-            *errflow << (*i).first << " ";
+            *errStream() << (*i).first << " ";
         }
-        *errflow << endl;
+        *errStream() << endl;
     }
 }
 
@@ -369,7 +370,7 @@ void Debugger::select(int option)
         if(option >= 0 && option < (int) options->size())
             this->option = option;
         else
-            *errflow << "Error: Option must be between [0 and " << options->size() << ")." << endl;
+            *errStream() << "Error: Option must be between [0 and " << options->size() << ")." << endl;
     }
     else
     {
@@ -383,7 +384,7 @@ void Debugger::select(int option)
             }
         }
         if(!find)
-            *errflow << "Selected task not in agenda." << endl;
+            *errStream() << "Selected task not in agenda." << endl;
     }
 }
 
@@ -391,27 +392,27 @@ void Debugger::describeSymbol(DisplayElement * exp)
 {
     if(exp->goal){
         LiteralGoal * lg = (LiteralGoal *) exp->goal;
-        LiteralTableRange  r = parser_api->domain->getLiteralRange((parser_api->domain->ldictionary).find(lg->getName())->second);
+        LiteralTableRange  r = engine->getDomain()->getLiteralRange((engine->getDomain()->ldictionary).find(lg->getName())->second);
 
         for(literaltablecit i = r.first; i != r.second; i++)
         {
-            if(unify((*i).second->getParameters(),lg->getParameters()))
+            if(unify(engine, (*i).second->getParameters(),lg->getParameters()))
             {
                 // imprimir el literal
-                *errflow << "Found in State: " << endl;
-                (*i).second->printL(errflow);
-                *errflow << endl;
+                *errStream() << "Found in State: " << endl;
+                (*i).second->printL(errStream());
+                *errStream() << endl;
             }
         }
 
-        TaskTableRange tr = parser_api->domain->getTaskRange((parser_api->domain->ldictionary).find(lg->getName())->second);
+        TaskTableRange tr = engine->getDomain()->getTaskRange((engine->getDomain()->ldictionary).find(lg->getName())->second);
 
         for(tasktablecit k = tr.first; k != tr.second; k++)
         {
-            if(unify((*k).second->getParameters(),lg->getParameters()))
+            if(unify(engine, (*k).second->getParameters(),lg->getParameters()))
             {
-                (*k).second->print(errflow);
-                *errflow << endl;
+                (*k).second->print(errStream());
+                *errStream() << endl;
             }
         }
     }
@@ -419,28 +420,28 @@ void Debugger::describeSymbol(DisplayElement * exp)
 
 void Debugger::describeSymbol(const char * name)
 {
-    *errflow << endl << endl << "Describe " << name << endl;
-    LiteralTableRange  r = parser_api->domain->getLiteralRange((parser_api->domain->ldictionary).find(name)->second);
+    *errStream() << endl << endl << "Describe " << name << endl;
+    LiteralTableRange  r = engine->getDomain()->getLiteralRange((engine->getDomain()->ldictionary).find(name)->second);
 
     for(literaltablecit i = r.first; i != r.second; i++)
     {
-        (*i).second->printL(errflow);
-        *errflow << endl;
+        (*i).second->printL(errStream());
+        *errStream() << endl;
     }
 
-    TaskTableRange tr = parser_api->domain->getTaskRange((parser_api->domain->ldictionary).find(name)->second);
+    TaskTableRange tr = engine->getDomain()->getTaskRange((engine->getDomain()->ldictionary).find(name)->second);
 
     for(tasktablecit k = tr.first; k != tr.second; k++)
     {
-        (*k).second->print(errflow);
-        *errflow << endl;
+        (*k).second->print(errStream());
+        *errStream() << endl;
     }
 
-    const Type * typ = parser_api->domain->getType(name);
+    const Type * typ = engine->getDomain()->getType(name);
     if(typ)
     {
-        typ->print(errflow);
-        *errflow << endl;
+        typ->print(errStream());
+        *errStream() << endl;
     }
 };
 
@@ -465,12 +466,12 @@ bool Debugger::testBreakpoints(Stage stage,const StackNode * n ){
     int i, s = breakpointList.size();
     for(i=0; i<s; i++){
         if(enabledBreakpoints[i]){
-            Unifier u;
+            Unifier u(engine);
             UnifierTable * ut;
             if(breakpointList[i]->goal){
                 if((ut = breakpointList[i]->goal->getUnifiers(plan->getState(),&u,true,0))){
                     if(ut && !ut->isEmpty()){
-                        *errflow << "Breakpoint " << i << " reached." << endl;
+                        *errStream() << "Breakpoint " << i << " reached." << endl;
                         return true;
                     }
                     if(ut)
@@ -481,8 +482,8 @@ bool Debugger::testBreakpoints(Stage stage,const StackNode * n ){
                         LiteralGoal * lg = (LiteralGoal *) breakpointList[i]->goal;
                         const Task * father = plan->getTaskNetwork()->getTask(n->taskid);
                         if(father->getId() == lg->getId())
-                            if(unify(father->getParameters(),lg->getParameters())){
-                                *errflow << "Breakpoint " << i << " reached." << endl;
+                            if(unify(engine, father->getParameters(),lg->getParameters())){
+                                *errStream() << "Breakpoint " << i << " reached." << endl;
                                 return true;
                             }
                     }
@@ -494,8 +495,8 @@ bool Debugger::testBreakpoints(Stage stage,const StackNode * n ){
                         if(father->isCompoundTask() && father->getId() == lg->getId()){
                             const Method * m = (*(n->methods))[n->mpos];
                             if(strcasecmp(m->getName(),breakpointList[i]->name.c_str()) == 0)
-                                if(unify(father->getParameters(),lg->getParameters())){
-                                    *errflow << "Breakpoint " << i << " reached." << endl;
+                                if(unify(engine, father->getParameters(),lg->getParameters())){
+                                    *errStream() << "Breakpoint " << i << " reached." << endl;
                                     return true;
                                 }
                         }
@@ -508,24 +509,24 @@ bool Debugger::testBreakpoints(Stage stage,const StackNode * n ){
 };
 
 void Debugger::eval(const Goal * g) const {
-    Unifier u;
+    Unifier u(engine);
     UnifierTable * ut;
 
     if(g){
-        *errflow << "Evaluating: ";
-        g->print(errflow);
-        *errflow << endl;
+        *errStream() << "Evaluating: ";
+        g->print(errStream());
+        *errStream() << endl;
         if((ut = g->getUnifiers(plan->getState(),&u,true,0))){
             if(ut && !ut->isEmpty()){
-                ut->print(errflow);
+                ut->print(errStream());
             }
             else
-                *errflow << "No unification" << endl;
+                *errStream() << "No unification" << endl;
             if(ut)
                 delete ut;
         }
         else
-            *errflow << "No unification" << endl;
+            *errStream() << "No unification" << endl;
     }
 };
 
@@ -546,13 +547,13 @@ struct PrintUndoElementln2
 };
 
 void Debugger::apply(Effect * e) const {
-    Unifier u;
+    Unifier u(engine);
     VUndo undo;
 
     if(e){
         if(e->apply(plan->getModificableState(),&undo,0)){
             PrimitiveTask::commitEffects(plan->getModificableState(),&undo,0);
-            for_each(undo.begin(),undo.end(),PrintUndoElementln2(errflow));
+            for_each(undo.begin(),undo.end(),PrintUndoElementln2(errStream()));
         }
     }
 };
@@ -574,13 +575,13 @@ void Debugger::printBreakpoints(void) const
 {
     for(int i=0; i < (int) breakpointList.size(); i++)
     {
-        *errflow << "Breakpoint " << i << "::";
+        *errStream() << "Breakpoint " << i << "::";
         if(enabledBreakpoints[i])
-            *errflow << "<enabled>";
+            *errStream() << "<enabled>";
         else
-            *errflow << "<disabled>";
-        breakpointList[i]->print(errflow);
-        *errflow << endl;
+            *errStream() << "<disabled>";
+        breakpointList[i]->print(errStream());
+        *errStream() << endl;
     }
 }
 
@@ -588,15 +589,15 @@ void Debugger::printBreakpoint(int index) const
 {
     if(index >= 0 && index < (int) breakpointList.size())
     {
-        *errflow << "Breakpoint " << index << "::";
-        breakpointList[index]->print(errflow);
-        *errflow << endl;
+        *errStream() << "Breakpoint " << index << "::";
+        breakpointList[index]->print(errStream());
+        *errStream() << endl;
     }
 }
 
 void Debugger::printTermtable(void) const
 {
-    parser_api->termtable->print(errflow);
+    engine->getTermTable()->print(errStream());
 };
 
 void Debugger::plotPlan(void)
@@ -605,7 +606,7 @@ void Debugger::plotPlan(void)
     tmp->open((tmpdir + "out.dot").c_str(),ios::out);
     if(!tmp->is_open())
     {
-        *errflow << "Unable to open file: " << tmpdir + "out.dot" << "\n";
+        *errStream() << "Unable to open file: " << tmpdir + "out.dot" << "\n";
         return;
     }
 
@@ -648,7 +649,7 @@ void Debugger::plotCausal(void)
     tmp->open((tmpdir + "out.dot").c_str(),ios::out);
     if(!tmp->is_open())
     {
-        *errflow << "Unable to open file: " << tmpdir + "out.dot" << "\n";
+        *errStream() << "Unable to open file: " << tmpdir + "out.dot" << "\n";
         return;
     }
 
@@ -662,11 +663,11 @@ void Debugger::plotCausal(void)
 }
 
 void Debugger::printPredicates(void) const{
-    for_each(parser_api->domain->getBeginLiteral(),parser_api->domain->getEndLiteral(),PrintL<Literal>(errflow));
+    for_each(engine->getDomain()->getBeginLiteral(),engine->getDomain()->getEndLiteral(),PrintL<Literal>(errStream()));
 };
 
 void Debugger::printTasks(void) const{
-    for_each(parser_api->domain->getBeginTask(),parser_api->domain->getEndTask(),PrintHead<Task,TaskNetwork>(errflow));
+    for_each(engine->getDomain()->getBeginTask(),engine->getDomain()->getEndTask(),PrintHead<Task,TaskNetwork>(errStream()));
 };
 
 int Debugger::selectFromAgenda(Plan * p){

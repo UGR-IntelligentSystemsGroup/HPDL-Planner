@@ -119,7 +119,7 @@ if(HPDL_BUILD_TESTS)
     salida_texto salida_xml salida_json arbol format_output format_output_repeat
     format_output_order panda_valida
     includes_resueltos gramatica_sincronizada sin_python2 layout
-    sin_flex_bison_en_cmake parser_reproducible)
+    sin_flex_bison_en_cmake parser_reproducible sin_bridge)
   foreach(t ${HPDL_TESTS})
     add_test(NAME ${t}
              COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_tests.sh"

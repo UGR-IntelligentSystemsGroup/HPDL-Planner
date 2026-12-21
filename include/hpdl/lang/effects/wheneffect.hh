@@ -20,8 +20,8 @@ class WhenEffect : public Effect
 	/**
 	  @brief Constructor.
 	  */
-	WhenEffect(const WhenEffect *eff);
-	WhenEffect(Goal *g, Effect *eff);
+	WhenEffect(Engine * e, const WhenEffect *eff);
+	WhenEffect(Engine * e, Goal *g, Effect *eff);
 
 	/**
 	  @brief Devuelve el objetivo del when.

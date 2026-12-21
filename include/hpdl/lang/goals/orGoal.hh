@@ -12,9 +12,9 @@ using namespace std;
 class OrGoal :public ContainerGoal
 {
     public:
-	   OrGoal(void) :ContainerGoal() {};
+	   explicit OrGoal(Engine * e = 0) : SessionObject(e), ContainerGoal(e) {};
 
-	   OrGoal(const OrGoal * ag);
+	   OrGoal(Engine * e, const OrGoal * ag);
 
            virtual ~OrGoal(void);
 	

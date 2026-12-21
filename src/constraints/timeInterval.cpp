@@ -3,13 +3,13 @@
 #include "hpdl/constraints/timeInterval.hh"
 #include "hpdl/common/constants.hh"
 
-TimeInterval::TimeInterval(void)
+TimeInterval::TimeInterval(Engine * e) : SessionObject(e)
 {
     start = 0;
     end = 0;
 };
 
-TimeInterval::TimeInterval(const TimeInterval * other)
+TimeInterval::TimeInterval(Engine * e, const TimeInterval * other) : SessionObject(e)
 {
     start = 0;
     end = 0;
@@ -33,15 +33,15 @@ void TimeInterval::setEnd(Evaluable * e){
 };
 
 void TimeInterval::setStart(double s){
-    start = new FluentNumber(s);
+    start = new FluentNumber(engine, s);
 };
 
 void TimeInterval::setEnd(double e){
-    end = new FluentNumber(e);
+    end = new FluentNumber(engine, e);
 };
 
 TimeInterval * TimeInterval::clone(void) const {
-    return new TimeInterval(this);
+    return new TimeInterval(engine, this);
 };
 
 void TimeInterval::print(ostream * os, int nindent) const{

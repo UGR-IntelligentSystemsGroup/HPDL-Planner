@@ -26,7 +26,7 @@ class PyDefFunction: public Literal
        * @param id el identificador de la instancia
        * @param mid el metaidentificador
        */
-      PyDefFunction(int id, int mid);
+      PyDefFunction(Engine * e, int id, int mid);
 
       /**
        * Constructor de clase.
@@ -34,7 +34,7 @@ class PyDefFunction: public Literal
        * @param mid el metaidentificador
        * @param parameters Una lista de par�metros 
        */
-      PyDefFunction(int id, int mid, const KeyList * parameters);
+      PyDefFunction(Engine * e, int id, int mid, const KeyList * parameters);
 
       /**
        * Destructor de la clase.

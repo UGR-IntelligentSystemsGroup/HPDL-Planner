@@ -6,8 +6,8 @@
 class CutGoal: public Goal
 {
     public:
-	CutGoal(void) :Goal() {goal=0;};
-	CutGoal(const CutGoal * cg) :Goal(cg) {if(cg->goal) goal = (Goal *)cg->goal->clone(); else goal=0;};
+	CutGoal(Engine * e, Goal * g = 0) : SessionObject(e), Goal(e) {goal=g;};
+	CutGoal(Engine * e, const CutGoal * cg) : SessionObject(e), Goal(e, cg) {if(cg->goal) goal = (Goal *)cg->goal->clone(); else goal=0;};
 	virtual ~CutGoal(void) {delete goal;};
 
 	virtual bool isCutGoal(void) const {return true;};
@@ -63,7 +63,7 @@ class CutGoal: public Goal
 
 	virtual Expression* clone() const
 	{
-	    return (Expression *) new CutGoal(this);
+	    return (Expression *) new CutGoal(engine, this);
 	};
     protected:
 	Goal * goal;

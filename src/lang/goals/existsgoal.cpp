@@ -3,28 +3,28 @@
 #include "hpdl/common/variablesymbol.hh"
 #include "hpdl/common/header.hh"
 
-ExistsGoal::ExistsGoal(Goal *g, bool pol)
-    :Goal(), ParameterContainer()
+ExistsGoal::ExistsGoal(Engine * e, Goal *g, bool pol)
+    : SessionObject(e), Goal(e), ParameterContainer(e)
 {
   goal = g;
   polarity = pol;
 }
 
-ExistsGoal::ExistsGoal(Goal *g, bool pol, const KeyList * p)
-    :Goal(), ParameterContainer(p)
+ExistsGoal::ExistsGoal(Engine * e, Goal *g, bool pol, const KeyList * p)
+    : SessionObject(e), Goal(e), ParameterContainer(e, p)
 {
   goal = g;
   polarity = pol;
 }
 
-ExistsGoal::ExistsGoal(void)
-    :Goal(), ParameterContainer()
+ExistsGoal::ExistsGoal(Engine * e)
+    : SessionObject(e), Goal(e), ParameterContainer(e)
 {
     goal = 0;
 }
 
-ExistsGoal::ExistsGoal(const ExistsGoal * cp)
-    :Goal(cp), ParameterContainer(cp)
+ExistsGoal::ExistsGoal(Engine * e, const ExistsGoal * cp)
+    : SessionObject(e), Goal(e, cp), ParameterContainer(e, cp)
 {
     if(cp->goal)
 	goal = (Goal *) cp->goal->clone();
@@ -34,7 +34,7 @@ ExistsGoal::ExistsGoal(const ExistsGoal * cp)
 
 Expression * ExistsGoal::clone(void) const
 {
- return new ExistsGoal(this);
+ return new ExistsGoal(engine, this);
 }
 
 void ExistsGoal::print(ostream * os, int indent) const
@@ -50,7 +50,7 @@ void ExistsGoal::print(ostream * os, int indent) const
 	if(!polarity)
 		*os << "(not ";
 	*os << "(exists (";
-	for_each(parameters.begin(),parameters.end(),PrintKey(os));
+	for_each(parameters.begin(),parameters.end(),PrintKey(os, engine));
 	*os << ") " << endl;
 	goal->print(os,indent + NINDENT);
 	*os << s << ")";
@@ -71,7 +71,7 @@ void ExistsGoal::toxml(XmlWriter * writer) const{
     if(isTimed())
 	time->toxml(writer);
 
-    for_each(parameters.begin(),parameters.end(),ToXMLKey(writer));
+    for_each(parameters.begin(),parameters.end(),ToXMLKey(writer, engine));
     goal->toxml(writer);
     writer->endTag();
 }
@@ -80,7 +80,7 @@ pkey ExistsGoal::getTermId(const char * name) const
 {
     keylistcit pit;
     pkey k;
-    pit = find_if(parameters.begin(),parameters.end(),HasName(name));
+    pit = find_if(parameters.begin(),parameters.end(),HasName(name, engine));
     if(pit != parameters.end())
         return (*pit);
 
@@ -120,7 +120,7 @@ UnifierTable *ExistsGoal::getUnifiers(const State * sta, const Unifier *context,
 	aux = context->clone();
     }
     else{
-	aux = new Unifier();
+	aux = new Unifier(engine);
     }
 
     Protection  p;
@@ -181,20 +181,20 @@ void ExistsGoal::test(const State * sta, Unifier * context, UnifierTable * ut, b
         }
     }
 
-    if(!parser_api->termtable->isVariable(parameters[pos]))
+    if(!engine->getTermTable()->isVariable(parameters[pos]))
 	test(sta,context,ut,inheritPolarity,p,pos+1);
     else{
 	// para la variable cuantificada que toque en la llamada recursiva
-	VariableSymbol * v = (VariableSymbol *) parser_api->termtable->getVariable(parameters[pos]);
+	VariableSymbol * v = (VariableSymbol *) engine->getTermTable()->getVariable(parameters[pos]);
 
 	// obtener todas las constantes que son del tipo de la variable
 	if(v->isObjectType())
 	{
-	    if(parser_api->termtable->constants.empty())
+	    if(engine->getTermTable()->constants.empty())
 		return;
 	    constantTable::const_iterator j, je;
-	    je = parser_api->termtable->constants.end();
-	    for(j = parser_api->termtable->constants.begin(); j != je; j++){
+	    je = engine->getTermTable()->constants.end();
+	    for(j = engine->getTermTable()->constants.begin(); j != je; j++){
 		nc = context->clone();
 		nc->addFSubstitution(v->getId(),make_pair((*j)->getId(),0));
 		test(sta,nc,ut,inheritPolarity,p,pos+1);

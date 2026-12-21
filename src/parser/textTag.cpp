@@ -1,7 +1,7 @@
 #include "hpdl/parser/textTag.hh"
 
 // función para hacer el procesado de los metatags de texto interpretado
-string processTextTag(const string & input, const ParameterContainer * pc) {
+string processTextTag(Engine * engine, const string & input, const ParameterContainer * pc) {
     string output;
     vector<pair<pair<int,int>, string> > counters;
     keylistcit bk, ek;
@@ -12,7 +12,7 @@ string processTextTag(const string & input, const ParameterContainer * pc) {
     if(pc){
 	ek = pc->parametersEnd();
 	for(bk = pc->parametersBegin(); bk!=ek; bk++){
-	    output = parser_api->termtable->getTerm(*bk)->getName();
+	    output = engine->getTermTable()->getTerm(*bk)->getName();
 	    output = output.substr(1,output.size());
 	    counters.push_back(make_pair(make_pair(0,output.size()),output));
 	}

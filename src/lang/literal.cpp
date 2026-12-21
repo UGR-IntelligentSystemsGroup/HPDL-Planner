@@ -8,20 +8,20 @@
 #include "hpdl/domain/problem.hh"
 #include "hpdl/lang/effects/literaleffect.hh"
 
-Literal::Literal(int id, int mid)
-    :Header(id,mid)
+Literal::Literal(Engine * e, int id, int mid)
+    : SessionObject(e), Header(e, id,mid)
 {
     producer = 0;
 }
 
-Literal::Literal(int id, int mid, const KeyList * param)
-    :Header(id,mid,param)
+Literal::Literal(Engine * e, int id, int mid, const KeyList * param)
+    : SessionObject(e), Header(e, id,mid,param)
 {
     producer = 0;
 }
 
-Literal::Literal(const Literal * other) 
-    :Header(other)
+Literal::Literal(Engine * e, const Literal * other) 
+    : SessionObject(e), Header(e, other)
 {
     producer = other->producer;
 };
@@ -41,7 +41,7 @@ void Literal::toxmlL(XmlWriter * writer) const
     writer->startTag("predicate")
 	->addAttrib("name",getName());
 
-    for_each(parameters.begin(),parameters.end(),ToXMLKey(writer));
+    for_each(parameters.begin(),parameters.end(),ToXMLKey(writer, engine));
     writer->endTag();
 };
 

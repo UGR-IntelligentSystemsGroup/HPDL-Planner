@@ -36,7 +36,7 @@ Domain::~Domain()
     for_each(typetable.begin(),typetable.end(),Delete<Type>());
 }
 
-Domain::Domain(void) {
+Domain::Domain(Engine * e) : SessionObject(e) {
     errtyping = false;
     errfluents = false;
     errdisjunctive = false;
@@ -59,8 +59,8 @@ Domain::Domain(void) {
     FLAG_TIME_START = 0;
 };
 
-Domain::Domain(const char * n)
-:name(n) {
+Domain::Domain(Engine * e, const char * n)
+: SessionObject(e), name(n) {
     errtyping = false;
     errfluents = false;
     errdisjunctive = false;
@@ -253,7 +253,7 @@ void Domain::setSuperType(const Type * base, Type * supertype) {
 
 vector<Task *> * Domain::getUnifyTask(TaskHeader * th,
         vector<VUndo *> * undo) const {
-    MetaTH * mt = (MetaTH *) parser_api->domain->metainfo[th->getMetaId()];
+    MetaTH * mt = (MetaTH *) engine->getDomain()->metainfo[th->getMetaId()];
     vector<Task *> * vt = new vector<Task *>;
     Task * tcopy;
     Unifier * u=0;
@@ -264,7 +264,7 @@ vector<Task *> * Domain::getUnifyTask(TaskHeader * th,
             // se comprob� que hab�a unificaci�n, y se comprob� que los tipos
             // encajaban.
             // A�ado las sustituciones necesarias.
-            u = new Unifier();
+            u = new Unifier(engine);
             keylistcit p,e = th->endp();
             keylistcit b = mt->candidates[0]->beginp();
             for(p = th->beginp();p!= e; p++,b++){
@@ -284,7 +284,7 @@ vector<Task *> * Domain::getUnifyTask(TaskHeader * th,
     vector<Task *>::reverse_iterator i,e = mt->candidates.rend();
     for(i=mt->candidates.rbegin();i!=e;i++){
         if((*i)->isPrimitiveTask()){
-            u = new Unifier();
+            u = new Unifier(engine);
             if(unify2((*i)->getParameters(),th->getParameters(),u)) {
                 //    cerr << "###############################################" << endl;
                 //    u->print(&cerr,0);
@@ -301,7 +301,7 @@ vector<Task *> * Domain::getUnifyTask(TaskHeader * th,
             delete u;
         }
         else {
-            if(unify(th->getParameters(),(*i)->getParameters())) {
+            if(unify(engine, th->getParameters(),(*i)->getParameters())) {
                 //    cerr << "###############################################" << endl;
                 //    u->print(&cerr,0);
                 //    cerr << "###############################################" << endl;
@@ -378,9 +378,9 @@ void Domain::print(ostream * out, int nindent) const
 
     PRINTING_CONSTANTSLIST = true;
     constablecit cb, ce;
-    ce = parser_api->termtable->constants.end();
+    ce = engine->getTermTable()->constants.end();
     *out << s << "   (:constants\n";
-    for(cb=parser_api->termtable->constants.begin();cb!=ce;cb++) {
+    for(cb=engine->getTermTable()->constants.begin();cb!=ce;cb++) {
         (*cb)->print(out, nindent);
     }
     *out << s << "   )\n\n";

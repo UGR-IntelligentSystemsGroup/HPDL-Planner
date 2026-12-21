@@ -8,10 +8,10 @@
 //Variable para controlar la impresion
 extern bool PRINTING_PRECONDITIONS;
 
-Method::Method(int mid, const CompoundTask *t, TaskNetwork * tn)
-    :ParameterContainer(t)
+Method::Method(Engine * e, int mid, const CompoundTask *t, TaskNetwork * tn)
+    : SessionObject(e), ParameterContainer(e, t)
 {
-    Unifier u;
+    Unifier u(e);
     // se a�aden referencias en la tabla de variables a los par�metros 
     // recogidos de la tarea a la cual est� asociada el m�todo.
     compoundtask = t;
@@ -21,10 +21,10 @@ Method::Method(int mid, const CompoundTask *t, TaskNetwork * tn)
     renameVars(&u,0);
 }
 
-Method::Method(const CompoundTask * ct,const Method * other )
-    :ParameterContainer(other)
+Method::Method(Engine * e, const CompoundTask * ct,const Method * other )
+    : SessionObject(e), ParameterContainer(e, other)
 {
-    Unifier u;
+    Unifier u(e);
     compoundtask = ct;
     precondition = 0;
     tasknetwork = 0;
@@ -112,7 +112,7 @@ void Method::toxml(XmlWriter * writer) const{
 
 Method * Method::clone(const CompoundTask * ct) const
 {
-    return new Method(ct,this);
+    return new Method(engine, ct,this);
 }
 
 pkey Method::getTermId(const char * name) const
@@ -165,18 +165,18 @@ void Method::renameVars(Unifier * u, VUndo * undo)
 }
 
 const char * Method::getName(void) const 
-{return parser_api->domain->getMetaName(metaid);};
+{return engine->getDomain()->getMetaName(metaid);};
 
 void Method::setName(const char * n) 
-{parser_api->domain->setMetaName(metaid,n);};
+{engine->getDomain()->setMetaName(metaid,n);};
 
 bool Method::isReachable(ostream * err) const
 {
     if(precondition) {
         if(!precondition->isReachable(err,true)){
 	    *err << "In action: " << getName() << " defined near or in: ";
-	    *err << "[" << parser_api->files[parser_api->domain->metainfo[getMetaId()]->fileid] << "]";
-	    *err << ":" << parser_api->domain->metainfo[getMetaId()]->linenumber << endl;
+	    *err << "[" << engine->getAPI()->files[engine->getDomain()->metainfo[getMetaId()]->fileid] << "]";
+	    *err << ":" << engine->getDomain()->metainfo[getMetaId()]->linenumber << endl;
 	    return false;
 	}
 	else

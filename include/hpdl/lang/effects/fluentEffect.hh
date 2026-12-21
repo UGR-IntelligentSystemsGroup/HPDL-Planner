@@ -20,12 +20,12 @@ class FluentEffect: public Effect, public TimeStamped
 	/**
 	 * Constructor por defecto
 	 */
-	FluentEffect(FOperation o, FluentLiteral * fhead, Evaluable * fexp);
+	FluentEffect(Engine * e, FOperation o, FluentLiteral * fhead, Evaluable * fexp);
 
 	/**
 	 * El constructor de copia
 	 */
-	FluentEffect(const FluentEffect * fo);
+	FluentEffect(Engine * e, const FluentEffect * fo);
 
 	/**
 	 * Destructor de la clase.
@@ -47,7 +47,7 @@ class FluentEffect: public Effect, public TimeStamped
 
 	virtual void print(ostream * out, int indent=0) const;
 	virtual void toxml(XmlWriter * writer) const;
-	virtual Expression * clone(void) const {return new FluentEffect(this);};
+	virtual Expression * clone(void) const {return new FluentEffect(engine, this);};
 
 	virtual void renameVars(Unifier * u,VUndo * undo);
 	virtual pkey getTermId(const char * name) const;

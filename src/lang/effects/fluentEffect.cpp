@@ -11,15 +11,15 @@ extern bool PRINT_NUMBERTYPE;
 extern bool PRINT_OBJECTTYPE;
 extern bool PRINT_DEFINEDTYPES;
 
-FluentEffect::FluentEffect(FOperation o, FluentLiteral * fhead, Evaluable * fexp) 
-    :Effect(), TimeStamped() 
+FluentEffect::FluentEffect(Engine * e, FOperation o, FluentLiteral * fhead, Evaluable * fexp) 
+    : SessionObject(e), Effect(e), TimeStamped() 
 {
     op=o;f=fhead; 
     exp=fexp;
 };
 
-FluentEffect::FluentEffect(const FluentEffect * fo) 
-    :Effect(fo),TimeStamped(fo)
+FluentEffect::FluentEffect(Engine * e, const FluentEffect * fo) 
+    : SessionObject(e), Effect(e, fo),TimeStamped(fo)
 {
     op = fo->op; 
     f = (FluentLiteral *) fo->f->cloneEvaluable(); 
@@ -29,7 +29,7 @@ FluentEffect::FluentEffect(const FluentEffect * fo)
 bool FluentEffect::apply(State *sta, VUndo * undo, Unifier * uf)
 {
     // evaluar la expresi�n
-    Unifier context;
+    Unifier context(engine);
     pkey ret = exp->eval(sta,&context);
 
     UndoARLiteralState * u;
@@ -42,17 +42,17 @@ bool FluentEffect::apply(State *sta, VUndo * undo, Unifier * uf)
     if((i=find_if(range.first,range.second,EqualLit(f->getParameters()))) == range.second){
 	// no se encontr� una funci�n que unifique, en el estado...
 	// la a�adimos
-	ref =  new Function(f->getId(),f->getMetaId(),false,0,f->getParameters());
+	ref =  new Function(engine, f->getId(),f->getMetaId(),false,0,f->getParameters());
 	// comprobar que no se cuelen variables libres.
 	if(f->hasVariables())
 	{
 	    // insultar al personal y abortar.
-	    *errflow << "Runtime error: Trying to assert a fluent-function in the current state with unbound vars." << endl;
-	    f->printEvaluable(errflow,NINDENT);
+	    *errStream() << "Runtime error: Trying to assert a fluent-function in the current state with unbound vars." << endl;
+	    f->printEvaluable(errStream(),NINDENT);
 	    exit(EXIT_FAILURE);
 	}
 	sta->addLiteral(ref);
-	u = new UndoARLiteralState(ref,true);
+	u = new UndoARLiteralState(engine, ref,true);
 	u->time = evalTime();
 	undo->push_back(u);
     }
@@ -64,13 +64,13 @@ bool FluentEffect::apply(State *sta, VUndo * undo, Unifier * uf)
 	new_time = time->cloneEvaluable();
 	old_time = ref->getModificableTime();
 	ref->setTime(new_time);
-	undo->push_back(new UndoChangeTime(ref,old_time,new_time));
+	undo->push_back(new UndoChangeTime(engine, ref,old_time,new_time));
     }
     pkey curr;
     switch(op)
     {
 	case FASSIGN:
-	    uc = new UndoChangeValue(ref,-1,ref->getValue(),ret);
+	    uc = new UndoChangeValue(engine, ref,-1,ref->getValue(),ret);
 	    undo->push_back(uc);
 	    uc->time = evalTime();
 	    ref->setValue(ret);
@@ -79,7 +79,7 @@ bool FluentEffect::apply(State *sta, VUndo * undo, Unifier * uf)
 	    curr = ref->getValue();
 	    if(ret.first == -1 && curr.first == -1){
 		ret.second = ret.second*curr.second;
-		uc = new UndoChangeValue(ref,-1,curr,ret);
+		uc = new UndoChangeValue(engine, ref,-1,curr,ret);
 		undo->push_back(uc);
 		uc->time = evalTime();
 		ref->setValue(ret);
@@ -90,7 +90,7 @@ bool FluentEffect::apply(State *sta, VUndo * undo, Unifier * uf)
 	    if(ret.first == -1 && curr.first == -1){
 		if(curr.second != 0) {
 		    ret.second = curr.second/ret.second;
-		    uc = new UndoChangeValue(ref,-1,curr,ret);
+		    uc = new UndoChangeValue(engine, ref,-1,curr,ret);
 		    undo->push_back(uc);
 		    uc->time = evalTime();
 		    ref->setValue(ret);
@@ -101,7 +101,7 @@ bool FluentEffect::apply(State *sta, VUndo * undo, Unifier * uf)
 	    curr = ref->getValue();
 	    if(ret.first == -1 && curr.first == -1){
 		ret.second = ret.second + curr.second;
-		uc = new UndoChangeValue(ref,-1,curr,ret);
+		uc = new UndoChangeValue(engine, ref,-1,curr,ret);
 		undo->push_back(uc);
 		uc->time = evalTime();
 		ref->setValue(ret);
@@ -111,7 +111,7 @@ bool FluentEffect::apply(State *sta, VUndo * undo, Unifier * uf)
 	    curr = ref->getValue();
 	    if(ret.first == -1 && curr.first == -1){
 		ret.second = curr.second - ret.second;
-		uc = new UndoChangeValue(ref,-1,curr,ret);
+		uc = new UndoChangeValue(engine, ref,-1,curr,ret);
 		undo->push_back(uc);
 		uc->time = evalTime();
 		ref->setValue(ret);
@@ -124,7 +124,7 @@ bool FluentEffect::apply(State *sta, VUndo * undo, Unifier * uf)
 bool FluentEffect::provides(const Literal * l) const
 {
     if(l->getId() == f->getId())
-	if(unify(f->getParameters(),l->getParameters()))
+	if(unify(engine, f->getParameters(),l->getParameters()))
 	    return true;
     return false;
 };

@@ -13,9 +13,8 @@ using namespace std;
 class BoundGoal: public Goal
 {
     public:
-	BoundGoal(void) :Goal() {};
-	BoundGoal(FluentVar * v, Evaluable * e) :Goal() {var=v; exp=e;};
-	BoundGoal(const BoundGoal * o); 
+	BoundGoal(Engine * e, FluentVar * v = 0, Evaluable * exp = 0) : SessionObject(e), Goal(e) {var=v; this->exp=exp;};
+	BoundGoal(Engine * e, const BoundGoal * o); 
 	virtual ~BoundGoal(void) {delete var; delete exp;};
 
 	virtual bool isBoundGoal(void) const {return true;};

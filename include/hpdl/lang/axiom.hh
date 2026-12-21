@@ -15,19 +15,19 @@ class Axiom: public Header
     /**
       @brief Constructor
       */
-    Axiom(void) :Header() {goal=0;code=0;};
+    explicit Axiom(Engine * e = 0) : SessionObject(e), Header(e) {goal=0;code=0;};
 
-    Axiom(int id, int mid) :Header(id,mid) {goal=0;code=0;};
+    Axiom(Engine * e, int id, int mid) : SessionObject(e), Header(e, id,mid) {goal=0;code=0;};
 
-    Axiom(int id, int mid, const KeyList * v) :Header(id,mid,v) {goal=0;code=0;};
+    Axiom(Engine * e, int id, int mid, const KeyList * v) : SessionObject(e), Header(e, id,mid,v) {goal=0;code=0;};
 
-    Axiom(int id, int mid, const KeyList * v, Goal * g) :Header(id,mid,v) {goal=g;code=0;};
+    Axiom(Engine * e, int id, int mid, const KeyList * v, Goal * g) : SessionObject(e), Header(e, id,mid,v) {goal=g;code=0;};
 
     /**
      * El constructor de copia.
      * /param other. El objeto a clonar
      */
-    Axiom(const Axiom * other);
+    Axiom(Engine * e, const Axiom * other);
 
     /**
       @brief Destructor
@@ -53,7 +53,7 @@ class Axiom: public Header
     /**
      * @brief realiza una copia exacta a this.
      */
-    virtual Axiom * clone(void) const {return new Axiom(this);};
+    virtual Axiom * clone(void) const {return new Axiom(engine, this);};
 
     /**
       @brief Imprime el contenido del objeto.

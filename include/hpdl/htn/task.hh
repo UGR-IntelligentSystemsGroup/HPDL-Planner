@@ -41,9 +41,9 @@ class Task : public Expression, public Header
          * @brief Constructor
          * @param name el nombre de la tarea
          */
-        Task(int id, int mid) :Header(id,mid) {parent=0; parentMethod=0;parentHeader=0; uni =0; expansionState=0; expansionStateSet=false;};
+        Task(Engine * e, int id, int mid) : SessionObject(e), Expression(e), Header(e, id,mid) {parent=0; parentMethod=0;parentHeader=0; uni =0; expansionState=0; expansionStateSet=false;};
 
-        Task(int id, int mid, const KeyList * v) :Header(id,mid,v) {parent=0;parentMethod=0;parentHeader=0;uni=0; expansionState=0; expansionStateSet=false;};
+        Task(Engine * e, int id, int mid, const KeyList * v) : SessionObject(e), Expression(e), Header(e, id,mid,v) {parent=0;parentMethod=0;parentHeader=0;uni=0; expansionState=0; expansionStateSet=false;};
 
         virtual ~Task(void) {};
 

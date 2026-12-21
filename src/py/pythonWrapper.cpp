@@ -181,7 +181,7 @@ PyObject * PythonWrapper::parse(const Header * func, const char * code)
 bool PythonWrapper::exec(PyObject * pCode, const Header * func, const Unifier * context, UnifierTable * u, double * res) const
 {
     TermTable * termtable = engine->getTermTable();
-    ostream * errflow = PythonWrapper::errOf();
+    ostream * err = PythonWrapper::errOf();
     *res = 0;
     char var[5];
 
@@ -191,17 +191,17 @@ bool PythonWrapper::exec(PyObject * pCode, const Header * func, const Unifier * 
     int c=0;
     pkey aux;
 
-    if(current_plan->FLAG_VERBOSE){
-        *errflow << "(***) Python call: ";
-        *errflow << "(" << func->getName();
+    if(engine->getCurrentPlan() && engine->getCurrentPlan()->FLAG_VERBOSE){
+        *err << "(***) Python call: ";
+        *err << "(" << func->getName();
         for(i=func->parametersBegin();i!=e;i++){
             aux = (*i);
             if(context)
                 context->getSubstitution((*i).first,&aux);
-            *errflow << " ";
-            termtable->print(aux,errflow);
+            *err << " ";
+            termtable->print(aux,err);
         }
-        *errflow << ")" << endl;
+        *err << ")" << endl;
     }
 
     // poner los argumentos en el diccionario de python
@@ -226,7 +226,7 @@ bool PythonWrapper::exec(PyObject * pCode, const Header * func, const Unifier * 
             Py_DECREF(l);
         }
         else {
-            *errflow << "Error: PythonWrapper::exec(): Passing an unbound variable to a python function: " << aux.first << endl << endl;
+            *err << "Error: PythonWrapper::exec(): Passing an unbound variable to a python function: " << aux.first << endl << endl;
             exit(EXIT_FAILURE);
         }
     }
@@ -235,18 +235,18 @@ bool PythonWrapper::exec(PyObject * pCode, const Header * func, const Unifier * 
 
     pResult = PyDict_GetItemString(pDict,"RETURN");
     if(!pResult){
-        if(current_plan->FLAG_VERBOSE)
-            *errflow << "(***) Python call fail!" << endl;
+        if(engine->getCurrentPlan() && engine->getCurrentPlan()->FLAG_VERBOSE)
+            *err << "(***) Python call fail!" << endl;
         return false;
     }
     else{
         PyObject * type = PyObject_Type(pResult);
-        if(current_plan->FLAG_VERBOSE){
-            *errflow << "(***) Python call result: ";
+        if(engine->getCurrentPlan() && engine->getCurrentPlan()->FLAG_VERBOSE){
+            *err << "(***) Python call result: ";
             PyObject_Print(pResult,stderr,Py_PRINT_RAW);
-            *errflow << " ";
+            *err << " ";
             PyObject_Print(type,stderr,Py_PRINT_RAW);
-            *errflow << endl;
+            *err << endl;
         }
         if(PyFloat_Check(pResult)){
             *res = PyFloat_AsDouble(pResult);
@@ -261,7 +261,7 @@ bool PythonWrapper::exec(PyObject * pCode, const Header * func, const Unifier * 
             *res = (double) PyLong_AsLong(pResult);
         }
         else{
-            *errflow << "Warning: PythonWrapper::exec(): Unexpected return type" << endl;
+            *err << "Warning: PythonWrapper::exec(): Unexpected return type" << endl;
         }
         Py_DECREF(type);
         if(u){
@@ -311,7 +311,7 @@ bool PythonWrapper::addUnifier(PyObject * pObj, UnifierTable * ut, int v, int si
     // esto es un metodo de uso interno.
     TermTable * termtable = engine->getTermTable();
     Domain * domain = engine->getDomain();
-    ostream * errflow = PythonWrapper::errOf();
+    ostream * err = PythonWrapper::errOf();
 
     // Comprobar el tipo de objeto que deseamos a�adir a la tabla de unificaciones
     pair<int,double> key(-1,0);
@@ -339,15 +339,15 @@ bool PythonWrapper::addUnifier(PyObject * pObj, UnifierTable * ut, int v, int si
             key.first = (*posit).second;
         }
         else {
-            //*errflow << "Warning: Python has defined a new constant: `" << s << "'" << endl;
-            ConstantSymbol * n = new ConstantSymbol(s.c_str(),-1);
+            //*err << "Warning: Python has defined a new constant: `" << s << "'" << endl;
+            ConstantSymbol * n = new ConstantSymbol(engine, s.c_str(),-1);
             key = termtable->addConstant(n);
         }
     }
     else {
-        *errflow << "Warning: PythonWrapper: Unexpected type found!.";
+        *err << "Warning: PythonWrapper: Unexpected type found!.";
         PyObject_Print(pObj,stderr,Py_PRINT_RAW);
-        *errflow << endl;
+        *err << endl;
         return false;
     }
 
@@ -355,7 +355,7 @@ bool PythonWrapper::addUnifier(PyObject * pObj, UnifierTable * ut, int v, int si
     // a las unificaciones existentes
     if(!size) {
         // no hay unificaciones previas
-        Unifier * u = new Unifier();
+        Unifier * u = new Unifier(engine);
         u->addSubstitution(v,key);
         ut->addUnifier(u);
     }

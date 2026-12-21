@@ -5,6 +5,8 @@
 #include "hpdl/common/tag.hh" 
 #include "hpdl/common/parameterContainer.hh"
 
+class Engine;
+
 using namespace std;
 
 /** 
@@ -13,7 +15,7 @@ using namespace std;
  * @param pc El óbjeto que contiene una lista de parámetros con nombre que podemos
  * sustuir en la cadena dada.
  **/
-string processTextTag(const string & input, const ParameterContainer * pc);
+string processTextTag(Engine * engine, const string & input, const ParameterContainer * pc);
 
 /**
  * Esta clase implementa una meta-propiedad que contiene una cadena de texto.

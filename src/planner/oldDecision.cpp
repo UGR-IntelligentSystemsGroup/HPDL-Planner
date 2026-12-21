@@ -8,7 +8,7 @@ OldDecision::OldDecision(const StackNode * st, const TaskNetwork * tn){
     method_id = -1;
     if(st->taskid != -1 && st->taskid < tn->getNumOfNodes()){
 	t = (*(st->offspring))[st->task];	
-	task_selected = new TaskHeader(t->getId(),t->getMetaId(),t->getParameters());
+	task_selected = new TaskHeader(t->getEngine(), t->getId(),t->getMetaId(),t->getParameters());
 	if(!t->isPrimitiveTask()){
 	    primitive = false;
 	    const Method * m = (*(st->methods))[st->mpos];

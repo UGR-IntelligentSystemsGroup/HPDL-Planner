@@ -4,8 +4,8 @@ extern bool PRINT_NUMBERTYPE;
 extern bool PRINT_OBJECTTYPE;
 extern bool PRINT_DEFINEDTYPES;
 
-Axiom::Axiom(const Axiom * other) 
-    :Header(other) 
+Axiom::Axiom(Engine * e, const Axiom * other) 
+    : SessionObject(e), Header(e, other) 
 {
     goal=0;
     code=0;
@@ -62,7 +62,7 @@ void Axiom::toxml(XmlWriter * writer) const{
     writer->startTag("derived_predicate")
 	->addAttrib("name",getName());
 
-    for_each(parameters.begin(),parameters.end(),ToXMLKey(writer));
+    for_each(parameters.begin(),parameters.end(),ToXMLKey(writer, engine));
     if(goal)
 	goal->toxml(writer);
 
@@ -85,14 +85,14 @@ UnifierTable * Axiom::test(const State * state, const Unifier * context, bool po
 		if(context)
 		    ut->addUnifier(context->clone());
 		else
-		    ut->addUnifier(new Unifier());
+		    ut->addUnifier(new Unifier(engine));
 		return ut;
 	    }
 	}
 	else{
 	    ut = new UnifierTable();
 	    double res;
-	    if(parser_api->wpython.exec(code,this,context,ut,&res)){
+	    if(engine->getAPI()->wpython.exec(code,this,context,ut,&res)){
 		if(pol)
 		    return ut;
 		else {
@@ -106,7 +106,7 @@ UnifierTable * Axiom::test(const State * state, const Unifier * context, bool po
 		else {
 		    delete ut;
 		    ut = new UnifierTable();
-		    ut->addUnifier(new Unifier());
+		    ut->addUnifier(new Unifier(engine));
 		    return ut;
 		}
 	    }
@@ -117,9 +117,9 @@ UnifierTable * Axiom::test(const State * state, const Unifier * context, bool po
 
 bool Axiom::setCode(const char * c) {
 
-    if(!(code= parser_api->wpython.parse(this,c)))
+    if(!(code= engine->getAPI()->wpython.parse(this,c)))
     {
-	*errflow << "Error: PyFunction::setCode(): Unable to parse python axiom: " << endl;
+	*errStream() << "Error: PyFunction::setCode(): Unable to parse python axiom: " << endl;
 	return false;
     }
     return true;

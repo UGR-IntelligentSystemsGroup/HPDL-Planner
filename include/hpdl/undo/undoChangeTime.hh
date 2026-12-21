@@ -19,7 +19,7 @@ class UndoChangeTime :public UndoElement
 	 * @param time Es el tiempo antiguo que se pretende recuperar 
 	 * tras hacer el undo.
 	 */
-	UndoChangeTime(TimeStamped * o, Evaluable * time, const Evaluable * new_time) {
+	UndoChangeTime(Engine * e, TimeStamped * o, Evaluable * time, const Evaluable * new_time) : SessionObject(e) {
 	    obj=o; 
 	    oldTime=time;
 	    if(new_time)
@@ -50,7 +50,7 @@ class UndoChangeTime :public UndoElement
 
 	virtual bool isUndoChangeTime(void) const {return true;};
 
-	UndoElement* clone(void) const{return new UndoChangeTime(obj,oldTime->cloneEvaluable(),newTime);};
+	UndoElement* clone(void) const{return new UndoChangeTime(engine, obj,oldTime->cloneEvaluable(),newTime);};
 
 	virtual void toxml(XmlWriter * writer) const{
 	    writer->startTag("changeTime");

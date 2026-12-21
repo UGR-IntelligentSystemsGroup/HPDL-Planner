@@ -66,6 +66,11 @@ class TermTable
 
         inline bool isNumber(const pkey &k) {return k.first == -1;};
  
+        /** Session that owns the constants/variables kept here. */
+        Engine * engine;
+
+        TermTable(Engine * e = 0) : engine(e) {};
+
         void print(ostream * out ) const;
 
         void print(const pkey &key, ostream * out, int nindent=0 ) const;

@@ -10,26 +10,26 @@ extern bool PRINT_NUMBERTYPE;
 extern bool PRINT_OBJECTTYPE;
 extern bool PRINT_DEFINEDTYPES;
 
-ForallEffect::ForallEffect(Effect * e)
-    :Effect(), ParameterContainer()
+ForallEffect::ForallEffect(Engine * e, Effect * eff)
+    : SessionObject(e), Effect(e), ParameterContainer(e)
 {
-  effect = e;
+  effect = eff;
 }
 
-ForallEffect::ForallEffect(Effect *e, const KeyList * p)
-    :Effect(), ParameterContainer(p)
+ForallEffect::ForallEffect(Engine * e, Effect *eff, const KeyList * p)
+    : SessionObject(e), Effect(e), ParameterContainer(e, p)
 {
-  effect = e;
+  effect = eff;
 }
 
-ForallEffect::ForallEffect(void)
-    :Effect(), ParameterContainer()
+ForallEffect::ForallEffect(Engine * e)
+    : SessionObject(e), Effect(e), ParameterContainer(e)
 {
     effect = 0;
 }
 
-ForallEffect::ForallEffect(const ForallEffect * cp)
-    :Effect(cp), ParameterContainer(cp)
+ForallEffect::ForallEffect(Engine * e, const ForallEffect * cp)
+    : SessionObject(e), Effect(e, cp), ParameterContainer(e, cp)
 {
     if(cp->effect)
 	effect = (Effect *) cp->effect->clone();
@@ -39,7 +39,7 @@ ForallEffect::ForallEffect(const ForallEffect * cp)
 
 Expression * ForallEffect::clone(void) const
 {
- return new ForallEffect(this);
+ return new ForallEffect(engine, this);
 }
 
 void ForallEffect::print(ostream * os, int indent) const
@@ -62,7 +62,7 @@ void ForallEffect::print(ostream * os, int indent) const
 	PRINT_DEFINEDTYPES = true;
 		
 	*os << s << "(forall (";
-	for_each(parameters.begin(),parameters.end(),PrintKey(os));
+	for_each(parameters.begin(),parameters.end(),PrintKey(os, engine));
 	*os << ") " << endl;
 	
 	//Recuperamos los valores anteriores
@@ -78,7 +78,7 @@ void ForallEffect::print(ostream * os, int indent) const
 
 void ForallEffect::toxml(XmlWriter * writer) const{
     writer->startTag("forall");
-    for_each(parameters.begin(),parameters.end(),ToXMLKey(writer));
+    for_each(parameters.begin(),parameters.end(),ToXMLKey(writer, engine));
     effect->toxml(writer);
     writer->endTag();
 }
@@ -86,7 +86,7 @@ void ForallEffect::toxml(XmlWriter * writer) const{
 pkey ForallEffect::getTermId(const char * name) const
 {
     keylistcit pit;
-    pit = find_if(parameters.begin(),parameters.end(),HasName(name));
+    pit = find_if(parameters.begin(),parameters.end(),HasName(name, engine));
     if(pit != parameters.end())
         return (*pit);
 
@@ -109,7 +109,7 @@ void ForallEffect::renameVars(Unifier * u, VUndo * undo)
 
 bool ForallEffect::apply(State *sta, VUndo * undo, Unifier * uf)
 {
-    Unifier context;
+    Unifier context(engine);
     return assertl(sta,undo,&context,0,uf);
 }
 
@@ -130,23 +130,23 @@ bool ForallEffect::assertl(State * sta, VUndo * undo, Unifier * context, int pos
 	return ret;
     }
 
-    if(!parser_api->termtable->isVariable(parameters[pos])){
+    if(!engine->getTermTable()->isVariable(parameters[pos])){
 	ret = assertl(sta,undo,context,pos+1,uf);
 	return ret;
     }
     else{
 	// para la variable cuantificada que toque en la llamada recursiva
-	VariableSymbol * v = (VariableSymbol *) parser_api->termtable->getVariable(parameters[pos]);
+	VariableSymbol * v = (VariableSymbol *) engine->getTermTable()->getVariable(parameters[pos]);
 
 	// obtener todas las constantes que son del tipo de la variable
 	if(v->isObjectType())
 	{
-	    if(parser_api->termtable->constants.empty()){
+	    if(engine->getTermTable()->constants.empty()){
 		return true;
 	    }
 	    constantTable::const_iterator j, je;
-	    je = parser_api->termtable->constants.end();
-	    for(j = parser_api->termtable->constants.begin(); j != je; j++)
+	    je = engine->getTermTable()->constants.end();
+	    for(j = engine->getTermTable()->constants.begin(); j != je; j++)
 	    {
 		context->addFSubstitution(v->getId(),make_pair((*j)->getId(),0));
 		ret= assertl(sta,undo,context,pos+1,uf);

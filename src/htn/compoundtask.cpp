@@ -27,20 +27,20 @@ struct CloneVM
     const CompoundTask * arg;
 };
 
-CompoundTask::CompoundTask(int id, int mid)
-    :Task(id,mid), tpoints(0,0) {
+CompoundTask::CompoundTask(Engine * e, int id, int mid)
+    : SessionObject(e), Task(e, id,mid), tpoints(0,0) {
     first = false;
     random = false;
 }
 
-CompoundTask::CompoundTask(int id, int mid, const KeyList * v)
-    :Task(id,mid,v), tpoints(0,0) {
+CompoundTask::CompoundTask(Engine * e, int id, int mid, const KeyList * v)
+    : SessionObject(e), Task(e, id,mid,v), tpoints(0,0) {
     first = false;
     random = false;
 }
 
-CompoundTask::CompoundTask(const CompoundTask * other)
-    :Task(other->getId(),other->getMetaId(),other->getParameters()), tpoints(other->tpoints) {
+CompoundTask::CompoundTask(Engine * e, const CompoundTask * other)
+    : SessionObject(e), Task(e, other->getId(),other->getMetaId(),other->getParameters()), tpoints(other->tpoints) {
     for_each(other->methods.begin(),other->methods.end(),CloneVM<Method>(&methods,other));
     first = other->first;
     random = other->random;
@@ -76,7 +76,7 @@ void CompoundTask::print(ostream * os, int indent) const
 	PRINT_DEFINEDTYPES = true;
 	
 	*os << s << "   :parameters (";
-	for_each(parameters.begin(),parameters.end(), PrintKey(os));
+	for_each(parameters.begin(),parameters.end(), PrintKey(os, engine));
 	*os << ")" << endl;
 
 	//Recuperamos los valores anteriores
@@ -133,14 +133,14 @@ void CompoundTask::toxml(XmlWriter * writer, bool complete) const
 void CompoundTask::printHead(ostream * os) const
 {
     *os << ":task (" << getName();
-    for_each(parameters.begin(),parameters.end(), PrintKey(os));
+    for_each(parameters.begin(),parameters.end(), PrintKey(os, engine));
     * os << ")" << endl;
 }
 
 void CompoundTask::prettyPrint(ostream * os) const
 {
     // obtener la cadena a procesar
-    const Tag * t = parser_api->domain->metainfo[getMetaId()]->getTag("prettyprint"); 
+    const Tag * t = engine->getDomain()->metainfo[getMetaId()]->getTag("prettyprint"); 
     if(t == 0){
 	printHead(os);
 	return;
@@ -164,7 +164,7 @@ void CompoundTask::prettyPrint(ostream * os) const
 		if(v <= 0 || v > (int) parameters.size())
 		    output = output + "$" + var;
 		else {
-		    output = output + parser_api->termtable->getTerm(parameters[v - 1])->getName();
+		    output = output + engine->getTermTable()->getTerm(parameters[v - 1])->getName();
 		}
 		output.push_back(*b);
 		invar = false;
@@ -185,7 +185,7 @@ void CompoundTask::prettyPrint(ostream * os) const
 	if(v <= 0 || v > (int) parameters.size())
 	    output = output + "$" + var;
 	else {
-	    output = output + parser_api->termtable->getTerm(parameters[v - 1])->getName();
+	    output = output + engine->getTermTable()->getTerm(parameters[v - 1])->getName();
 	}
     }
     *os << output << endl;
@@ -196,7 +196,7 @@ Expression * CompoundTask::clone(void) const
    // CompoundTask * clon = new CompoundTask(this->getId(),this->getMetaId(),&parameters);
    // for_each(methods.begin(),methods.end(),CloneVM<Method>(&(clon->methods),this));
    // return clon;
-   return new CompoundTask(this);
+   return new CompoundTask(engine, this);
 }
 
 pkey CompoundTask::getTermId(const char * name) const
@@ -232,8 +232,8 @@ bool CompoundTask::isReachable(ostream * err) const
     for(i=methods.begin();i!=e; i++){
 	if(!(*i)->isReachable(err)) {
 	    *err << "In task: " << getName() << " defined near or in: ";
-	    *err << "[" << parser_api->files[parser_api->domain->metainfo[getMetaId()]->fileid] << "]";
-	    *err << ":" << parser_api->domain->metainfo[getMetaId()]->linenumber << endl;
+	    *err << "[" << engine->getAPI()->files[engine->getDomain()->metainfo[getMetaId()]->fileid] << "]";
+	    *err << ":" << engine->getDomain()->metainfo[getMetaId()]->linenumber << endl;
 	    return false;
 	}
     }

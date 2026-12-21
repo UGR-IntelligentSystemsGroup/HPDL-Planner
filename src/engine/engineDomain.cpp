@@ -715,7 +715,7 @@ char * Engine::getTaskListFromMethod(int id, int metaid, int m_metaid) {
                 //La funcion gcvt convierte un int a un char*
 
                     // Obtenemos la cabecera de la tarea de la red de tareas
-                    TaskHeader * th = new TaskHeader((const TaskHeader*) *tb);
+                    TaskHeader * th = new TaskHeader(this, (const TaskHeader*) *tb);
 
                     // Comprobamos que no sea un inline
                     if(strcmp(th->getName(),":inline")!=0) {
@@ -980,7 +980,7 @@ void Engine::setTaskName(int id, int metaid, const char *n) {
                     // Recorremos todas las tareas de la red
                     for(tnb=tn->getBeginTask();tnb!=tne;tnb++) {
                             // Obtenemos la cabecera de la tarea de la red de tareas
-                            TaskHeader * th = new TaskHeader((const TaskHeader*) *tnb);
+                            TaskHeader * th = new TaskHeader(this, (const TaskHeader*) *tnb);
                             // Comprobamos que provenga de la misma tarea que de la que editamos el nombre
                             // y si es asi cambiamos el nombre
                             if(th->getId() == id) {

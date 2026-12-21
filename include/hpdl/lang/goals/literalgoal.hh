@@ -21,11 +21,11 @@ class LiteralGoal : public Goal, public Literal
           @param n nombre del literal.
           @param p La polaridad, por defecto positiva.
          */
-        LiteralGoal(int id, int mid,  bool p=true);
+        LiteralGoal(Engine * e, int id, int mid,  bool p=true);
 
-        LiteralGoal(int id, int mid, const KeyList * param, bool p=true);
+        LiteralGoal(Engine * e, int id, int mid, const KeyList * param, bool p=true);
 
-	LiteralGoal(const LiteralGoal * other);
+	LiteralGoal(Engine * e, const LiteralGoal * other);
 
         virtual ~LiteralGoal(void) {};
 

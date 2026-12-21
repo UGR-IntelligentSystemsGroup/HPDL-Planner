@@ -76,13 +76,13 @@ static int SdxLiteral_init(SdxLiteral *self, PyObject *args, PyObject *kwds)
     // nombres de literales (debería estarlo)
     ldictionaryit posit = SearchDictionary(&(domain->ldictionary),name);
     if(posit != (domain->ldictionary).end()) {
-	self->l = new LiteralGoal(posit->second,domain->metainfo.size());
+	self->l = new LiteralGoal(engine, posit->second,domain->metainfo.size());
 	mt = new Meta(name,0,-1);
 	domain->metainfo.push_back(mt);
     }
     else
     {
-	self->l = new LiteralGoal(posit->second,domain->metainfo.size());
+	self->l = new LiteralGoal(engine, posit->second,domain->metainfo.size());
 	mt = new Meta(name,0,-1);
 	domain->metainfo.push_back(mt);
 	(domain->ldictionary).insert(make_pair(self->l->getName(), self->l->getId()));
@@ -205,7 +205,7 @@ static PyObject * SdxLiteral_set_arg(SdxLiteral * self, PyObject *args){
 static PyObject * SdxLiteral_get_unifiers(SdxLiteral * self){
     Engine * engine = pythonEngine();
     Problem * problem = engine->getProblem();
-    Plan * current_plan = engine->getCurrentPlan();
+    Plan * plan = engine->getCurrentPlan();
     UnifierTable * ut;
     pair<unsigned int, unsigned int> p(0,0);
 
@@ -219,7 +219,7 @@ static PyObject * SdxLiteral_get_unifiers(SdxLiteral * self){
 	return Py_None;
     }
 
-    if(!current_plan->getState()){
+    if(!plan->getState()){
 	Py_INCREF(Py_None);
 	return Py_None;
     }
@@ -229,11 +229,11 @@ static PyObject * SdxLiteral_get_unifiers(SdxLiteral * self){
     // es el literalgoal por lo tanto si me encuentro un literaleffect
     // Es necesario transformarlo antes.
     if(!self->l->isLEffect()){
-	ut = ((LiteralGoal *)self->l)->getUnifiers(current_plan->getState(),0,true,&p);
+	ut = ((LiteralGoal *)self->l)->getUnifiers(plan->getState(),0,true,&p);
     }
     else {
-	LiteralGoal * tmp = new LiteralGoal(self->l->getId(),self->l->getMetaId(),self->l->getParameters(),self->l->getPol());
-	ut = tmp->getUnifiers(current_plan->getState(),0,true,&p);
+	LiteralGoal * tmp = new LiteralGoal(engine, self->l->getId(),self->l->getMetaId(),self->l->getParameters(),self->l->getPol());
+	ut = tmp->getUnifiers(plan->getState(),0,true,&p);
 	delete tmp;
     }
     PyObject * n = (PyObject *) PyObject_New(SdxUTable, &SdxUTableType);
@@ -246,7 +246,7 @@ static PyObject * SdxLiteral_get_unifiers(SdxLiteral * self){
 static PyObject * SdxLiteral_insert_into_state(SdxLiteral * self){
     Engine * engine = pythonEngine();
     Problem * problem = engine->getProblem();
-    Plan * current_plan = engine->getCurrentPlan();
+    Plan * plan = engine->getCurrentPlan();
 
     if(self->l == NULL){
 	return PyLong_FromLong(-1);
@@ -256,29 +256,29 @@ static PyObject * SdxLiteral_insert_into_state(SdxLiteral * self){
 	return PyLong_FromLong(-1);
     }
 
-    if(!current_plan->getState()){
+    if(!plan->getState()){
 	return PyLong_FromLong(-1);
     }
 
     // Lo único que podemos insertar en el estado es un literaleffect.
-    LiteralEffect * tmp = new LiteralEffect(self->l->getId(),self->l->getMetaId(),self->l->getParameters(),self->l->getPol());
-    current_plan->addToState((LiteralEffect *)tmp);
+    LiteralEffect * tmp = new LiteralEffect(engine, self->l->getId(),self->l->getMetaId(),self->l->getParameters(),self->l->getPol());
+    plan->addToState((LiteralEffect *)tmp);
 
     return PyLong_FromLong(0);
 }
 
 static PyObject * SdxLiteral_delete_from_state(SdxLiteral * self){
-    Plan * current_plan = pythonEngine()->getCurrentPlan();
+    Plan * plan = pythonEngine()->getCurrentPlan();
 
     if(self->l == NULL){
 	return PyLong_FromLong(-1);
     }
 
-    if(!current_plan){
+    if(!plan){
 	return PyLong_FromLong(-1);
     }
 
-    int ret = current_plan->deleteFromState(self->l->getId(),self->l->getParameters());
+    int ret = plan->deleteFromState(self->l->getId(),self->l->getParameters());
 
     return PyLong_FromLong(ret);
 

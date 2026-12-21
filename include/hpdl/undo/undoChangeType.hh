@@ -32,9 +32,9 @@ class UndoChangeType: public UndoElement
             for_each(types.begin(),types.end(),AddV<Type>(ref));
         };
 
-        UndoChangeType(TypeChangeable * target) {this->target= target;};
+        UndoChangeType(Engine * e, TypeChangeable * target) : SessionObject(e) {this->target= target;};
 
-        UndoChangeType(TypeChangeable * target, const vctype * v) :types(*v) {this->target= target;};
+        UndoChangeType(Engine * e, TypeChangeable * target, const vctype * v) : SessionObject(e), types(*v) {this->target= target;};
 
         virtual ~UndoChangeType(void) {types.clear();};
 
@@ -56,7 +56,7 @@ class UndoChangeType: public UndoElement
 
 	virtual bool isUndoTypeValue(void) const {return true;};
 
-	virtual UndoElement * clone(void) const {return new UndoChangeType(target,&types);};
+	virtual UndoElement * clone(void) const {return new UndoChangeType(engine, target,&types);};
 
 	virtual void toxml(XmlWriter * writer) const{
 	    writer->startTag("changeType")

@@ -39,7 +39,7 @@ class MyLexer: public yyFlexLexer
 
 	inline void setLineNumber(int ln) {lineNum = ln;};
 
-        MyLexer(istream* arg_yyin=0, ostream* arg_yyout=0);
+        MyLexer(istream* arg_yyin=0, ostream* arg_yyout=0, Engine * e = 0);
 
         ~MyLexer();
 
@@ -81,6 +81,11 @@ class MyLexer: public yyFlexLexer
         /** Count the number of errors during the parsing */
         int n_errors;
         int n_warnings;
+
+        /** Sesion duena del flujo de errores. */
+        Engine * engine;
+        /** Flujo de errores de la sesion (std::cerr si no hay sesion). */
+        ostream * errStream(void) const { return (engine && engine->err()) ? engine->err() : &std::cerr; }
 
     private:
         /*! Nombre del fichero, para generar errores en pantalla */

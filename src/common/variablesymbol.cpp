@@ -30,7 +30,7 @@ extern string str2XML(string s);
 
 Term * VariableSymbol::clone(void) const
 {
-    return new VariableSymbol(this);
+    return new VariableSymbol(engine, this);
 };
 
 void VariableSymbol::print(ostream * os, int indent) const
@@ -84,8 +84,8 @@ void VariableSymbol::toxml(XmlWriter * writer) const{
 };
 
 const char * VariableSymbol::getName(void) const 
-{return parser_api->domain->getMetaName(metaid);};
+{return engine->getDomain()->getMetaName(metaid);};
 
 void VariableSymbol::setName(const char * n) 
-{parser_api->domain->setMetaName(metaid,n);};
+{engine->getDomain()->setMetaName(metaid,n);};
 

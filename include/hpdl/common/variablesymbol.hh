@@ -21,13 +21,13 @@ class VariableSymbol: public Term, public TypeChangeable {
           @brief Constructor
           @param s1: Nombre del simbolo.
           */
-        VariableSymbol(int id, int mid) :Term(id) {metaid = mid;};
+        VariableSymbol(Engine * e, int id, int mid) : SessionObject(e), Term(e, id) {metaid = mid;};
 
-        VariableSymbol(int id, int mid, const vctype * v) :Term(id,v) {metaid = mid;};
+        VariableSymbol(Engine * e, int id, int mid, const vctype * v) : SessionObject(e), Term(e, id, v) {metaid = mid;};
 
-        VariableSymbol(const VariableSymbol * other) :Term(other) {metaid = other->getMetaId();};
+        VariableSymbol(Engine * e, const VariableSymbol * other) : SessionObject(e), Term(e, other) {metaid = other->getMetaId();};
 
-        VariableSymbol(void) :Term() {metaid=-1;};
+        VariableSymbol(Engine * e = 0) : SessionObject(e), Term(e) {metaid=-1;};
 
         virtual const char * getName(void) const;
 

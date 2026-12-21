@@ -13,7 +13,7 @@
 class UndoARLiteralState: public UndoElement
 {
     public:
-	UndoARLiteralState(Literal * l, bool v);
+	UndoARLiteralState(Engine * e, Literal * l, bool v);
 
 	virtual ~UndoARLiteralState(void);
 

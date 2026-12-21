@@ -16,11 +16,11 @@ public:
     @brief Constructor.
     @param name El nombre de la tarea.
     */
-    TaskHeader(int id, int mid);
+    TaskHeader(Engine * e, int id, int mid);
 
-    TaskHeader(int id, int mid, const KeyList * v);
+    TaskHeader(Engine * e, int id, int mid, const KeyList * v);
 
-    TaskHeader(const TaskHeader * t);
+    TaskHeader(Engine * e, const TaskHeader * t);
 
     virtual ~TaskHeader(void) {};
 

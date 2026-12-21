@@ -19,13 +19,13 @@ class ForallEffect : public Effect, public ParameterContainer
         /**
           @brief Constructor.
          */
-        ForallEffect(Effect *e);
+        ForallEffect(Engine * e, Effect *eff);
 
-        ForallEffect(Effect *e, const KeyList * p);
+        ForallEffect(Engine * e, Effect *eff, const KeyList * p);
 
-	ForallEffect(const ForallEffect * g);
+	ForallEffect(Engine * e, const ForallEffect * g);
 
-	ForallEffect(void);
+	explicit ForallEffect(Engine * e = 0);
 
         /**
           @brief Devuelve el objetivo del forall.

@@ -16,7 +16,7 @@ void FluentLiteral::toxmlEvaluable(XmlWriter * writer) const {
     writer->startTag("function")
     ->addAttrib("name",getName());
 
-    for_each(parameters.begin(),parameters.end(),ToXMLKey(writer));
+    for_each(parameters.begin(),parameters.end(),ToXMLKey(writer, engine));
 
     writer->endTag();
 }
@@ -57,14 +57,14 @@ pkey FluentLiteral::eval(const State* sta, const Unifier* u, Function ** f) cons
         }
     }
 
-    LiteralTableRange range = parser_api->domain->getLiteralRange(getId());
+    LiteralTableRange range = engine->getDomain()->getLiteralRange(getId());
     for(iscit i = range.first;i!=range.second;i++){
-        if(unify(getParameters(),(*i).second->getParameters())){
+        if(unify(engine, getParameters(),(*i).second->getParameters())){
             if((*i).second->isFunction()){
                 if(((PyDefFunction *)(*i).second)->isPython()) {
                     // llamar a python para que evalue la funcion.
                     double result=0;
-                    if(parser_api->wpython.exec(((PyDefFunction *)(*i).second)->getCode(),this,u,0,&result)){
+                    if(engine->getAPI()->wpython.exec(((PyDefFunction *)(*i).second)->getCode(),this,u,0,&result)){
                         return make_pair(-1,result);
                     }
                     else
@@ -82,10 +82,10 @@ pkey FluentLiteral::eval(const State* sta, const Unifier* u, Function ** f) cons
 
 bool FluentLiteral::isType(const Type * t) const{
     // buscar la funcion que me corresponde en el estado
-    LiteralTableRange range = parser_api->domain->getLiteralRange(getId());
+    LiteralTableRange range = engine->getDomain()->getLiteralRange(getId());
     iscit i;
     for(i=range.first;i!=range.second;i++){
-    if(unify(getParameters(),(*i).second->getParameters())){
+    if(unify(engine, getParameters(),(*i).second->getParameters())){
         if((*i).second->isFunction()){
         return ((PyDefFunction *)(*i).second)->isType(t);
         }
@@ -103,9 +103,9 @@ pkey FluentLiteral::evaltp(const State* sta, const Unifier* u, pkey * tp, bool *
               pkey ret =  ((Function *)(*i).second)->getValue();
               //cerr << "[ " << ret.first << "," << ret.second << "]" << endl;
               //cerr << this->getName() << endl;
-              if(isTimePoint(ret)){
+              if(isTimePoint(engine, ret)){
                   if(tp->first != -1){
-                      *errflow << "FluentLiteral:: Error: Two or more time points in the expression are not allowed." << endl;
+                      *errStream() << "FluentLiteral:: Error: Two or more time points in the expression are not allowed." << endl;
                       exit(-1);
                   }
                   *tp = ret;
@@ -116,14 +116,14 @@ pkey FluentLiteral::evaltp(const State* sta, const Unifier* u, pkey * tp, bool *
        }
     }
 
-    LiteralTableRange range = parser_api->domain->getLiteralRange(getId());
+    LiteralTableRange range = engine->getDomain()->getLiteralRange(getId());
     for(iscit i = range.first;i!=range.second;i++){
-    if(unify(getParameters(),(*i).second->getParameters())){
+    if(unify(engine, getParameters(),(*i).second->getParameters())){
         if((*i).second->isFunction()){
         if(((PyDefFunction *)(*i).second)->isPython()) {
             // llamar a python para que evalue la funci�n.
             double result=0;
-            if(parser_api->wpython.exec(((PyDefFunction *)(*i).second)->getCode(),this,u,0,&result)){
+            if(engine->getAPI()->wpython.exec(((PyDefFunction *)(*i).second)->getCode(),this,u,0,&result)){
             return make_pair(-1,result);
             }
             else
@@ -138,11 +138,11 @@ pkey FluentLiteral::evaltp(const State* sta, const Unifier* u, pkey * tp, bool *
 };
 
 Evaluable * FluentLiteral::cloneEvaluable(void) const {
-    return new FluentLiteral(this);
+    return new FluentLiteral(engine, this);
 };
 
 Literal * FluentLiteral::cloneL(void) const
 {
-    return new FluentLiteral(this);
+    return new FluentLiteral(engine, this);
 };
 

@@ -10,13 +10,13 @@ extern bool PRINTING_TASKSNETWORK;
 
 bool LAST_TASK_PRINT_SEC = false;
 
-TaskNetwork::TaskNetwork(void) {
+TaskNetwork::TaskNetwork(Engine * e) : SessionObject(e) {
     // crear los 0s s�mbolos de inicio y de fin
     succ.push_back(new vector<int> );
     pred.push_back(new vector<int> );
 }
 
-TaskNetwork::TaskNetwork(Task * t) {
+TaskNetwork::TaskNetwork(Engine * e, Task * t) : SessionObject(e) {
     succ.push_back(new vector<int> );
     pred.push_back(new vector<int> );
     tasklist.push_back(t);
@@ -33,7 +33,7 @@ TaskNetwork::TaskNetwork(Task * t) {
     pred[0]->push_back(1);
 }
 
-TaskNetwork::TaskNetwork(vector<Task *> * vt, bool parallel) {
+TaskNetwork::TaskNetwork(Engine * e, vector<Task *> * vt, bool parallel) : SessionObject(e) {
     if (parallel) {
         // se crean las estructuras para mantener el 0
         succ.push_back(new vector<int> );
@@ -99,7 +99,7 @@ struct CloneVINT {
     ;
 };
 
-TaskNetwork::TaskNetwork(const TaskNetwork * other) :
+TaskNetwork::TaskNetwork(Engine * e, const TaskNetwork * other) : SessionObject(e),
     inmediate(other->inmediate), invalid(other->invalid), backtracking(
             other->backtracking) {
     for_each(other->tasklist.begin(), other->tasklist.end(), CloneV<Task> (
@@ -1193,7 +1193,7 @@ void TaskNetwork::printUnifyTask(const char * name,
         const vector<Term *> * args, ostream * out) const {
     for (tasklistcit i = tasklist.begin(); i != tasklist.end(); i++) {
         if (strcasecmp((*i)->getName(), name) == 0)
-            if (unify(args, (*i)->getParameters())) {
+            if (unify(engine, args, (*i)->getParameters())) {
                 (*i)->print(out);
                 *out << endl;
             }
@@ -1219,7 +1219,7 @@ int TaskNetwork::initializeAgenda(vector<pair<int, bool> > * agenda, int node) c
 }
 
 TaskNetwork * TaskNetwork::clone(void) const {
-    return new TaskNetwork(this);
+    return new TaskNetwork(engine, this);
 }
 
 pkey TaskNetwork::getTermId(const char * name) const {
@@ -1263,10 +1263,12 @@ void TaskNetwork::printTable(ostream * out, const vector<vector<int> *> * v) {
 struct NotWellDefined {
     ostream * err;
     bool * changes;
+    Engine * engine;
 
-    NotWellDefined(ostream * os, bool * c) {
+    NotWellDefined(ostream * os, bool * c, Engine * e) {
         err = os;
         changes = c;
+        engine = e;
     }
     ;
 
@@ -1277,17 +1279,17 @@ struct NotWellDefined {
             Unifier * u;
 
             MetaTH * mt =
-                    (MetaTH *) parser_api->domain->metainfo[th->getMetaId()];
+                    (MetaTH *) engine->getDomain()->metainfo[th->getMetaId()];
             TaskTableRange range;
             tasktablecit i, e;
-            range = parser_api->domain->getTaskRange(th->getId());
+            range = engine->getDomain()->getTaskRange(th->getId());
             mt->candidates.clear();
 
             e = range.second;
             for (i = range.first; i != e; i++) {
                 Task * t = (*i).second;
                 cand.push_back(t);
-                u = new Unifier();
+                u = new Unifier(engine);
                 if (unify3(th->getParameters(), t->getParameters(), u))
                     mt->candidates.push_back(t);
                 delete u;
@@ -1297,7 +1299,7 @@ struct NotWellDefined {
                 // si solo hay un posible candidato
                 // y la tarea es primitiva puedo adelantar
                 // ya la unificaci�n
-                u = new Unifier();
+                u = new Unifier(engine);
                 //cerr << "==============================" << endl;
                 unify3(th->getParameters(), mt->candidates[0]->getParameters(),
                         u);
@@ -1325,10 +1327,10 @@ struct NotWellDefined {
                         (*cb)->printHead(err);
                         *err << " defined near or in:";
                         *err << "["
-                                << parser_api->files[parser_api->domain->metainfo[(*cb)->getMetaId()]->fileid]
+                                << engine->getAPI()->files[engine->getDomain()->metainfo[(*cb)->getMetaId()]->fileid]
                                 << "]";
                         *err << ":"
-                                << parser_api->domain->metainfo[(*cb)->getMetaId()]->linenumber
+                                << engine->getDomain()->metainfo[(*cb)->getMetaId()]->linenumber
                                 << endl;
                     }
                 }
@@ -1345,7 +1347,7 @@ bool TaskNetwork::isWellDefined(ostream * err, bool * changes) const {
     tasklistcit i, e = tasklist.end();
     i = tasklist.begin();
     bool wd = true;
-    while (e != (i = find_if(i, e, NotWellDefined(err, changes)))) {
+    while (e != (i = find_if(i, e, NotWellDefined(err, changes, engine)))) {
         wd = false;
         i++;
     }

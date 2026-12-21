@@ -2,8 +2,8 @@
 #include "hpdl/domain/problem.hh"
 #include "hpdl/parser/papi.hh"
 
-ImplyGoal::ImplyGoal(const ImplyGoal * o) 
-    :Goal(o) 
+ImplyGoal::ImplyGoal(Engine * e, const ImplyGoal * o) 
+    : SessionObject(e), Goal(e, o) 
 {
     if(o->condition)
 	condition = (Goal *) o->condition->clone(); 
@@ -101,7 +101,7 @@ void ImplyGoal::toxml(XmlWriter * writer) const{
 
 Expression* ImplyGoal::clone(void) const
 {
-    return new ImplyGoal(this);
+    return new ImplyGoal(engine, this);
 };
 
 UnifierTable* ImplyGoal::getUnifiers(const State* state, const Unifier* u, bool polarity, Protection * protection) const
@@ -126,7 +126,7 @@ UnifierTable* ImplyGoal::getUnifiers(const State* state, const Unifier* u, bool 
 	if(u)
 	    uf= u->clone();
 	else
-	    uf = new Unifier();
+	    uf = new Unifier(engine);
 
 	// comprobar si el antecedente es cierto
 	UnifierTable * ret=0;
@@ -171,7 +171,7 @@ UnifierTable* ImplyGoal::getUnifiers(const State* state, const Unifier* u, bool 
 	if(u)
 	    uf= u->clone();
 	else
-	    uf = new Unifier();
+	    uf = new Unifier(engine);
 
 	// comprobar cuando el consecuente es cierto
 	// el antecedente tambi�n lo debe ser 

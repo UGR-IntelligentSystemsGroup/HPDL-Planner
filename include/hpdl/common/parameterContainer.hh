@@ -32,7 +32,7 @@ extern bool PRINT_NUMBERTYPE;
 // de c�digo replicado en muchos lugares. De esta forma la correcci�n
 // de un error se hace sobre todos los objetos simult�neamente. 
 struct PrintKey {
-    PrintKey(ostream * os) {this->os=os;};
+    PrintKey(ostream * os, Engine * e) {this->os=os; this->engine=e;};
     void operator()(pkey k) const
     {
         *os << " ";
@@ -42,16 +42,17 @@ struct PrintKey {
             else
                 *os << k.second << " ";
         }else if(k.first >= 0)
-            parser_api->termtable->constants[k.first]->print(os);
+            engine->getTermTable()->constants[k.first]->print(os);
         else
-            parser_api->termtable->variables[-2 -k.first]->print(os);
+            engine->getTermTable()->variables[-2 -k.first]->print(os);
     };
     ostream * os;
+    Engine * engine;
 };
 
 struct ToXMLKey
 {
-    ToXMLKey(XmlWriter * w) {writer = w;};
+    ToXMLKey(XmlWriter * w, Engine * e) {writer = w; engine = e;};
     void operator()(pkey k)
     {
         if(k.first == -1){
@@ -63,16 +64,17 @@ struct ToXMLKey
 		->endTag();
 	}
         else if(k.first >= 0)
-            parser_api->termtable->constants[k.first]->toxml(writer);
+            engine->getTermTable()->constants[k.first]->toxml(writer);
         else
-            parser_api->termtable->variables[-2 -k.first]->toxml(writer);
+            engine->getTermTable()->variables[-2 -k.first]->toxml(writer);
     };
     XmlWriter * writer;
+    Engine * engine;
 };
 
 struct HasName
 {
-    HasName(const char * name) {this->name=name;};
+    HasName(const char * name, Engine * e) {this->name=name; this->engine=e;};
     bool operator()(pkey k) const
     {
         if(k.first == -1)
@@ -80,15 +82,16 @@ struct HasName
             return false;
         }
         else if(k.first >= 0){
-            if(!strcasecmp(parser_api->termtable->constants[k.first]->getName(),name)) return true;
+            if(!strcasecmp(engine->getTermTable()->constants[k.first]->getName(),name)) return true;
         }
         else{
-            if(!strcasecmp(parser_api->termtable->variables[-2 -k.first]->getName(),name)) return true;
+            if(!strcasecmp(engine->getTermTable()->variables[-2 -k.first]->getName(),name)) return true;
         }
 
         return false;
     };
     const char * name;
+    Engine * engine;
 };
 
 struct HasId {
@@ -111,12 +114,12 @@ struct IsNotVar {
     };
 };
 
-class ParameterContainer: public ValueChangeable 
+class ParameterContainer: public virtual SessionObject, public ValueChangeable 
 {
     public:
-        ParameterContainer(void) {};
-	ParameterContainer(const ParameterContainer * pc) ;
-	ParameterContainer(const KeyList * v);
+        explicit ParameterContainer(Engine * e = 0) : SessionObject(e) {};
+	ParameterContainer(Engine * e, const ParameterContainer * pc) ;
+	ParameterContainer(Engine * e, const KeyList * v);
 
 	virtual ~ParameterContainer(void);
 
@@ -150,7 +153,7 @@ class ParameterContainer: public ValueChangeable
 
         inline keylistcit searchTermName(const char * name) const
         {
-            return find_if(parameters.begin(),parameters.end(),HasName(name));
+            return find_if(parameters.begin(),parameters.end(),HasName(name, engine));
         };
 
         inline keylistcit searchTermId(int id) const

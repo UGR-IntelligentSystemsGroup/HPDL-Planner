@@ -10,6 +10,7 @@ using namespace std;
 class Expression : public Unifiable
 {
     public:
+	explicit Expression(Engine * e = 0) : SessionObject(e), Unifiable(e) {};
 	virtual ~Expression(void) {};
 
         virtual bool isGoal(void) const {return false;};

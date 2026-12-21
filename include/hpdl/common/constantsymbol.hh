@@ -10,15 +10,15 @@ using namespace std;
 class ConstantSymbol: public Term
 {
     public:
-        ConstantSymbol(const char * n, int id) :Term(id), name(n) {lineNumber=0; fileId=-1;};
+        ConstantSymbol(Engine * e, const char * n, int id) : SessionObject(e), Term(e, id), name(n) {lineNumber=0; fileId=-1;};
 
-        ConstantSymbol(const char * n, int id, const vctype * v) :Term(id,v), name(n) {lineNumber=0; fileId=-1;};
+        ConstantSymbol(Engine * e, const char * n, int id, const vctype * v) : SessionObject(e), Term(e, id, v), name(n) {lineNumber=0; fileId=-1;};
 
-	ConstantSymbol(const ConstantSymbol * other) :Term(other), name(other->getName()) {lineNumber=other->lineNumber; fileId=other->fileId;};
+	ConstantSymbol(Engine * e, const ConstantSymbol * other) : SessionObject(e), Term(e, other), name(other->getName()) {lineNumber=other->lineNumber; fileId=other->fileId;};
 
-        ConstantSymbol(const char * n) :Term(-1), name(n) {lineNumber=0; fileId=-1;};
+        ConstantSymbol(Engine * e, const char * n) : SessionObject(e), Term(e, -1), name(n) {lineNumber=0; fileId=-1;};
 
-	ConstantSymbol(void) :Term() {lineNumber=0; fileId=-1; name = "";};
+	ConstantSymbol(Engine * e = 0) : SessionObject(e), Term(e) {lineNumber=0; fileId=-1; name = "";};
 
         virtual Term * clone(void) const;
 
@@ -55,7 +55,7 @@ class ConstantSymbol: public Term
  * @param p la clave del simbolo.
  * @return true en caso afirmativo
  */
-bool isTimePoint(const pkey & p);
+bool isTimePoint(Engine * engine, const pkey & p);
 
 /**
  * Devuelve el identificador de un time point, dada
@@ -63,6 +63,6 @@ bool isTimePoint(const pkey & p);
  * @param p la clave del simbolo.
  * @return el id si la transformaci�n es correcta -1 en otro caso
  */
-int extractTimePoint(const pkey & p);
+int extractTimePoint(Engine * engine, const pkey & p);
 
 #endif

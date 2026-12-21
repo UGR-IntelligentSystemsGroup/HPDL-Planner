@@ -85,8 +85,8 @@ pkey TermTable::addVariable(VariableSymbol * v) {
 
 pkey TermTable::addConstant(const char * name) {
     pkey pk = make_pair(constants.size(),0); 
-    constants.push_back(new ConstantSymbol(name,pk.first)); 
-    (parser_api->domain->cdictionary).insert(make_pair(name,pk.first));
+    constants.push_back(new ConstantSymbol(engine, name,pk.first)); 
+    (engine->getDomain()->cdictionary).insert(make_pair(name,pk.first));
     //cerr << "ADDC:" << name << " " << pk.first << " " << pk.second << endl;
     return pk;
 };
@@ -94,7 +94,7 @@ pkey TermTable::addConstant(const char * name) {
 pkey TermTable::addConstant(ConstantSymbol * c) {
     pkey pk = make_pair(constants.size(),0); 
     c->setId(pk.first);
-    (parser_api->domain->cdictionary).insert(make_pair(c->getName(),pk.first));
+    (engine->getDomain()->cdictionary).insert(make_pair(c->getName(),pk.first));
     constants.push_back(c);
     //cerr << "ADDC:" << c->getName() << " " << pk.first << " " << pk.second << endl;
     return pk;
@@ -103,7 +103,7 @@ pkey TermTable::addConstant(ConstantSymbol * c) {
 ConstantSymbol * TermTable::getConstantFromName(const char * name)
 {
     ldictionarycit f;
-    if((f=(parser_api->domain->cdictionary).find(name)) != (parser_api->domain->cdictionary).end())
+    if((f=(engine->getDomain()->cdictionary).find(name)) != (engine->getDomain()->cdictionary).end())
 	return getConstant((*f).second);
     else
 	return 0;

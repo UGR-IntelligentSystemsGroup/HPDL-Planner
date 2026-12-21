@@ -17,6 +17,8 @@
 #include "hpdl/planner/selector.hh"
 #include "hpdl/planner/plan.hh"
 
+class Engine;
+
 
 typedef std::unordered_map<std::string, std::string , icaseDJBHash, ieqstr> Dictionary;
 
@@ -27,10 +29,10 @@ using namespace std;
 /*!
  * Esta clase implementa una analizador lexico, usando flex.
  */
-class Debugger: public Selector
+class Debugger: public Selector, public SessionObject
 {
     public:
-        Debugger(void); 
+        explicit Debugger(Engine * e = 0); 
         ~Debugger();
 
         /**

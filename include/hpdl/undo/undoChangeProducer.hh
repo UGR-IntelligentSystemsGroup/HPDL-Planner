@@ -23,7 +23,7 @@ class UndoChangeProducer: public UndoElement
 	 * @param l El literal al que afectan los cambios.
 	 * @param op Productor que ten�a el literal antes de establecer uno nuevo.
 	 */
-	UndoChangeProducer(Literal * l, const PrimitiveTask * op) {lit=l; oldProducer = op;};
+	UndoChangeProducer(Engine * e, Literal * l, const PrimitiveTask * op) : SessionObject(e) {lit=l; oldProducer = op;};
 
 	/**
 	 * Imprime en el flujo dado. Util para depurar.
@@ -56,7 +56,7 @@ class UndoChangeProducer: public UndoElement
 	 */
 	virtual ~UndoChangeProducer(void) {};
 
-	virtual UndoElement * clone(void) const {return new UndoChangeProducer(lit,oldProducer);};
+	virtual UndoElement * clone(void) const {return new UndoChangeProducer(engine, lit,oldProducer);};
 
 	virtual void toxml(XmlWriter * writer) const{
 	    writer->startTag("produced_by");

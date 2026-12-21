@@ -73,20 +73,20 @@ void ConstantSymbol::toxml(XmlWriter * writer) const{
 
 Term * ConstantSymbol::clone(void) const
 {
-    return new ConstantSymbol(this);
+    return new ConstantSymbol(engine, this);
 }
 
-bool isTimePoint(const pkey & p){
+bool isTimePoint(Engine * engine, const pkey & p){
     if (p.first == -1)
         return 0;
-    const ConstantSymbol * c = parser_api->termtable->getConstant(p);
+    const ConstantSymbol * c = engine->getTermTable()->getConstant(p);
     const char * n = c->getName();
     return (n[0] == '#');
 };
 
-int extractTimePoint(const pkey & p){
+int extractTimePoint(Engine * engine, const pkey & p){
     int res;
-    const ConstantSymbol * c = parser_api->termtable->getConstant(p);
+    const ConstantSymbol * c = engine->getTermTable()->getConstant(p);
     const char * n = c->getName();
     if (n[0] == '#'){
 	if(sscanf(n,"#%d",&res))

@@ -19,13 +19,13 @@ class ExistsGoal : public Goal, public ParameterContainer
         /**
           @brief Constructor.
          */
-        ExistsGoal(Goal *g, bool polarity=true);
+        ExistsGoal(Engine * e, Goal *g, bool polarity=true);
 
-        ExistsGoal(Goal *g, bool polarity, const KeyList * p);
+        ExistsGoal(Engine * e, Goal *g, bool polarity, const KeyList * p);
 
-	ExistsGoal(const ExistsGoal * g);
+	ExistsGoal(Engine * e, const ExistsGoal * g);
 
-	ExistsGoal(void);
+	explicit ExistsGoal(Engine * e = 0);
 
         /**
           @brief Devuelve el objetivo del forall.

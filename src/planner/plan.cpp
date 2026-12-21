@@ -36,7 +36,7 @@ class Temporal_Exception: public exception {
     }
 } TException;
 
-Plan::Plan(const Domain * domain, const Problem * problem) {
+Plan::Plan(Engine * e, const Domain * domain, const Problem * problem) : SessionObject(e) {
     // Inicializar las estructuras de datos.
     assert(domain != 0);
     assert(problem != 0);
@@ -99,11 +99,11 @@ void Plan::init(void) {
     assert(problem != 0);
     reset();
     // Digo que soy el plan actualmente en ejecuci�n
-    current_plan = this;
+    engine->setCurrentPlan(this);
     // Crear el estado inicial
     state = problem->getInitialState()->clone();
     // Inicializar la pila de contextos
-    stack.push_back(new StackNode());
+    stack.push_back(new StackNode(engine));
     // Copiar la red de tareas objetivo
     tasknetwork = problem->getInitialGoal()->clone();
     // inicializar la agenda
@@ -205,7 +205,7 @@ void Plan::printStatistics(ostream * flow) const {
     //     << "-----------------------------------------------------------------"
     //     << endl;
 
-    // ExpansionTree * etree = new ExpansionTree(&plan, tasknetwork);
+    // ExpansionTree * etree = new ExpansionTree(engine, &plan, tasknetwork);
     // *flow << etree->getNumberOfRoots() << endl;
 
     // *flow
@@ -242,7 +242,7 @@ int Plan::deleteFromState(const Literal * l) {
     ISTable_mrange r = state->getModificableRange(l->getId());
     isit i, e = r.second;
     for (i = r.first; i != e; i++)
-        if (unify(l->getParameters(), (*i).second->getParameters())) {
+        if (unify(engine, l->getParameters(), (*i).second->getParameters())) {
             if (l->getPol() == (*i).second->getPol()) {
                 state->deleteLiteral(i);
                 return 0;
@@ -307,16 +307,16 @@ bool Plan::solve(void) {
     TSTART = clock();
 
     if (FLAG_VERBOSE) {
-        *errflow << "(*** " << stack.size()
+        *errStream() << "(*** " << stack.size()
             << " ***) Initializating planning process..." << endl;
     }
 
 #ifdef PYTHON_FOUND
     if(FLAG_VERBOSE)
     {
-        *errflow << "(*** " << stack.size() << " ***) Initializating python..." << endl;
+        *errStream() << "(*** " << stack.size() << " ***) Initializating python..." << endl;
     }
-    parser_api->wpython.execQueue();
+    engine->getAPI()->wpython.execQueue();
 #endif
 
     // Si la agenda est� vac�a tenemos que realizar la red de
@@ -332,17 +332,17 @@ bool Plan::solve(void) {
 #ifdef __tcnm
         stp->setPropagationMethod(PC2);
         if(FLAG_VERBOSE)
-            *errflow << "(***) Using PC2" << endl;
+            *errStream() << "(***) Using PC2" << endl;
 #endif
 #ifdef __tcnm_pc2_cl
         stp->setPropagationMethod(PC2);
         stp->useContextInfo();
         if(FLAG_VERBOSE)
-            *errflow << "(***) Using modified PC2" << endl;
+            *errStream() << "(***) Using modified PC2" << endl;
 #endif
 #ifdef __tcnm3
         if(FLAG_VERBOSE)
-            *errflow << "(***) Using AC3" << endl;
+            *errStream() << "(***) Using AC3" << endl;
 #endif
 #ifdef __tcnm_pc2_cl
         // start point
@@ -378,9 +378,9 @@ bool Plan::solve(void) {
             // Sigue habiendo tareas-basura al final, se puede comprobar con explored            
             if (explored_size > 0) {
                 if (FLAG_TREE) {
-                    *errflow << "\n===" << endl;
+                    *errStream() << "\n===" << endl;
 
-                    *errflow 
+                    *errStream() 
                         << "Tarea:"
                         << stack_copy.at(i)->explored.at(explored_size-1).first
                         << endl;
@@ -389,15 +389,15 @@ bool Plan::solve(void) {
                 // Si no es una primitiva
                 if (FLAG_TREE) {
                     if (mpos != -1) {    
-                        *errflow << endl;
-                        stack_copy.at(i)->methods->at(mpos)->print(errflow);
+                        *errStream() << endl;
+                        stack_copy.at(i)->methods->at(mpos)->print(errStream());
                     }
                 }
             }
         }        
 
         if (FLAG_TREE) {
-            *errflow << "\n===" << endl;
+            *errStream() << "\n===" << endl;
             for (int i=0; i<stack_copy.size(); i++) {
                 int mpos = stack_copy.at(i)->mpos;
                 int explored_size = stack_copy.at(i)->explored.size();
@@ -410,15 +410,15 @@ bool Plan::solve(void) {
                         vSubstitutions substitutions = uf->substitutions;
                         
                         if (substitutions.size() > 0) {
-                            uf->printUnifications(&*errflow);
+                            uf->printUnifications(errStream());
                         }
                     }
                 }
             }
-            *errflow << "===" << endl;
+            *errStream() << "===" << endl;
         
-            tasknetwork->printDebug(errflow);
-            *errflow << "###" << endl;
+            tasknetwork->printDebug(errStream());
+            *errStream() << "###" << endl;
         }
 
         c1.Stop();
@@ -438,9 +438,9 @@ bool Plan::mainLoop(void) {
 
     // IDs de tareas root
     if (FLAG_TREE) {
-        *errflow << "Root:";
+        *errStream() << "Root:";
         for (int j = 0; j != (int) tasknetwork->tasklist.size(); j++) {
-            *errflow << j << "-";
+            *errStream() << j << "-";
         }
     }
 
@@ -449,13 +449,13 @@ bool Plan::mainLoop(void) {
 
     while (!stack.empty()) {
         if (FLAG_EXPANSIONS_LIMIT > 0 && nodeCounter >= FLAG_EXPANSIONS_LIMIT) {
-            *errflow << "Limit number of expansions reached: "
+            *errStream() << "Limit number of expansions reached: "
                 << FLAG_EXPANSIONS_LIMIT << "/" << nodeCounter << endl;
             break;
         }
         if (FLAG_TLIMIT > 0 && FLAG_TLIMIT < ((clock() - TSTART) * 1.0)
                 / (CLOCKS_PER_SEC * 1.0)) {
-            *errflow << "Timeout: Maximun amount of time consumed: "
+            *errStream() << "Timeout: Maximun amount of time consumed: "
                 << FLAG_TLIMIT << endl;
             break;
         }
@@ -473,14 +473,14 @@ bool Plan::mainLoop(void) {
 
             if (stack.empty()) {
                 //delete next;
-                *errflow << "\n[Error]: Empty stack\n";
+                *errStream() << "\n[Error]: Empty stack\n";
                 plan.clear();
                 return false;
             }
-            // *errflow << "Deshaciendo (principal)...." << endl;
-            if ((int) (parser_api->termtable->variables.size() - next->ttsize)
+            // *errStream() << "Deshaciendo (principal)...." << endl;
+            if ((int) (engine->getTermTable()->variables.size() - next->ttsize)
                     > LIMIT_GARBAGE)
-                parser_api->termtable->performGarbageCollection(next->ttsize);
+                engine->getTermTable()->performGarbageCollection(next->ttsize);
             if (!domain->isTimed()) {
                 next->undo(tasknetwork, &plan);
             }
@@ -515,7 +515,7 @@ bool Plan::mainLoop(void) {
                 for (unsigned int j = 0; j != next->agenda.size();) {
                     if (i != j && next->agenda[i].first
                             == next->agenda[j].first) {
-                        //*errflow << "BORRANDO VOY" << endl;
+                        //*errStream() << "BORRANDO VOY" << endl;
                         next->agenda.erase(next->agenda.begin() + j);
                     } else
                         j++;
@@ -550,7 +550,7 @@ bool Plan::mainLoop(void) {
                 // garantizar que los puntos join se realizan correctamente
                 // no permitiendo que se ejecute ninguna tarea antes de la
                 // cuenta.
-                // tasknetwork->printDebug(&*errflow);
+                // tasknetwork->printDebug(errStream());
                 unsigned int i = 0;
                 int a, b;
                 bool borrada;
@@ -565,7 +565,7 @@ bool Plan::mainLoop(void) {
                             // descartada en esta ronda
                             if (tasknetwork->before(b + 1, a + 1)) {
                                 next->explored.push_back(next->agenda[i]);
-                                //*errflow << "Borrado: " << *i << endl;
+                                //*errStream() << "Borrado: " << *i << endl;
                                 next->agenda.erase(next->agenda.begin() + i);
                                 borrada = true;
                             }
@@ -669,8 +669,8 @@ static bool isRepeatedInBranch(const Task * th, unsigned long long currentState)
 // ocupada por sus estructuras.
 //
 bool Plan::selectTask(StackNode * context) {
-    // *errflow << "Current Agenda (ini):" << endl;
-    // for_each(context->agenda.begin(),context->agenda.end(),Print<int>(&*errflow));
+    // *errStream() << "Current Agenda (ini):" << endl;
+    // for_each(context->agenda.begin(),context->agenda.end(),Print<int>(errStream()));
 
     if (domain->isTimed())
         context->undoSTP(stp);
@@ -698,7 +698,7 @@ bool Plan::selectTask(StackNode * context) {
             context->offspring = 0;
 
             if (FLAG_VERBOSE)
-                *errflow << "(### " << stack.size()
+                *errStream() << "(### " << stack.size()
                     << " ###) FAIL!!: No more candidate tasks." << endl;
         }
     }
@@ -706,13 +706,13 @@ bool Plan::selectTask(StackNode * context) {
     // si no hay tareas generadas las generamos si quedan cosas pendientes en la agenda
     while (!context->offspring) {
         if (FLAG_VERBOSE)
-            *errflow << "(*** " << stack.size()
+            *errStream() << "(*** " << stack.size()
                 << " ***) Selecting task to expand from agenda." << endl;
 
         // Sacamos de la agenda una de las posibles alternativas que podemos expandir
         if (context->agenda.empty()) {
             if (FLAG_VERBOSE)
-                *errflow << "(### " << stack.size()
+                *errStream() << "(### " << stack.size()
                     << " ###) FAIL!!: Agenda is empty." << endl;
             return false;
         }
@@ -729,14 +729,14 @@ bool Plan::selectTask(StackNode * context) {
                 //context->agenda.erase(context->agenda.begin(),remove_if(context->agenda.begin(),context->agenda.end(),EQPAIRSECOND<int,bool>(false)));
                 if (context->agenda.empty()) {
                     if (FLAG_VERBOSE)
-                        *errflow << "(### " << stack.size()
+                        *errStream() << "(### " << stack.size()
                             << " ###) FAIL!!: No more permutable tasks."
                             << endl;
                     return false;
                 }
             } else {
                 if (FLAG_VERBOSE)
-                    *errflow << "(### " << stack.size()
+                    *errStream() << "(### " << stack.size()
                         << " ###) FAIL!!: No more permutable tasks."
                         << endl;
                 return false;
@@ -757,26 +757,26 @@ bool Plan::selectTask(StackNode * context) {
         context->explored.push_back(context->agenda[distance(bit, finded)]);
         context->agenda.erase(bit + distance(bit, finded));
         if (FLAG_VERBOSE == 3) {
-            *errflow << "(ccc) Removing a task from agenda:" << endl;
-            *errflow << "(ccc) New agenda:" << endl;
+            *errStream() << "(ccc) Removing a task from agenda:" << endl;
+            *errStream() << "(ccc) New agenda:" << endl;
             for (VAgenda::iterator n = context->agenda.begin(); n
                     != context->agenda.end(); n++)
-                *errflow << " [" << (*n).first << "," << (*n).second << "]"
+                *errStream() << " [" << (*n).first << "," << (*n).second << "]"
                     << endl;
-            *errflow << endl;
+            *errStream() << endl;
         }
         context->backtrack = true;
 
         if (father->isTaskHeader()) {
             TaskHeader * thfather = (TaskHeader *) father;
             if (FLAG_VERBOSE) {
-                *errflow << "(*** " << stack.size() << " ***) Expanding: ["
+                *errStream() << "(*** " << stack.size() << " ***) Expanding: ["
                     << context->taskid << "] ";
                 if (FLAG_VERBOSE > 1)
-                    thfather->print(&*errflow);
+                    thfather->print(errStream());
                 else
-                    thfather->printHead(errflow);
-                *errflow << endl;
+                    thfather->printHead(errStream());
+                *errStream() << endl;
             }
 
             // Poda de ciclos: si esta tarea repite un ancestro de la rama con
@@ -785,7 +785,7 @@ bool Plan::selectTask(StackNode * context) {
             unsigned long long hereState = stateFingerprint(state);
             if (isRepeatedInBranch(thfather, hereState)) {
                 if (FLAG_VERBOSE) {
-                    *errflow << "(### " << stack.size()
+                    *errStream() << "(### " << stack.size()
                         << " ###) FAIL!!: Task already expanded in this"
                         << " branch (cycle)." << endl;
                 }
@@ -807,7 +807,7 @@ bool Plan::selectTask(StackNode * context) {
                 context->offspring = 0;
 
                 if (FLAG_VERBOSE)
-                    *errflow << "(### " << stack.size()
+                    *errStream() << "(### " << stack.size()
                         << " ###) FAIL!!: No candidate tasks." << endl;
             }
         } else if (father->isPrimitiveTask()
@@ -815,7 +815,7 @@ bool Plan::selectTask(StackNode * context) {
             context->offspring = new vector<Task *> ;
             context->offspring->push_back(father);
         } else {
-            *errflow << "Runtime error: Triying to expand an expanded task!."
+            *errStream() << "Runtime error: Triying to expand an expanded task!."
                 << endl;
             exit(EXIT_FAILURE);
         }
@@ -823,7 +823,7 @@ bool Plan::selectTask(StackNode * context) {
 
     // Se supone que tras los ifs anteriores hay "algo" en la estructura context->offspring
     if (FLAG_VERBOSE) {
-        *errflow << "(*** " << stack.size()
+        *errStream() << "(*** " << stack.size()
             << " ***) Selecting a candidate task." << endl;
     }
 
@@ -835,13 +835,13 @@ bool Plan::selectTask(StackNode * context) {
             vs = new vector<string> ;
 
         if (FLAG_VERBOSE)
-            *errflow << "(*** " << stack.size() << " ***) Found: "
+            *errStream() << "(*** " << stack.size() << " ***) Found: "
                 << context->offspring->size() << " candidates (left)."
                 << endl;
         for (int c = 0; c < (int) v->size(); c++) {
             if (FLAG_VERBOSE > 1) {
-                *errflow << "      [" << c << "] ";
-                (*v)[c]->printHead(errflow);
+                *errStream() << "      [" << c << "] ";
+                (*v)[c]->printHead(errStream());
             }
             if (FLAG_DEBUG) {
                 ostringstream os;
@@ -873,14 +873,14 @@ bool Plan::selectUnification(StackNode * context) {
         if ((context->tcnpos = searchTimeLine(context, *(context->intervals),
                         context->tcnpos)) != -1) {
             if (FLAG_VERBOSE)
-                *errflow << "(*** " << stack.size()
+                *errStream() << "(*** " << stack.size()
                     << " ***) New time-line slot: " << context->tcnpos
                     << " from " << context->intervals->size() << "."
                     << endl;
             return true;
         }
         if (FLAG_VERBOSE)
-            *errflow << "(### " << stack.size()
+            *errStream() << "(### " << stack.size()
                 << " ###) FAIL!!: No more slots in time-line." << endl;
         delete context->intervals;
         context->intervals = 0;
@@ -906,7 +906,7 @@ bool Plan::selectUnification(StackNode * context) {
             delete context->utable;
             context->utable = 0;
             if (FLAG_VERBOSE)
-                *errflow << "(### " << stack.size()
+                *errStream() << "(### " << stack.size()
                     << " ###) FAIL!!: No more unifications." << endl;
             return false;
         }
@@ -916,19 +916,19 @@ bool Plan::selectUnification(StackNode * context) {
         if (t->isPrimitiveTask()) {
             // generamos las unificaciones
             if (FLAG_VERBOSE) {
-                *errflow << "(*** " << stack.size() << " ***) Solving action:"
+                *errStream() << "(*** " << stack.size() << " ***) Solving action:"
                     << endl;
                 if (FLAG_VERBOSE > 1)
-                    t->print(&*errflow, 0);
+                    t->print(errStream(), 0);
                 else
-                    t->printHead(&*errflow);
+                    t->printHead(errStream());
             }
             PrimitiveTask * pt = (PrimitiveTask *) t;
             if (pt->getPrecondition()) {
                 if (pt->isInline()) {
                     if (context->done) {
                         if (FLAG_VERBOSE)
-                            *errflow << "(### " << stack.size()
+                            *errStream() << "(### " << stack.size()
                                 << " ###) FAIL!!: No unifications." << endl;
                         context->utable = 0;
                         context->done = false;
@@ -940,7 +940,7 @@ bool Plan::selectUnification(StackNode * context) {
                         if (!context->utable || context->utable->isEmpty()) {
                             context->done = true;
                             if (FLAG_VERBOSE)
-                                *errflow << "(### " << stack.size()
+                                *errStream() << "(### " << stack.size()
                                     << " ###) FAIL!!: No unifications."
                                     << endl;
                             if (context->utable)
@@ -955,7 +955,7 @@ bool Plan::selectUnification(StackNode * context) {
 
                     if (!context->utable || context->utable->isEmpty()) {
                         if (FLAG_VERBOSE)
-                            *errflow << "(### " << stack.size()
+                            *errStream() << "(### " << stack.size()
                                 << " ###) FAIL!!: No unifications." << endl;
                         if (context->utable)
                             delete context->utable;
@@ -966,7 +966,7 @@ bool Plan::selectUnification(StackNode * context) {
             } else {
                 if (context->done) {
                     if (FLAG_VERBOSE)
-                        *errflow << "(### " << stack.size()
+                        *errStream() << "(### " << stack.size()
                             << " ###) FAIL!!: No unifications." << endl;
                     context->utable = 0;
                     context->done = false;
@@ -981,11 +981,11 @@ bool Plan::selectUnification(StackNode * context) {
             CompoundTask * ct = (CompoundTask *) t;
 
             if (FLAG_VERBOSE) {
-                *errflow << "(*** " << stack.size()
+                *errStream() << "(*** " << stack.size()
                     << " ***) Selecting a method to expand from compound task."
                     << endl;
-                *errflow << "      ";
-                ct->printHead(&*errflow);
+                *errStream() << "      ";
+                ct->printHead(errStream());
             }
 
             if (!context->methods) {
@@ -1011,7 +1011,7 @@ bool Plan::selectUnification(StackNode * context) {
                 context->mpos = -1;
 
                 if (FLAG_VERBOSE)
-                    *errflow << "(### " << stack.size()
+                    *errStream() << "(### " << stack.size()
                         << " ###) FAIL!!: No more methods to expand."
                         << endl;
                 return false;
@@ -1025,16 +1025,16 @@ bool Plan::selectUnification(StackNode * context) {
                     vs = new vector<string> ;
 
                 if (FLAG_VERBOSE)
-                    *errflow << "(*** " << stack.size() << " ***) Found: "
+                    *errStream() << "(*** " << stack.size() << " ***) Found: "
                         << vm->size() << " methods to expand (left)."
                         << endl;
                 for (int c = 0; c < (int) vm->size(); c++) {
                     if (FLAG_VERBOSE > 1) {
-                        *errflow << "      [" << c << "] " << endl;
-                        (*vm)[c]->print(&*errflow, 6);
-                        *errflow << endl;
+                        *errStream() << "      [" << c << "] " << endl;
+                        (*vm)[c]->print(errStream(), 6);
+                        *errStream() << endl;
                     } else {
-                        *errflow << "      [" << c << "] "
+                        *errStream() << "      [" << c << "] "
                             << (*vm)[c]->getName() << endl;
                     }
                     if (FLAG_DEBUG) {
@@ -1061,7 +1061,7 @@ bool Plan::selectUnification(StackNode * context) {
             Method * m = (*vm)[context->mpos];
 
             if (FLAG_VERBOSE) {
-                *errflow << "(*** " << stack.size()
+                *errStream() << "(*** " << stack.size()
                     << " ***) Expanding method: " << m->getName() << endl;
             }
 
@@ -1076,22 +1076,22 @@ bool Plan::selectUnification(StackNode * context) {
             TaskHeader * father =
                 (TaskHeader *) tasknetwork->getModificableTask(
                         context->taskid);
-            Unifier * u = new Unifier();
+            Unifier * u = new Unifier(engine);
             if (unify2(m->getParameters(), father->getParameters(), u)) {
                 m->renameVars(u, 0);
                 u->applyTypeSubstitutions(context->undoTask[context->task]);
             } else {
                 if (FLAG_VERBOSE) {
-                    *errflow << "(### " << stack.size()
+                    *errStream() << "(### " << stack.size()
                         << " ###) FAIL!!: No matching types." << endl;
-                    *errflow << "Internal method parameters:" << endl;
+                    *errStream() << "Internal method parameters:" << endl;
                     for_each(m->getParameters()->begin(),
-                            m->getParameters()->end(), PrintKey(errflow));
-                    *errflow << endl;
-                    *errflow << "Task parameters:" << endl;
+                            m->getParameters()->end(), PrintKey(errStream(), engine));
+                    *errStream() << endl;
+                    *errStream() << "Task parameters:" << endl;
                     for_each(father->getParameters()->begin(),
-                            father->getParameters()->end(), PrintKey(errflow));
-                    *errflow << endl;
+                            father->getParameters()->end(), PrintKey(errStream(), engine));
+                    *errStream() << endl;
                 }
                 delete u;
                 return false;
@@ -1108,7 +1108,7 @@ bool Plan::selectUnification(StackNode * context) {
                     }
                     context->utable = 0;
                     if (FLAG_VERBOSE) {
-                        *errflow << "(### " << stack.size()
+                        *errStream() << "(### " << stack.size()
                             << " ###) FAIL!!: No unifications." << endl;
                     }
                     return false;
@@ -1117,7 +1117,7 @@ bool Plan::selectUnification(StackNode * context) {
                /*
                 if (context->done) {
                     if (FLAG_VERBOSE) {
-                        *errflow << "(### " << stack.size()
+                        *errStream() << "(### " << stack.size()
                             << " ###) FAIL!!: No unifications." << endl;
                     }
                     context->done = false;
@@ -1140,24 +1140,24 @@ bool Plan::selectUnification(StackNode * context) {
         if (FLAG_VERBOSE) {
             if (t->isPrimitiveTask()) {
                 PrimitiveTask * pt = (PrimitiveTask *) t;
-                *errflow << "(*** " << stack.size()
+                *errStream() << "(*** " << stack.size()
                     << " ***) working in action:" << endl;
                 if (FLAG_VERBOSE > 1)
-                    pt->print(&*errflow);
+                    pt->print(errStream());
                 else
-                    pt->printHead(&*errflow);
-                *errflow << endl;
+                    pt->printHead(errStream());
+                *errStream() << endl;
             } else {
                 CompoundTask * ct = (CompoundTask *) t;
-                *errflow << "(*** " << stack.size() << " ***) Working in task:"
+                *errStream() << "(*** " << stack.size() << " ***) Working in task:"
                     << endl;
                 if (FLAG_VERBOSE > 1)
-                    ct->print(&*errflow);
+                    ct->print(errStream());
                 else
-                    ct->printHead(&*errflow);
-                *errflow << endl;
+                    ct->printHead(errStream());
+                *errStream() << endl;
                 Method * met = (*(context->methods))[context->mpos];
-                *errflow << "(*** " << stack.size() << " ***) Using method: "
+                *errStream() << "(*** " << stack.size() << " ***) Using method: "
                     << met->getName() << endl;
             }
         }
@@ -1167,7 +1167,7 @@ bool Plan::selectUnification(StackNode * context) {
                 vus = new vector<string> ;
 
             if (FLAG_VERBOSE)
-                *errflow << "(*** " << stack.size() << " ***) Found: "
+                *errStream() << "(*** " << stack.size() << " ***) Found: "
                     << context->utable->countUnifiers()
                     << " unification(s) (left). " << endl;
 
@@ -1176,9 +1176,9 @@ bool Plan::selectUnification(StackNode * context) {
             ue = context->utable->getUnifierEnd();
             for (ui = context->utable->getUnifierBegin(); ui != ue; ui++, k++) {
                 if (FLAG_VERBOSE > 1) {
-                    *errflow << "Unification [" << k << "]:" << endl;
-                    (*ui)->print(&*errflow);
-                    *errflow << endl;
+                    *errStream() << "Unification [" << k << "]:" << endl;
+                    (*ui)->print(errStream());
+                    *errStream() << endl;
                 }
                 if (FLAG_DEBUG) {
                     os << "Unification: " << endl;
@@ -1188,11 +1188,11 @@ bool Plan::selectUnification(StackNode * context) {
                 }
             }
         } else if (FLAG_VERBOSE)
-            *errflow << "(*** " << stack.size() << " ***) No preconditions."
+            *errStream() << "(*** " << stack.size() << " ***) No preconditions."
                 << endl;
 
         if (FLAG_DEBUG) {
-            *errflow << "Selecting unification: " << endl;
+            *errStream() << "Selecting unification: " << endl;
             debugger->setOptions(vus);
         }
 
@@ -1232,7 +1232,7 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
             if ((f = (domain->cdictionary).find(st.c_str()))
                     == (domain->cdictionary).end())
                 // Si a�adimos el valor del tp start a la termtable.
-                aux = parser_api->termtable->addConstant(st.c_str());
+                aux = engine->getTermTable()->addConstant(st.c_str());
             else
                 aux = make_pair((*f).second, 0);
 
@@ -1240,9 +1240,9 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
             // de unificaciones.
             if (!uf || !uf->getSubstitution(s.first, &aux)) {
                 // aplicar la substitucion
-                ApplyVarSubstitution(0)(make_pair(s.first, aux));
+                ApplyVarSubstitution(0, engine)(make_pair(s.first, aux));
                 if (FLAG_VERBOSE >= 2) {
-                    *errflow << "(ccc) ?start[" << s.first << "] is " << st
+                    *errStream() << "(ccc) ?start[" << s.first << "] is " << st
                         << endl;
                 }
             }
@@ -1260,14 +1260,14 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
             if ((f = (domain->cdictionary).find(end.c_str()))
                     == (domain->cdictionary).end())
                 // Si a�adimos el valor del tp start a la termtable.
-                aux = parser_api->termtable->addConstant(end.c_str());
+                aux = engine->getTermTable()->addConstant(end.c_str());
             else
                 aux = make_pair((*f).second, 0);
             if (!uf || !uf->getSubstitution(e.first, &aux)) {
                 // aplicar la substitucion
-                ApplyVarSubstitution(0)(make_pair(e.first, aux));
+                ApplyVarSubstitution(0, engine)(make_pair(e.first, aux));
                 if (FLAG_VERBOSE >= 2) {
-                    *errflow << "(ccc) ?end[" << e.first << "] is " << end
+                    *errStream() << "(ccc) ?end[" << e.first << "] is " << end
                         << endl;
                 }
             }
@@ -1277,14 +1277,14 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
 
     StackNode * Plan::solve(StackNode * context) {
         if (FLAG_VERBOSE)
-            *errflow << "(*** " << stack.size() << " ***) Depth: " << stack.size()
+            *errStream() << "(*** " << stack.size() << " ***) Depth: " << stack.size()
                 << endl;
         if (FLAG_VERBOSE == 3)
-            *errflow << "(*** " << stack.size() << " ***) Plan size: "
+            *errStream() << "(*** " << stack.size() << " ***) Plan size: "
                 << plan.size() << endl;
         if (FLAG_DEPTH_LIMIT > 0 && (int) stack.size() >= FLAG_DEPTH_LIMIT) {
             if (FLAG_VERBOSE)
-                *errflow << "(### " << stack.size()
+                *errStream() << "(### " << stack.size()
                     << " ###) FAIL!!: Maximun depth reached: "
                     << FLAG_DEPTH_LIMIT << endl;
             return 0;
@@ -1299,11 +1299,11 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
         //     t->printHead(&cerr);
         // }
 
-        // *errflow << "GGGGGGGGGGGGGGGGGGGGGGGGGOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO" << endl;
-        // tasknetwork->printDebug(&*errflow);
-        // *errflow << "GGGGGGGGGGGGGGGGGGGGGGGGGOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO" << endl;
+        // *errStream() << "GGGGGGGGGGGGGGGGGGGGGGGGGOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO" << endl;
+        // tasknetwork->printDebug(errStream());
+        // *errStream() << "GGGGGGGGGGGGGGGGGGGGGGGGGOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO" << endl;
 
-        //parser_api->termtable->print(0,&*errflow);
+        //engine->getTermTable()->print(0,errStream());
 
         while (true) {
             while (!selectUnification(context)) {
@@ -1318,12 +1318,12 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
                     if (context->unif != -1) {
                         Unifier * uf = context->utable->getUnifierAt(context->unif);
                         if (FLAG_VERBOSE) {
-                            *errflow << "(ccc) Performing unification: " << endl;
-                            uf->print(&*errflow);
-                            *errflow << endl;
+                            *errStream() << "(ccc) Performing unification: " << endl;
+                            uf->print(errStream());
+                            *errStream() << endl;
                         }
                         // Generar un nuevo contexto
-                        StackNode * next = new StackNode((&context->agenda));
+                        StackNode * next = new StackNode(engine, (&context->agenda));
                         // Copiar los nodos que han sido descartados, para volver a considerarlos,
                         if (!context->explored.empty())
                             next->agenda.insert(next->agenda.end(),
@@ -1352,7 +1352,7 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
                         CLTable * clt = uf->getModifiableCLTable();
                         context->undoCL.push_back(causalTable.addCausalLinks(pt,clt));
 
-                        // pt->print(&*errflow,0);
+                        // pt->print(errStream(),0);
                         // aniadir la tarea primitiva al plan
                         plan.push_back(tasknetwork->getNumOfNodes() - 1);
                         //evaluar la duracion antes de aplicar los efectos
@@ -1365,14 +1365,14 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
                         pt->dur = 0;
 
                         if(FLAG_VERBOSE)
-                         *errflow << "(*** " << stack.size() << " ***) Duration: " << pt->dur << endl;
+                         *errStream() << "(*** " << stack.size() << " ***) Duration: " << pt->dur << endl;
                          } ***/
 
                         if (domain->isTimed() && (!context->intervals
                                     || context->intervals->empty())) {
                             if (!addPTConstraints(pt, context, uf)) {
                                 if (FLAG_VERBOSE)
-                                    *errflow << "(### " << stack.size()
+                                    *errStream() << "(### " << stack.size()
                                         << " ###) FAIL!!: (I) during temporal constraint application. "
                                         << endl;
                                 if (!domain->isTimed())
@@ -1393,7 +1393,7 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
                                     uf);
                             if (!CLThreatAnalisys(pt, next)) {
                                 if (FLAG_VERBOSE)
-                                    *errflow << "(### " << stack.size()
+                                    *errStream() << "(### " << stack.size()
                                         << " ###) FAIL!!: (II) during temporal constraint application. "
                                         << endl;
                                 next->undo(tasknetwork, &plan, stp);
@@ -1406,7 +1406,7 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
                         }
                         if (!eret) {
                             if (FLAG_VERBOSE) {
-                                *errflow << "(### " << stack.size()
+                                *errStream() << "(### " << stack.size()
                                     << " ###) FAIL!!: (III) during effects aplication. "
                                     << endl;
                             }
@@ -1421,27 +1421,27 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
                             if (FLAG_VERBOSE) {
                                 for_each(next->stateChanges.begin(),
                                         next->stateChanges.end(),
-                                        PrintUndoElementln(&*errflow));
+                                        PrintUndoElementln(errStream()));
                                 if (FLAG_VERBOSE == 3) {
-                                    *errflow << "(ccc) Creating new agenda:"
+                                    *errStream() << "(ccc) Creating new agenda:"
                                         << endl;
                                     for (VAgenda::iterator n = next->agenda.begin(); n
                                             != next->agenda.end(); n++)
-                                        *errflow << " [" << (*n).first << ","
+                                        *errStream() << " [" << (*n).first << ","
                                             << (*n).second << "]" << endl;
-                                    *errflow << endl;
+                                    *errStream() << endl;
                                 }
                             }
                             nodeCounter++;
                             // registrar el tamanio de la termtable
-                            next->ttsize = (int) parser_api->termtable->variables.size();
+                            next->ttsize = (int) engine->getTermTable()->variables.size();
                             // registrar que unificador utilice
                             pt->setUnifier(uf);
                             return next;
                         }
                     } else {
                         // Generar un nuevo contexto
-                        StackNode * next = new StackNode(&(context->agenda));
+                        StackNode * next = new StackNode(engine, &(context->agenda));
                         // Copiar los nodos que han sido descartados, para volver a considerarlos,
                         if (!context->explored.empty())
                             next->agenda.insert(next->agenda.end(),
@@ -1476,14 +1476,14 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
                         pt->dur = 0;
 
                         if(FLAG_VERBOSE)
-                         *errflow << "(*** " << stack.size() << " ***) Duration: " << pt->dur << endl;
+                         *errStream() << "(*** " << stack.size() << " ***) Duration: " << pt->dur << endl;
                          } ***/
 
                         if (domain->isTimed() && (!context->intervals
                                     || context->intervals->empty())) {
                             if (!addPTConstraints(pt, context, 0)) {
                                 if (FLAG_VERBOSE)
-                                    *errflow << "(### " << stack.size()
+                                    *errStream() << "(### " << stack.size()
                                         << " ###) FAIL!!: (IV) during temporal constraint application. "
                                         << endl;
                                 if (!domain->isTimed())
@@ -1505,7 +1505,7 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
                                 eret = pt->applyEffects(state, &(next->stateChanges), 0);
                                 if (!CLThreatAnalisys(pt, next)) {
                                     if (FLAG_VERBOSE)
-                                        *errflow << "(### " << stack.size()
+                                        *errStream() << "(### " << stack.size()
                                             << " ###) FAIL!!: (V) during temporal constraint application. "
                                             << endl;
                                     next->undo(tasknetwork, &plan, stp);
@@ -1518,7 +1518,7 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
                             }
                             if (!eret) {
                                 if (FLAG_VERBOSE) {
-                                    *errflow << "(### " << stack.size()
+                                    *errStream() << "(### " << stack.size()
                                         << " ###) FAIL!!: during effects aplication. "
                                         << endl;
                                 }
@@ -1534,22 +1534,22 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
                                 if (FLAG_VERBOSE) {
                                     for_each(next->stateChanges.begin(),
                                             next->stateChanges.end(),
-                                            PrintUndoElementln(&*errflow));
+                                            PrintUndoElementln(errStream()));
                                     if (FLAG_VERBOSE == 3) {
-                                        *errflow << "(ccc) Creating new agenda:"
+                                        *errStream() << "(ccc) Creating new agenda:"
                                             << endl;
                                         for (VAgenda::iterator n =
                                                 next->agenda.begin(); n
                                                 != next->agenda.end(); n++)
-                                            *errflow << " [" << (*n).first << ","
+                                            *errStream() << " [" << (*n).first << ","
                                                 << (*n).second << "]" << endl;
-                                        *errflow << endl;
+                                        *errStream() << endl;
                                     }
                                 }
                                 nodeCounter++;
                                 // registrar el tamanio de la termtable
                                 next->ttsize
-                                    = (int) parser_api->termtable->variables.size();
+                                    = (int) engine->getTermTable()->variables.size();
                                 return next;
                             }
                         }
@@ -1561,13 +1561,13 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
                     if (context->unif != -1) {
                         Unifier * uf = context->utable->getUnifierAt(context->unif);
                         if (FLAG_VERBOSE) {
-                            *errflow << "(ccc) Performing unification: " << endl;
-                            uf->print(&*errflow);
-                            *errflow << endl;
+                            *errStream() << "(ccc) Performing unification: " << endl;
+                            uf->print(errStream());
+                            *errStream() << endl;
                         }
 
                         // Generar un nuevo contexto
-                        StackNode * next = new StackNode(&(context->agenda));
+                        StackNode * next = new StackNode(engine, &(context->agenda));
                         // Copiar los nodos que han sido descartados, para volver a considerarlos,
                         if (!context->explored.empty())
                             next->agenda.insert(next->agenda.end(),
@@ -1582,8 +1582,8 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
                                 met->getTaskNetwork(), &(next->agenda),
                                 &(next->lAdded), &(next->lDeleted));
                         // aplicamos la unificaci�n
-                        /**errflow << "Antes-------------------------" << endl;
-                          met->print(&*errflow);*/
+                        /*errStream() << "Antes-------------------------" << endl;
+                          met->print(errStream());*/
                         uf->apply(&(context->undoApply));
 
                         // A�adir los v�nculos causales generados tras la unificaci�n
@@ -1592,9 +1592,9 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
                         //const CLTable * clt = uf->getCLTable();
                         //context->undoApply.push_back(causalTable.addCausalLinks(t,clt));
 
-                        /**errflow << "Despues-------------------------" << endl;
-                          met->print(&*errflow);
-                         *errflow << "-------------------------" << endl;*/
+                        /*errStream() << "Despues-------------------------" << endl;
+                          met->print(errStream());
+                         *errStream() << "-------------------------" << endl;*/
                         nodeCounter++;
                         eCounter++;
                         // si la tarea compuesta tiene un corte, descartamos el resto
@@ -1620,19 +1620,19 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
                                 met->getTaskNetwork()->getEndTask(), MarkParent(t,
                                     met));
                         if (FLAG_VERBOSE == 3) {
-                            *errflow << "(ccc) Creating new agenda:" << endl;
+                            *errStream() << "(ccc) Creating new agenda:" << endl;
                             for (VAgenda::iterator n = next->agenda.begin(); n
                                     != next->agenda.end(); n++)
-                                *errflow << " [" << (*n).first << ","
+                                *errStream() << " [" << (*n).first << ","
                                     << (*n).second << "]" << endl;
-                            *errflow << endl;
+                            *errStream() << endl;
                         }
                         // registrar el tamanio de la termtable
-                        next->ttsize = (int) parser_api->termtable->variables.size();
+                        next->ttsize = (int) engine->getTermTable()->variables.size();
                         if (domain->isTimed()) {
                             if (!addCTConstraints((CompoundTask *) t, met, context)) {
                                 if (FLAG_VERBOSE) {
-                                    *errflow << "(### " << stack.size()
+                                    *errStream() << "(### " << stack.size()
                                         << " ###) FAIL!!: (VI) during temporal constraint application. "
                                         << endl;
                                 }
@@ -1653,7 +1653,7 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
                         return next;
                     } else {
                         // Generar un nuevo contexto
-                        StackNode * next = new StackNode(&(context->agenda));
+                        StackNode * next = new StackNode(engine, &(context->agenda));
                         // Copiar los nodos que han sido descartados, para volver a considerarlos,
                         if (!context->explored.empty())
                             next->agenda.insert(next->agenda.end(),
@@ -1687,20 +1687,20 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
                                 met->getTaskNetwork()->getEndTask(), MarkParent(t,
                                     met));
                         if (FLAG_VERBOSE == 3) {
-                            *errflow << "(ccc) Creating new agenda:" << endl;
+                            *errStream() << "(ccc) Creating new agenda:" << endl;
                             for (VAgenda::iterator n = next->agenda.begin(); n
                                     != next->agenda.end(); n++)
-                                *errflow << " [" << (*n).first << ","
+                                *errStream() << " [" << (*n).first << ","
                                     << (*n).second << "]" << endl;
-                            *errflow << endl;
+                            *errStream() << endl;
                         }
                         // registrar el tamanio de la termtable
                         next->ttsize
-                            = (int) parser_api->termtable->variables.size();
+                            = (int) engine->getTermTable()->variables.size();
                         if (domain->isTimed()) {
                             if (!addCTConstraints((CompoundTask *) t, met, context)) {
                                 if (FLAG_VERBOSE)
-                                    *errflow << "(### " << stack.size()
+                                    *errStream() << "(### " << stack.size()
                                         << " ###) FAIL!!: (VII) during temporal constraint application. "
                                         << endl;
                                 if (!domain->isTimed())
@@ -1756,7 +1756,7 @@ bool Plan::addInmediateTConstraints(int miindex, TPoints & metp) {
                     otps = ((PrimitiveTask *) ref)->getTPoints();
                     if (!stp->AddTConstraint2(otps.second, metp.first, 0, 0)) {
                         if (FLAG_VERBOSE)
-                            *errflow << "(### " << stack.size() << " ###) Error: Making inmediate temporal constraints." << endl;
+                            *errStream() << "(### " << stack.size() << " ###) Error: Making inmediate temporal constraints." << endl;
                         return false;
                     }
                 }
@@ -1768,7 +1768,7 @@ bool Plan::addInmediateTConstraints(int miindex, TPoints & metp) {
             // se generan los enlaces con el inicio del plan
             if (!stp->AddTConstraint2(0, metp.first, 0, 0)) {
                 if (FLAG_VERBOSE)
-                    *errflow << "(### " << stack.size() << " ###) Error: Making inmediate temporal constraints." << endl;
+                    *errStream() << "(### " << stack.size() << " ###) Error: Making inmediate temporal constraints." << endl;
                 return false;
             }
         }
@@ -1785,7 +1785,7 @@ bool Plan::addPTConstraints(PrimitiveTask * pt, StackNode * context,
         context->tcnStackSize = stp->getUndoLevels();
         stp->SetLevel();
         if (FLAG_VERBOSE) {
-            *errflow << "(*** " << stack.size()
+            *errStream() << "(*** " << stack.size()
                 << " ***) Saving Simple Temporal Network: "
                 << stp->getUndoLevels() << endl;
         }
@@ -1800,21 +1800,21 @@ bool Plan::addPTConstraints(PrimitiveTask * pt, StackNode * context,
             dexp = pt->evalDurationExp(state, uf);
             if (!dexp) {
                 if (FLAG_VERBOSE)
-                    *errflow << "(### " << stack.size()
+                    *errStream() << "(### " << stack.size()
                         << " ###) Error evaluating duration expressions."
                         << endl;
                 return false;
             }
             if (FLAG_VERBOSE) {
-                *errflow << "(*** " << stack.size() << " ***) Duration:";
-                for_each(dexp->begin(), dexp->end(), PrintCTE(errflow, 1));
-                *errflow << endl;
+                *errStream() << "(*** " << stack.size() << " ***) Duration:";
+                for_each(dexp->begin(), dexp->end(), PrintCTE(errStream(), 1));
+                *errStream() << endl;
             }
             //cerr << "aplicando" << endl;
             if (!applyDConstraints(dexp, metp)) {
                 delete dexp;
                 if (FLAG_VERBOSE)
-                    *errflow << "(### " << stack.size()
+                    *errStream() << "(### " << stack.size()
                         << " ###) Error applying duration temporal constraints."
                         << endl;
                 return false;
@@ -1841,7 +1841,7 @@ bool Plan::addPTConstraints(PrimitiveTask * pt, StackNode * context,
                 if (!stp->AddTConstraint2(ptpoint.first, metp.first, 0, POS_INF)) {
                     //assert(false);
                     if (FLAG_VERBOSE)
-                        *errflow << "(### " << stack.size()
+                        *errStream() << "(### " << stack.size()
                             << " ###) Error: Restrincting my duration to my parent duration."
                             << endl;
                     return false;
@@ -1851,7 +1851,7 @@ bool Plan::addPTConstraints(PrimitiveTask * pt, StackNode * context,
                             POS_INF)) {
                     //assert(false);
                     if (FLAG_VERBOSE)
-                        *errflow << "(### " << stack.size()
+                        *errStream() << "(### " << stack.size()
                             << " ###) Error: Restrincting my duration to my parent duration."
                             << endl;
                     return false;
@@ -1868,7 +1868,7 @@ bool Plan::addPTConstraints(PrimitiveTask * pt, StackNode * context,
         if (!makeOrderLinks(context->taskid, metp)) {
             //assert(false);
             if (FLAG_VERBOSE)
-                *errflow << "(### " << stack.size()
+                *errStream() << "(### " << stack.size()
                     << " ###) Error: Stablishing causal link time constraints"
                     << endl;
             return false;
@@ -1900,7 +1900,7 @@ bool Plan::addPTConstraints(PrimitiveTask * pt, StackNode * context,
 
         if (!applyNetConstraints(v, metp)) {
             if (FLAG_VERBOSE)
-                *errflow << "(### " << stack.size()
+                *errStream() << "(### " << stack.size()
                     << " ###) Error: Appliying user defined temporal constraints"
                     << endl;
             return false;
@@ -1908,7 +1908,7 @@ bool Plan::addPTConstraints(PrimitiveTask * pt, StackNode * context,
 
         if (!causalLinkAnalisys(pt, context)) {
             if (FLAG_VERBOSE)
-                *errflow << "(### " << stack.size()
+                *errStream() << "(### " << stack.size()
                     << " ###) Error: In causal link analysis" << endl;
             return false;;
         }
@@ -2023,7 +2023,7 @@ bool Plan::causalLinkAnalisys(PrimitiveTask * pt, StackNode * context) {
                 //cerr << "Fallo en el searchTimeLine" << endl;
                 //assert(false);
                 if (FLAG_VERBOSE)
-                    *errflow << "(### " << stack.size()
+                    *errStream() << "(### " << stack.size()
                         << " ###) FAIL!!: No more slots in time-line."
                         << endl;
                 delete context->intervals;
@@ -2031,7 +2031,7 @@ bool Plan::causalLinkAnalisys(PrimitiveTask * pt, StackNode * context) {
                 return false;
             }
             if (FLAG_VERBOSE)
-                *errflow << "(*** " << stack.size()
+                *errStream() << "(*** " << stack.size()
                     << " ***) New time-line slot: " << context->tcnpos
                     << " from " << context->intervals->size() << "."
                     << endl;
@@ -2077,7 +2077,7 @@ bool Plan::CLThreatAnalisys(PrimitiveTask * pt, StackNode * context) {
                         //le->printL(&cerr);
                         //cerr << "  (le)  " << endl;
                         if (le->getPol()) {
-                            if (unify(l->getParameters(), le->getParameters())) {
+                            if (unify(engine, l->getParameters(), le->getParameters())) {
                                 tb
                                     = ((PrimitiveTask *) (*j)->getConsumer())->getTPoints();
                                 if (!((PrimitiveTask *) (*j)->getConsumer())->isInline()) {
@@ -2093,18 +2093,18 @@ bool Plan::CLThreatAnalisys(PrimitiveTask * pt, StackNode * context) {
                                                 == (*j)->getProtectionSecond()) {
                                             // Es una ATSTART
                                             if (pt->isInline()) {
-                                                *errflow
+                                                *errStream()
                                                     << "Fatal error: Deleting a literal:"
                                                     << endl;
-                                                le->printL(errflow);
-                                                *errflow
+                                                le->printL(errStream());
+                                                *errStream()
                                                     << "inside a :inline action that is used by the action:"
                                                     << endl;
                                                 ((PrimitiveTask *) (*j)->getConsumer())->printHead(
-                                                errflow);
-                                                *errflow
+                                                errStream());
+                                                *errStream()
                                                     << "This causes a theat in the causal link structure that can not be solved.";
-                                                *errflow
+                                                *errStream()
                                                     << " :inline actions should be used for control flow only."
                                                     << endl;
                                                 exit(EXIT_FAILURE);
@@ -2116,18 +2116,18 @@ bool Plan::CLThreatAnalisys(PrimitiveTask * pt, StackNode * context) {
                                         } else {
                                             // Es un overall o algo parecido
                                             if (pt->isInline()) {
-                                                *errflow
+                                                *errStream()
                                                     << "Fatal error: Deleting a literal:"
                                                     << endl;
-                                                le->printL(errflow);
-                                                *errflow
+                                                le->printL(errStream());
+                                                *errStream()
                                                     << "inside a :inline action that is used by the action:"
                                                     << endl;
                                                 ((PrimitiveTask *) (*j)->getConsumer())->printHead(
-                                                errflow);
-                                                *errflow
+                                                errStream());
+                                                *errStream()
                                                     << "This causes a theat in the causal link structure that can not be solved.";
-                                                *errflow
+                                                *errStream()
                                                     << " :inline actions should be used for control flow only."
                                                     << endl;
                                                 exit(EXIT_FAILURE);
@@ -2147,18 +2147,18 @@ bool Plan::CLThreatAnalisys(PrimitiveTask * pt, StackNode * context) {
                                                 == (*j)->getProtectionSecond()) {
                                             // Es una ATSTART
                                             if (pt->isInline()) {
-                                                *errflow
+                                                *errStream()
                                                     << "Fatal error: Deleting a literal:"
                                                     << endl;
-                                                le->printL(errflow);
-                                                *errflow
+                                                le->printL(errStream());
+                                                *errStream()
                                                     << "inside a :inline action that is used by the action:"
                                                     << endl;
                                                 ((PrimitiveTask *) (*j)->getConsumer())->printHead(
-                                                errflow);
-                                                *errflow
+                                                errStream());
+                                                *errStream()
                                                     << "This causes a theat in the causal link structure that can not be solved.";
-                                                *errflow
+                                                *errStream()
                                                     << " :inline actions should be used for control flow only."
                                                     << endl;
                                                 exit(EXIT_FAILURE);
@@ -2170,18 +2170,18 @@ bool Plan::CLThreatAnalisys(PrimitiveTask * pt, StackNode * context) {
                                         } else {
                                             // Es un overall o algo parecido
                                             if (pt->isInline()) {
-                                                *errflow
+                                                *errStream()
                                                     << "Fatal error: Deleting a literal:"
                                                     << endl;
-                                                le->printL(errflow);
-                                                *errflow
+                                                le->printL(errStream());
+                                                *errStream()
                                                     << "inside a :inline action that is used by the action:"
                                                     << endl;
                                                 ((PrimitiveTask *) (*j)->getConsumer())->printHead(
-                                                errflow);
-                                                *errflow
+                                                errStream());
+                                                *errStream()
                                                     << "This causes a theat in the causal link structure that can not be solved.";
-                                                *errflow
+                                                *errStream()
                                                     << " :inline actions should be used for control flow only."
                                                     << endl;
                                                 exit(EXIT_FAILURE);
@@ -2215,7 +2215,7 @@ bool Plan::CLThreatAnalisys(PrimitiveTask * pt, StackNode * context) {
                         //le->printL(&cerr);
                         //cerr << "  (le)  " << endl;
                         if (!le->getPol()) {
-                            if (unify(l->getParameters(), le->getParameters())) {
+                            if (unify(engine, l->getParameters(), le->getParameters())) {
                                 tb
                                     = ((PrimitiveTask *) (*j)->getConsumer())->getTPoints();
                                 if (!((PrimitiveTask *) (*j)->getConsumer())->isInline()) {
@@ -2231,18 +2231,18 @@ bool Plan::CLThreatAnalisys(PrimitiveTask * pt, StackNode * context) {
                                                 == (*j)->getProtectionSecond()) {
                                             // Es una ATSTART
                                             if (pt->isInline()) {
-                                                *errflow
+                                                *errStream()
                                                     << "Fatal error: Adding a literal:"
                                                     << endl;
-                                                le->printL(errflow);
-                                                *errflow
+                                                le->printL(errStream());
+                                                *errStream()
                                                     << "inside a :inline action that is deleted in the action:"
                                                     << endl;
                                                 ((PrimitiveTask *) (*j)->getConsumer())->printHead(
-                                                errflow);
-                                                *errflow
+                                                errStream());
+                                                *errStream()
                                                     << "This causes a theat in the causal link structure that can not be solved.";
-                                                *errflow
+                                                *errStream()
                                                     << " :inline actions should be used for control flow only."
                                                     << endl;
                                                 exit(EXIT_FAILURE);
@@ -2254,18 +2254,18 @@ bool Plan::CLThreatAnalisys(PrimitiveTask * pt, StackNode * context) {
                                         } else {
                                             // Es un overall o algo parecido
                                             if (pt->isInline()) {
-                                                *errflow
+                                                *errStream()
                                                     << "Fatal error: Adding a literal:"
                                                     << endl;
-                                                le->printL(errflow);
-                                                *errflow
+                                                le->printL(errStream());
+                                                *errStream()
                                                     << "inside a :inline action that is deleted in the action:"
                                                     << endl;
                                                 ((PrimitiveTask *) (*j)->getConsumer())->printHead(
-                                                errflow);
-                                                *errflow
+                                                errStream());
+                                                *errStream()
                                                     << "This causes a theat in the causal link structure that can not be solved.";
-                                                *errflow
+                                                *errStream()
                                                     << " :inline actions should be used for control flow only."
                                                     << endl;
                                                 exit(EXIT_FAILURE);
@@ -2285,18 +2285,18 @@ bool Plan::CLThreatAnalisys(PrimitiveTask * pt, StackNode * context) {
                                                 == (*j)->getProtectionSecond()) {
                                             // Es una ATSTART
                                             if (pt->isInline()) {
-                                                *errflow
+                                                *errStream()
                                                     << "Fatal error: Adding a literal:"
                                                     << endl;
-                                                le->printL(errflow);
-                                                *errflow
+                                                le->printL(errStream());
+                                                *errStream()
                                                     << "inside a :inline action that is deleted in the action:"
                                                     << endl;
                                                 ((PrimitiveTask *) (*j)->getConsumer())->printHead(
-                                                errflow);
-                                                *errflow
+                                                errStream());
+                                                *errStream()
                                                     << "This causes a theat in the causal link structure that can not be solved.";
-                                                *errflow
+                                                *errStream()
                                                     << " :inline actions should be used for control flow only."
                                                     << endl;
                                                 exit(EXIT_FAILURE);
@@ -2308,18 +2308,18 @@ bool Plan::CLThreatAnalisys(PrimitiveTask * pt, StackNode * context) {
                                         } else {
                                             // Es un overall o algo parecido
                                             if (pt->isInline()) {
-                                                *errflow
+                                                *errStream()
                                                     << "Fatal error: Adding a literal:"
                                                     << endl;
-                                                le->printL(errflow);
-                                                *errflow
+                                                le->printL(errStream());
+                                                *errStream()
                                                     << "inside a :inline action that is deleted in the action:"
                                                     << endl;
                                                 ((PrimitiveTask *) (*j)->getConsumer())->printHead(
-                                                errflow);
-                                                *errflow
+                                                errStream());
+                                                *errStream()
                                                     << "This causes a theat in the causal link structure that can not be solved.";
-                                                *errflow
+                                                *errStream()
                                                     << " :inline actions should be used for control flow only."
                                                     << endl;
                                                 exit(EXIT_FAILURE);
@@ -2364,7 +2364,7 @@ bool Plan::generateTPoints(Task * t) {
             generados = true;
         }
     } else {
-        *errflow
+        *errStream()
             << "Plan::getnerateTPoints Unable to assign timepoints to this type of task!"
             << endl;
         exit(-1);
@@ -2422,11 +2422,11 @@ bool Plan::applyNetConstraints(const vector<TCTR> * v, TPoints metp) {
                 case EQ_DUR:
                     // (= ?duration res)
                     if (tpref.first != -1) {
-                        *errflow << "Unable to evaluate time point expression."
+                        *errStream() << "Unable to evaluate time point expression."
                             << endl;
-                        PrintCT pct(errflow, 0);
+                        PrintCT pct(errStream(), 0);
                         pct(*i);
-                        *errflow << endl;
+                        *errStream() << endl;
                         return false;
                     } else if (!stp->AddTConstraint2(metp.first, metp.second,
                                 (int) res.second, (int) res.second))
@@ -2435,11 +2435,11 @@ bool Plan::applyNetConstraints(const vector<TCTR> * v, TPoints metp) {
                 case LEQ_DUR:
                     // (<= ?duration res)
                     if (tpref.first != -1) {
-                        *errflow << "Unable to evaluate time point expression."
+                        *errStream() << "Unable to evaluate time point expression."
                             << endl;
-                        PrintCT pct(errflow, 0);
+                        PrintCT pct(errStream(), 0);
                         pct(*i);
-                        *errflow << endl;
+                        *errStream() << endl;
                         return false;
                     } else if (!stp->AddTConstraint2(metp.first, metp.second, 0,
                                 (int) res.second))
@@ -2448,11 +2448,11 @@ bool Plan::applyNetConstraints(const vector<TCTR> * v, TPoints metp) {
                 case LESS_DUR:
                     // (< ?duration res)
                     if (tpref.first != -1) {
-                        *errflow << "Unable to evaluate time point expression."
+                        *errStream() << "Unable to evaluate time point expression."
                             << endl;
-                        PrintCT pct(errflow, 0);
+                        PrintCT pct(errStream(), 0);
                         pct(*i);
-                        *errflow << endl;
+                        *errStream() << endl;
                         return false;
                     } else if (!stp->AddTConstraint2(metp.first, metp.second, 0,
                                 (int) res.second - 1))
@@ -2461,11 +2461,11 @@ bool Plan::applyNetConstraints(const vector<TCTR> * v, TPoints metp) {
                 case GEQ_DUR:
                     // (>= ?duration res)
                     if (tpref.first != -1) {
-                        *errflow << "Unable to evaluate time point expression."
+                        *errStream() << "Unable to evaluate time point expression."
                             << endl;
-                        PrintCT pct(errflow, 0);
+                        PrintCT pct(errStream(), 0);
                         pct(*i);
-                        *errflow << endl;
+                        *errStream() << endl;
                         return false;
                     } else if (!stp->AddTConstraint2(metp.first, metp.second,
                                 (int) res.second, POS_INF))
@@ -2474,11 +2474,11 @@ bool Plan::applyNetConstraints(const vector<TCTR> * v, TPoints metp) {
                 case GRE_DUR:
                     // (> ?duration res)
                     if (tpref.first != -1) {
-                        *errflow << "Unable to evaluate time point expression."
+                        *errStream() << "Unable to evaluate time point expression."
                             << endl;
-                        PrintCT pct(errflow, 0);
+                        PrintCT pct(errStream(), 0);
                         pct(*i);
-                        *errflow << endl;
+                        *errStream() << endl;
                         return false;
                     } else if (!stp->AddTConstraint2(metp.first, metp.second,
                                 (int) res.second + 1, POS_INF))
@@ -2490,12 +2490,12 @@ bool Plan::applyNetConstraints(const vector<TCTR> * v, TPoints metp) {
                 case EQ_START:
                     // (?start = ?tpres + res)
                     if (tpref.first != -1) {
-                        int restp = extractTimePoint(tpref);
+                        int restp = extractTimePoint(engine, tpref);
                         if (restp == -1) {
-                            *errflow << "Invalid time point!!." << endl;
-                            PrintCT pct(errflow, 0);
+                            *errStream() << "Invalid time point!!." << endl;
+                            PrintCT pct(errStream(), 0);
                             pct(*i);
-                            *errflow << endl;
+                            *errStream() << endl;
                             return false;
                         }
                         if (!stp->AddTConstraint2(restp, metp.first,
@@ -2510,12 +2510,12 @@ bool Plan::applyNetConstraints(const vector<TCTR> * v, TPoints metp) {
                 case LEQ_START:
                     // (?start <= ?tpres + res)
                     if (tpref.first != -1) {
-                        int restp = extractTimePoint(tpref);
+                        int restp = extractTimePoint(engine, tpref);
                         if (restp == -1) {
-                            *errflow << "Invalid time point!!." << endl;
-                            PrintCT pct(errflow, 0);
+                            *errStream() << "Invalid time point!!." << endl;
+                            PrintCT pct(errStream(), 0);
                             pct(*i);
-                            *errflow << endl;
+                            *errStream() << endl;
                             return false;
                         }
                         if (!stp->AddTConstraint2(metp.first, restp,
@@ -2531,12 +2531,12 @@ bool Plan::applyNetConstraints(const vector<TCTR> * v, TPoints metp) {
                     //cerr << "less_start" << endl;
                     // (?start < ?tpres + res)
                     if (tpref.first != -1) {
-                        int restp = extractTimePoint(tpref);
+                        int restp = extractTimePoint(engine, tpref);
                         if (restp == -1) {
-                            *errflow << "Invalid time point!!." << endl;
-                            PrintCT pct(errflow, 0);
+                            *errStream() << "Invalid time point!!." << endl;
+                            PrintCT pct(errStream(), 0);
                             pct(*i);
-                            *errflow << endl;
+                            *errStream() << endl;
                             return false;
                         }
                         //cerr << "arriba: " << res.second << endl;
@@ -2552,12 +2552,12 @@ bool Plan::applyNetConstraints(const vector<TCTR> * v, TPoints metp) {
                 case GEQ_START:
                     // (?start >= ?tpres + res)
                     if (tpref.first != -1) {
-                        int restp = extractTimePoint(tpref);
+                        int restp = extractTimePoint(engine, tpref);
                         if (restp == -1) {
-                            *errflow << "Invalid time point!!." << endl;
-                            PrintCT pct(errflow, 0);
+                            *errStream() << "Invalid time point!!." << endl;
+                            PrintCT pct(errStream(), 0);
                             pct(*i);
-                            *errflow << endl;
+                            *errStream() << endl;
                             return false;
                         }
                         if (!stp->AddTConstraint2(restp, metp.first,
@@ -2573,12 +2573,12 @@ bool Plan::applyNetConstraints(const vector<TCTR> * v, TPoints metp) {
                     //cerr << "gre_start" << endl;
                     // (?start > ?tpres + res)
                     if (tpref.first != -1) {
-                        int restp = extractTimePoint(tpref);
+                        int restp = extractTimePoint(engine, tpref);
                         if (restp == -1) {
-                            *errflow << "Invalid time point!!." << endl;
-                            PrintCT pct(errflow, 0);
+                            *errStream() << "Invalid time point!!." << endl;
+                            PrintCT pct(errStream(), 0);
                             pct(*i);
-                            *errflow << endl;
+                            *errStream() << endl;
                             return false;
                         }
                         if (!stp->AddTConstraint2(restp, metp.first,
@@ -2596,12 +2596,12 @@ bool Plan::applyNetConstraints(const vector<TCTR> * v, TPoints metp) {
                 case EQ_END:
                     // (?end = ?tpres + res)
                     if (tpref.first != -1) {
-                        int restp = extractTimePoint(tpref);
+                        int restp = extractTimePoint(engine, tpref);
                         if (restp == -1) {
-                            *errflow << "Invalid time point!!." << endl;
-                            PrintCT pct(errflow, 0);
+                            *errStream() << "Invalid time point!!." << endl;
+                            PrintCT pct(errStream(), 0);
                             pct(*i);
-                            *errflow << endl;
+                            *errStream() << endl;
                             return false;
                         }
                         if (!stp->AddTConstraint2(metp.second, restp,
@@ -2616,12 +2616,12 @@ bool Plan::applyNetConstraints(const vector<TCTR> * v, TPoints metp) {
                 case LEQ_END:
                     // (?end <= ?tpres + res)
                     if (tpref.first != -1) {
-                        int restp = extractTimePoint(tpref);
+                        int restp = extractTimePoint(engine, tpref);
                         if (restp == -1) {
-                            *errflow << "Invalid time point!!." << endl;
-                            PrintCT pct(errflow, 0);
+                            *errStream() << "Invalid time point!!." << endl;
+                            PrintCT pct(errStream(), 0);
                             pct(*i);
-                            *errflow << endl;
+                            *errStream() << endl;
                             return false;
                         }
                         if (!stp->AddTConstraint2(metp.second, restp,
@@ -2637,12 +2637,12 @@ bool Plan::applyNetConstraints(const vector<TCTR> * v, TPoints metp) {
                     //cerr << "less_end" << endl;
                     // (?end < ?tpres + res)
                     if (tpref.first != -1) {
-                        int restp = extractTimePoint(tpref);
+                        int restp = extractTimePoint(engine, tpref);
                         if (restp == -1) {
-                            *errflow << "Invalid time point!!." << endl;
-                            PrintCT pct(errflow, 0);
+                            *errStream() << "Invalid time point!!." << endl;
+                            PrintCT pct(errStream(), 0);
                             pct(*i);
-                            *errflow << endl;
+                            *errStream() << endl;
                             return false;
                         }
                         if (!stp->AddTConstraint2(metp.second, restp,
@@ -2657,12 +2657,12 @@ bool Plan::applyNetConstraints(const vector<TCTR> * v, TPoints metp) {
                 case GEQ_END:
                     // (?end >= ?tpres + res)
                     if (tpref.first != -1) {
-                        int restp = extractTimePoint(tpref);
+                        int restp = extractTimePoint(engine, tpref);
                         if (restp == -1) {
-                            *errflow << "Invalid time point!!." << endl;
-                            PrintCT pct(errflow, 0);
+                            *errStream() << "Invalid time point!!." << endl;
+                            PrintCT pct(errStream(), 0);
                             pct(*i);
-                            *errflow << endl;
+                            *errStream() << endl;
                             return false;
                         }
                         if (!stp->AddTConstraint2(restp, metp.second,
@@ -2678,12 +2678,12 @@ bool Plan::applyNetConstraints(const vector<TCTR> * v, TPoints metp) {
                     //cerr << "gre_end" << endl;
                     // (?end > ?tpres + res)
                     if (tpref.first != -1) {
-                        int restp = extractTimePoint(tpref);
+                        int restp = extractTimePoint(engine, tpref);
                         if (restp == -1) {
-                            *errflow << "Invalid time point!!." << endl;
-                            PrintCT pct(errflow, 0);
+                            *errStream() << "Invalid time point!!." << endl;
+                            PrintCT pct(errStream(), 0);
                             pct(*i);
-                            *errflow << endl;
+                            *errStream() << endl;
                             return false;
                         }
                         //cerr << res.second << endl;
@@ -2784,7 +2784,7 @@ bool Plan::addCTConstraints(CompoundTask * ct, Method * met,
     if (!v->empty() || tasknetwork->isInmediate(miindex)) {
         stp->SetLevel();
         if (FLAG_VERBOSE) {
-            *errflow << "(*** " << stack.size()
+            *errStream() << "(*** " << stack.size()
                 << " ***) Saving Simple Temporal Network: "
                 << stp->getUndoLevels() << endl;
         }
@@ -2792,7 +2792,7 @@ bool Plan::addCTConstraints(CompoundTask * ct, Method * met,
         // Generar los time-points para la tarea.
         if (!generateTPoints(ct)) {
             if (FLAG_VERBOSE) {
-                *errflow << "Error generating time points" << endl;
+                *errStream() << "Error generating time points" << endl;
             }
             return false;
         }
@@ -2824,7 +2824,7 @@ bool Plan::addCTConstraints(CompoundTask * ct, Method * met,
                 if (!stp->AddTConstraint2(ptpoint.first, metp.first, 0, POS_INF)) {
                     //cerr << "Vinculandome con papa, start" << endl;
                     if (FLAG_VERBOSE) {
-                        *errflow << "Error adding time constraints with my (father) expanding task" << endl;
+                        *errStream() << "Error adding time constraints with my (father) expanding task" << endl;
                     }
                     return false;
                 }
@@ -2832,7 +2832,7 @@ bool Plan::addCTConstraints(CompoundTask * ct, Method * met,
                             POS_INF)) {
                     //cerr << "Vinculandome con papa, end" << endl;
                     if (FLAG_VERBOSE) {
-		        *errflow << "(### " << stack.size() << " ###) Error: Adding time constraints with my (father) expanding task." << endl;
+		        *errStream() << "(### " << stack.size() << " ###) Error: Adding time constraints with my (father) expanding task." << endl;
                     }
                     return false;
                 }
@@ -2842,7 +2842,7 @@ bool Plan::addCTConstraints(CompoundTask * ct, Method * met,
         //cerr << "Net constraints" << endl;
         if (!applyNetConstraints(v, metp)) {
             if (FLAG_VERBOSE) {
-                *errflow << "(### " << stack.size() << " ###) Error: Applying user defined temporal constraints." << endl;
+                *errStream() << "(### " << stack.size() << " ###) Error: Applying user defined temporal constraints." << endl;
             }
             return false;
         }
@@ -2946,7 +2946,7 @@ int Plan::searchTimeLine(StackNode * context, const VIntervals & intervals,
             restoreTCN(context);
             stp->SetLevel();
             if (FLAG_VERBOSE) {
-                *errflow << "(*** " << stack.size()
+                *errStream() << "(*** " << stack.size()
                     << " ***) Saving Simple Temporal Network: "
                     << stp->getUndoLevels() << endl;
             }
@@ -3276,7 +3276,7 @@ const NodeTaskTree * Plan::getNode(int k) {
 void Plan::generateETree(void) {
     if (hasPlan()) {
         if (!etree)
-            etree = new ExpansionTree(&plan, tasknetwork);
+            etree = new ExpansionTree(engine, &plan, tasknetwork);
     }
 }
 ;

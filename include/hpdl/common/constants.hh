@@ -12,7 +12,8 @@
 #include <cctype>
 #include <cstdint>   // INT32_MAX (fluentVar.hh)
 #include <climits>   // INT_MAX   (undoChangeValue.cpp)
-#include "hpdl/engine/bridge.hh"
+#include "hpdl/engine/sessionobject.hh"
+#include "hpdl/engine/engine.hh"
 
 using namespace std;
 

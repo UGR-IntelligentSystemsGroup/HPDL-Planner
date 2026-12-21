@@ -4,8 +4,8 @@
 #include "hpdl/lang/goals/goal.hh"
 #include "hpdl/planner/state.hh"
 
-AndGoal::AndGoal(const AndGoal * ag)
-    :ContainerGoal(ag)
+AndGoal::AndGoal(Engine * e, const AndGoal * ag)
+    : SessionObject(e), ContainerGoal(e, ag)
 {
     for_each(ag->goals.begin(),ag->goals.end(),CloneV<Goal>(&goals));
 }
@@ -18,7 +18,7 @@ AndGoal::~AndGoal(void)
 
 Expression * AndGoal::clone(void) const
 {
-    return new AndGoal(this);
+    return new AndGoal(engine, this);
 }
 
 void AndGoal::print(ostream * os, int indent) const
@@ -72,9 +72,6 @@ UnifierTable * AndGoal::getUnifiers(const State * state, const Unifier * context
     if((!getPolarity() || !inheritPolarity) && (!(!getPolarity() && !inheritPolarity)))
         pol = false;
 
-    /*state->print(errflow);
-    *errflow << "--------------" << endl;*/
-
     if(context)
         aux->addUnifier(context->clone());
 
@@ -85,12 +82,7 @@ UnifierTable * AndGoal::getUnifiers(const State * state, const Unifier * context
 	protection = &p;
     }
 
-//    *errflow << endl << "--------------" << endl;
-//    aux->print(errflow);
-//    *errflow << endl << "--------------" << endl; 
-
     for(goalcit i = getBegin(); i != getEnd(); i++) {
-        //(*i)->print(errflow,0);
         ret = new UnifierTable();
         for(unifiercit j = aux->getUnifierBegin(); j != aux->getUnifierEnd(); j++) {
             ret2 = (*i)->getUnifiers(state,*j,pol,protection);
@@ -115,9 +107,7 @@ UnifierTable * AndGoal::getUnifiers(const State * state, const Unifier * context
         delete aux;
         aux = ret;
         ret = 0;
-//	*errflow << endl << "--------------" << endl;
-//	aux->print(errflow);
-//	*errflow << endl << "--------------" << endl;
+
     }
     return aux;
 }

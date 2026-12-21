@@ -18,24 +18,24 @@
 #include "hpdl/constraints/tcnm-pc2-cl.hh"
 #endif
 
-TimeLineLiteralEffect::TimeLineLiteralEffect(int id, int mid, bool p)
-    :LiteralEffect(id,mid,p)
+TimeLineLiteralEffect::TimeLineLiteralEffect(Engine * e, int id, int mid, bool p)
+    : SessionObject(e), LiteralEffect(e, id,mid,p)
 {
     duration = 0;
     gap = 0; 
     nmax = nmin = -1;
 };
 
-TimeLineLiteralEffect::TimeLineLiteralEffect(int id, int mid, const KeyList * param, bool p)
-    :LiteralEffect(id,mid,param,p)
+TimeLineLiteralEffect::TimeLineLiteralEffect(Engine * e, int id, int mid, const KeyList * param, bool p)
+    : SessionObject(e), LiteralEffect(e, id,mid,param,p)
 {
     duration = 0;
     gap = 0; 
     nmax = nmin = -1;
 }
 
-TimeLineLiteralEffect::TimeLineLiteralEffect(const TimeLineLiteralEffect * le) 
-    :LiteralEffect(le), intervals(le->intervals)
+TimeLineLiteralEffect::TimeLineLiteralEffect(Engine * e, const TimeLineLiteralEffect * le) 
+    : SessionObject(e), LiteralEffect(e, le), intervals(le->intervals)
 {
     start = le->start;
     duration = le->duration;
@@ -46,12 +46,12 @@ TimeLineLiteralEffect::TimeLineLiteralEffect(const TimeLineLiteralEffect * le)
 
 Expression * TimeLineLiteralEffect::clone(void) const
 {
-    return new TimeLineLiteralEffect(this);
+    return new TimeLineLiteralEffect(engine, this);
 }
 
 Literal * TimeLineLiteralEffect::cloneL(void) const
 {
-    return new TimeLineLiteralEffect(this);
+    return new TimeLineLiteralEffect(engine, this);
 }
 
 void TimeLineLiteralEffect::print(ostream * os, int indent) const
@@ -83,7 +83,7 @@ void TimeLineLiteralEffect::toxml(XmlWriter * writer) const{
     else 
 	writer->addAttrib("polarity","affirmed");
 
-    for_each(parameters.begin(),parameters.end(),ToXMLKey(writer));
+    for_each(parameters.begin(),parameters.end(),ToXMLKey(writer, engine));
     writer->endTag();
 }
 

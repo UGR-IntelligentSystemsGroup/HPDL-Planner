@@ -4,6 +4,8 @@
 #include "hpdl/common/constants.hh"
 #include "hpdl/common/termTable.hh"
 
+class Engine;
+
 /** Esta funci�n verifica si hay unificaci�n entre dos vectores de keys.
  Es asim�trica, es decir, el orden de los par�metros afecta al resultado.
  Para que se produzca unificaci�n el tipo de un elemento de v1 debe ser
@@ -11,8 +13,8 @@
  /param v1 primer vector
  /param v2 segundo vector
  */
-bool unify(const vector<pkey> * v1, const vector<pkey> * v2);
-bool unify(const vector<Term *> * v1, const vector<pkey> * v2);
+bool unify(Engine * engine, const vector<pkey> * v1, const vector<pkey> * v2);
+bool unify(Engine * engine, const vector<Term *> * v1, const vector<pkey> * v2);
 /** Esta variante devuelve una tabla de unificaciones con las sustituciones que
  es necesario aplicar para realizar la unficaci�n.
  Esta unificaci�n supone que los elementos del vector v2 son constantes o n�meros.

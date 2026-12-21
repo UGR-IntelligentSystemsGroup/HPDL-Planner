@@ -16,9 +16,9 @@ enum Operation {OADD,OSUBSTRACT,OTIMES,ODIVIDE,UABS,USQRT,OPOW};
 class FluentOperator: public Evaluable
 {
     public:
-	FluentOperator(Operation o) :Evaluable() {first=0;second=0;op=o;tnumber = parser_api->domain->getModificableType(0);};
+	FluentOperator(Engine * e, Operation o) : SessionObject(e), Evaluable(e) {first=0;second=0;op=o;tnumber = engine->getDomain()->getModificableType(0);};
 
-	FluentOperator(const FluentOperator * other);
+	FluentOperator(Engine * e, const FluentOperator * other);
 
 	/**
 	  @brief establece el primer elemento para hacer la operaci�n

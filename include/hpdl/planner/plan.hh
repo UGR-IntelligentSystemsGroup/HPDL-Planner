@@ -25,7 +25,7 @@ enum Stage{SelectAgenda,SelectTask,SelectMethod,SelectUnification};
  * Clase que implementa el proceso de planificacion y que almacena el plan
  * resultante
  */
-class Plan{
+class Plan : public SessionObject {
     public:
     // ----------------------------------------------------------------------
     // Variables de entorno
@@ -57,7 +57,7 @@ class Plan{
     * @param d El dominio a resolver.
     * @param p Su problema asociado.
     **/
-    Plan(const Domain * d, const Problem * p);
+    Plan(Engine * e, const Domain * d, const Problem * p);
 
     ~Plan(void);
 

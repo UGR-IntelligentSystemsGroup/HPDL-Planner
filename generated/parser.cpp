@@ -163,13 +163,15 @@ inline int yylex(void)
     return lexer->yylex();
 };
 
-inline void yyerror(const char *s)
+inline void yyerror(Engine * engine, PAPI * papi, const char *s)
 {
+    (void) engine; (void) papi;
     lexer->LexerError(s);
 };
 
-inline void yywarning(const char *s)
+inline void yywarning(Engine * engine, PAPI * papi, const char *s)
 {
+    (void) engine; (void) papi;
     lexer->LexerWarning(s);
 };
 
@@ -178,10 +180,10 @@ struct SearchLineInfo
     string fileName;
     int lineNumber;
 
-    SearchLineInfo(const Type * t)
+    SearchLineInfo(PAPI * papi, const Type * t)
     {
         if(t->getFileId() != -1) {
-        fileName = parser_api->files[t->getFileId()];
+        fileName = papi->files[t->getFileId()];
         lineNumber = t->getLineNumber();
         }
         else{
@@ -190,15 +192,15 @@ struct SearchLineInfo
         }
     }
 
-    SearchLineInfo(const ConstantSymbol * c)
+    SearchLineInfo(PAPI * papi, const ConstantSymbol * c)
     {
-        fileName = parser_api->files[c->getFileId()];
+        fileName = papi->files[c->getFileId()];
         lineNumber = c->getLineNumber();
     }
 
-    SearchLineInfo(int mid) {
-        Meta * m = parser_api->domain->metainfo[mid];
-        fileName = parser_api->files[m->fileid];
+    SearchLineInfo(PAPI * papi, int mid) {
+        Meta * m = papi->domain->metainfo[mid];
+        fileName = papi->files[m->fileid];
         lineNumber = m->linenumber;
     }
 };
@@ -206,22 +208,24 @@ struct SearchLineInfo
 // este operador verifica que no se dan definiciones
 // de tipos redundantes
 struct TestTypeTree {
+    PAPI * papi;
+    TestTypeTree(PAPI * p) : papi(p) {};
     void operator()(Type * t) const {
         vector<Type *>::const_iterator i,e,j;
         e = t->getParentsEnd();
         if(t->getNumberOfParents() > 0)
         for(i = t->getParentsBegin(); i != e; i++){
                 if((*i)->isSubTypeOf(t)){
-                SearchLineInfo sli((*i));
+                SearchLineInfo sli(papi, (*i));
                 snprintf(parerr,256,"Ambiguous declaration type `%s' is subtype of `%s' near %d [%s].",(*i)->getName(),t->getName(),sli.lineNumber,sli.fileName.c_str());
-                yyerror(parerr);
+                lexer->LexerError(parerr);
                 }
                 else{
                 for(j = t->getParentsBegin(); j != e; j++)
                         if(i != j && (*i)->isSubTypeOf((*j))){
-                        SearchLineInfo sli((*j));
+                        SearchLineInfo sli(papi, (*j));
                         snprintf(parerr,256,"Ambiguous declaration type `%s' is subtype of `%s' near %d [%s].",(*i)->getName(),(*j)->getName(),sli.lineNumber,sli.fileName.c_str());
-                        yywarning(parerr);
+                        lexer->LexerWarning(parerr);
                         }
                 }
         }
@@ -233,9 +237,9 @@ struct TestTypeTree {
         for(i = vt->begin(); i != e; i++){
         for(j = vt->begin(); j != e; j++)
         if(i != j && (*i)->isSubTypeOf((*j))){
-                SearchLineInfo sli((*j));
+                SearchLineInfo sli(papi, (*j));
                 snprintf(parerr,256,"Ambiguous declaration type `%s' is subtype of `%s' near %d [%s].",(*i)->getName(),(*j)->getName(),sli.lineNumber,sli.fileName.c_str());
-                yywarning(parerr);
+                lexer->LexerWarning(parerr);
         }
         }
    };
@@ -245,24 +249,26 @@ struct TestTypeTree {
 // este operador verifica que un tipo est� correctamente
 // definido
 struct TestType {
+   PAPI * papi;
+   TestType(PAPI * p) : papi(p) {};
    void operator()(Type * t) const {
        // Se trata del tipo number
        if(t->getId() == 0)
         return;
 
-       SearchLineInfo sli(t);
+       SearchLineInfo sli(papi, t);
        if(!sli.lineNumber) {
         snprintf(parerr,256,"Trying to use an undefined type `%s'.",t->getName());
-        yyerror(parerr);
+        lexer->LexerError(parerr);
        }
        else{
-        TestTypeTree()(t);
+        (TestTypeTree(papi))(t);
        }
    };
 };
 
 
-#line 266 "generated/parser.cpp"
+#line 272 "generated/parser.cpp"
 
 # ifndef YY_CAST
 #  ifdef __cplusplus
@@ -1035,50 +1041,50 @@ static const yytype_uint8 yytranslate[] =
 /* YYRLINE[YYN] -- Source line where rule number YYN was defined.  */
 static const yytype_int16 yyrline[] =
 {
-       0,   435,   435,   436,   437,   440,   447,   452,   453,   456,
-     457,   460,   461,   464,   465,   468,   469,   472,   473,   476,
-     477,   480,   510,   513,   525,   528,   540,   550,   553,   556,
-     557,   558,   561,   563,   565,   567,   569,   571,   573,   575,
-     577,   579,   581,   583,   585,   587,   589,   591,   596,   602,
-     619,   624,   625,   649,   649,   649,   680,   684,   685,   688,
-     705,   726,   750,   754,   760,   766,   780,   797,   826,   832,
-     840,   843,   844,   848,   847,   898,   902,   901,   960,   967,
-     967,   970,   971,   986,  1014,  1024,  1026,  1030,  1029,  1099,
-    1105,  1110,  1111,  1125,  1126,  1129,  1130,  1131,  1139,  1140,
-    1145,  1171,  1143,  1200,  1198,  1252,  1259,  1264,  1271,  1277,
-    1283,  1289,  1295,  1302,  1306,  1312,  1318,  1324,  1330,  1336,
-    1342,  1348,  1354,  1360,  1368,  1374,  1382,  1383,  1387,  1392,
-    1397,  1403,  1404,  1410,  1412,  1413,  1407,  1467,  1471,  1478,
-    1481,  1490,  1489,  1518,  1520,  1522,  1527,  1526,  1556,  1555,
-    1587,  1586,  1618,  1622,  1647,  1653,  1661,  1665,  1671,  1697,
-    1713,  1736,  1749,  1772,  1788,  1789,  1793,  1795,  1802,  1808,
-    1801,  1828,  1827,  1842,  1848,  1855,  1854,  1866,  1870,  1877,
-    1883,  1876,  1892,  1898,  1891,  1906,  1922,  1932,  1938,  1931,
-    1955,  1963,  1954,  1979,  1981,  1985,  2002,  2005,  2009,  2015,
-    2016,  2019,  2027,  2028,  2038,  2040,  2050,  2049,  2113,  2112,
-    2176,  2177,  2180,  2206,  2216,  2251,  2262,  2264,  2267,  2271,
-    2275,  2279,  2285,  2323,  2335,  2341,  2347,  2353,  2359,  2365,
-    2373,  2379,  2397,  2422,  2426,  2442,  2465,  2466,  2470,  2472,
-    2474,  2478,  2483,  2488,  2493,  2564,  2563,  2682,  2681,  2744,
-    2745,  2749,  2752,  2751,  2762,  2766,  2792,  2800,  2790,  2816,
-    2826,  2828,  2832,  2833,  2842,  2852,  2859,  2863,  2864,  2874,
-    2873,  2884,  2888,  2892,  2896,  2900,  2904,  2910,  2911,  2914,
-    2915,  2918,  2919,  2922,  2923,  2926,  2926,  2940,  2943,  2947,
-    2952,  2964,  2964,  2986,  3008,  3018,  3023,  3024,  3027,  3029,
-    3065,  3067,  3076,  3075,  3138,  3165,  3180,  3136,  3201,  3207,
-    3215,  3222,  3227,  3233,  3239,  3246,  3256,  3260,  3264,  3268,
-    3268,  3268,  3281,  3280,  3292,  3307,  3325,  3325,  3325,  3329,
-    3335,  3339,  3340,  3344,  3345,  3346,  3347,  3348,  3349,  3350,
-    3351,  3352,  3353,  3357,  3361,  3366,  3370,  3374,  3380,  3390,
-    3396,  3401,  3414,  3427,  3432,  3438,  3444,  3454,  3467,  3474,
-    3481,  3488,  3495,  3504,  3509,  3518,  3522,  3522,  3522,  3530,
-    3534,  3538,  3542,  3546,  3550,  3556,  3562,  3562,  3562,  3572,
-    3578,  3584,  3588,  3592,  3600,  3604,  3609,  3616,  3620,  3624,
-    3628,  3632,  3636,  3640,  3644,  3651,  3655,  3655,  3655,  3661,
-    3665,  3669,  3673,  3673,  3673,  3691,  3694,  3699,  3699,  3699,
-    3707,  3707,  3707,  3716,  3716,  3716,  3729,  3728,  3810,  3813,
-    3814,  3817,  3818,  3821,  3825,  3829,  3833,  3837,  3846,  3857,
-    3861,  3865,  3869,  3873,  3877
+       0,   443,   443,   444,   445,   448,   455,   460,   461,   464,
+     465,   468,   469,   472,   473,   476,   477,   480,   481,   484,
+     485,   488,   518,   521,   533,   536,   548,   558,   561,   564,
+     565,   566,   569,   571,   573,   575,   577,   579,   581,   583,
+     585,   587,   589,   591,   593,   595,   597,   599,   604,   610,
+     627,   632,   633,   657,   657,   657,   688,   692,   693,   696,
+     713,   734,   758,   762,   768,   774,   788,   805,   834,   840,
+     848,   851,   852,   856,   855,   906,   910,   909,   968,   975,
+     975,   978,   979,   994,  1022,  1032,  1034,  1038,  1037,  1107,
+    1113,  1118,  1119,  1133,  1134,  1137,  1138,  1139,  1147,  1148,
+    1153,  1179,  1151,  1208,  1206,  1260,  1267,  1272,  1279,  1285,
+    1291,  1297,  1303,  1310,  1314,  1320,  1326,  1332,  1338,  1344,
+    1350,  1356,  1362,  1368,  1376,  1382,  1390,  1391,  1395,  1400,
+    1405,  1411,  1412,  1418,  1420,  1421,  1415,  1475,  1479,  1486,
+    1489,  1498,  1497,  1526,  1528,  1530,  1535,  1534,  1564,  1563,
+    1595,  1594,  1626,  1630,  1655,  1661,  1669,  1673,  1679,  1705,
+    1721,  1744,  1757,  1780,  1796,  1797,  1801,  1803,  1810,  1816,
+    1809,  1836,  1835,  1850,  1856,  1863,  1862,  1874,  1878,  1885,
+    1891,  1884,  1900,  1906,  1899,  1914,  1930,  1940,  1946,  1939,
+    1963,  1971,  1962,  1987,  1989,  1993,  2010,  2013,  2017,  2023,
+    2024,  2027,  2035,  2036,  2046,  2048,  2058,  2057,  2121,  2120,
+    2184,  2185,  2188,  2214,  2224,  2259,  2270,  2272,  2275,  2279,
+    2283,  2287,  2293,  2331,  2343,  2349,  2355,  2361,  2367,  2373,
+    2381,  2387,  2405,  2430,  2434,  2450,  2473,  2474,  2478,  2480,
+    2482,  2486,  2491,  2496,  2501,  2572,  2571,  2690,  2689,  2752,
+    2753,  2757,  2760,  2759,  2770,  2774,  2800,  2808,  2798,  2824,
+    2834,  2836,  2840,  2841,  2850,  2860,  2867,  2871,  2872,  2882,
+    2881,  2892,  2896,  2900,  2904,  2908,  2912,  2918,  2919,  2922,
+    2923,  2926,  2927,  2930,  2931,  2934,  2934,  2948,  2951,  2955,
+    2959,  2970,  2970,  2991,  3012,  3022,  3027,  3028,  3031,  3033,
+    3069,  3071,  3080,  3079,  3142,  3169,  3184,  3140,  3205,  3211,
+    3219,  3226,  3231,  3237,  3243,  3250,  3260,  3264,  3268,  3272,
+    3272,  3272,  3285,  3284,  3296,  3311,  3329,  3329,  3329,  3333,
+    3339,  3343,  3344,  3348,  3349,  3350,  3351,  3352,  3353,  3354,
+    3355,  3356,  3357,  3361,  3365,  3370,  3374,  3378,  3384,  3394,
+    3400,  3405,  3418,  3431,  3436,  3442,  3448,  3458,  3471,  3478,
+    3485,  3492,  3499,  3508,  3513,  3522,  3526,  3526,  3526,  3534,
+    3538,  3542,  3546,  3550,  3554,  3560,  3566,  3566,  3566,  3576,
+    3582,  3588,  3592,  3596,  3604,  3608,  3613,  3620,  3624,  3628,
+    3632,  3636,  3640,  3644,  3648,  3655,  3659,  3659,  3659,  3665,
+    3669,  3673,  3677,  3677,  3677,  3695,  3698,  3703,  3703,  3703,
+    3711,  3711,  3711,  3720,  3720,  3720,  3733,  3732,  3814,  3817,
+    3818,  3821,  3822,  3825,  3829,  3833,  3837,  3841,  3850,  3861,
+    3865,  3869,  3873,  3877,  3881
 };
 #endif
 
@@ -1817,7 +1823,7 @@ enum { YYENOMEM = -2 };
       }                                                           \
     else                                                          \
       {                                                           \
-        yyerror (YY_("syntax error: cannot back up")); \
+        yyerror (engine, papi, YY_("syntax error: cannot back up")); \
         YYERROR;                                                  \
       }                                                           \
   while (0)
@@ -1850,7 +1856,7 @@ do {                                                                      \
     {                                                                     \
       YYFPRINTF (stderr, "%s ", Title);                                   \
       yy_symbol_print (stderr,                                            \
-                  Kind, Value); \
+                  Kind, Value, engine, papi); \
       YYFPRINTF (stderr, "\n");                                           \
     }                                                                     \
 } while (0)
@@ -1862,10 +1868,12 @@ do {                                                                      \
 
 static void
 yy_symbol_value_print (FILE *yyo,
-                       yysymbol_kind_t yykind, YYSTYPE const * const yyvaluep)
+                       yysymbol_kind_t yykind, YYSTYPE const * const yyvaluep, Engine * engine, PAPI * papi)
 {
   FILE *yyoutput = yyo;
   YY_USE (yyoutput);
+  YY_USE (engine);
+  YY_USE (papi);
   if (!yyvaluep)
     return;
   YY_IGNORE_MAYBE_UNINITIALIZED_BEGIN
@@ -1880,12 +1888,12 @@ yy_symbol_value_print (FILE *yyo,
 
 static void
 yy_symbol_print (FILE *yyo,
-                 yysymbol_kind_t yykind, YYSTYPE const * const yyvaluep)
+                 yysymbol_kind_t yykind, YYSTYPE const * const yyvaluep, Engine * engine, PAPI * papi)
 {
   YYFPRINTF (yyo, "%s %s (",
              yykind < YYNTOKENS ? "token" : "nterm", yysymbol_name (yykind));
 
-  yy_symbol_value_print (yyo, yykind, yyvaluep);
+  yy_symbol_value_print (yyo, yykind, yyvaluep, engine, papi);
   YYFPRINTF (yyo, ")");
 }
 
@@ -1919,7 +1927,7 @@ do {                                                            \
 
 static void
 yy_reduce_print (yy_state_t *yyssp, YYSTYPE *yyvsp,
-                 int yyrule)
+                 int yyrule, Engine * engine, PAPI * papi)
 {
   int yylno = yyrline[yyrule];
   int yynrhs = yyr2[yyrule];
@@ -1932,7 +1940,7 @@ yy_reduce_print (yy_state_t *yyssp, YYSTYPE *yyvsp,
       YYFPRINTF (stderr, "   $%d = ", yyi + 1);
       yy_symbol_print (stderr,
                        YY_ACCESSING_SYMBOL (+yyssp[yyi + 1 - yynrhs]),
-                       &yyvsp[(yyi + 1) - (yynrhs)]);
+                       &yyvsp[(yyi + 1) - (yynrhs)], engine, papi);
       YYFPRINTF (stderr, "\n");
     }
 }
@@ -1940,7 +1948,7 @@ yy_reduce_print (yy_state_t *yyssp, YYSTYPE *yyvsp,
 # define YY_REDUCE_PRINT(Rule)          \
 do {                                    \
   if (yydebug)                          \
-    yy_reduce_print (yyssp, yyvsp, Rule); \
+    yy_reduce_print (yyssp, yyvsp, Rule, engine, papi); \
 } while (0)
 
 /* Nonzero means print parse trace.  It is left uninitialized so that
@@ -2248,9 +2256,11 @@ yysyntax_error (YYPTRDIFF_T *yymsg_alloc, char **yymsg,
 
 static void
 yydestruct (const char *yymsg,
-            yysymbol_kind_t yykind, YYSTYPE *yyvaluep)
+            yysymbol_kind_t yykind, YYSTYPE *yyvaluep, Engine * engine, PAPI * papi)
 {
   YY_USE (yyvaluep);
+  YY_USE (engine);
+  YY_USE (papi);
   if (!yymsg)
     yymsg = "Deleting";
   YY_SYMBOL_PRINT (yymsg, yykind, yyvaluep, yylocationp);
@@ -2277,7 +2287,7 @@ int yynerrs;
 `----------*/
 
 int
-yyparse (void)
+yyparse (Engine * engine, PAPI * papi)
 {
     yy_state_fast_t yystate = 0;
     /* Number of tokens to shift before error messages enabled.  */
@@ -2522,260 +2532,260 @@ yyreduce:
   switch (yyn)
     {
   case 8: /* domain_definition_2: domain_definition_31  */
-#line 454 "yacc/parser.yy"
-                                {parser_api->domain->addRequirement("strips");}
-#line 2528 "generated/parser.cpp"
+#line 462 "yacc/parser.yy"
+                                {engine->getDomain()->addRequirement("strips");}
+#line 2538 "generated/parser.cpp"
     break;
 
   case 21: /* domain_definition_7: structure_def_list RIGHTPAR  */
-#line 481 "yacc/parser.yy"
+#line 489 "yacc/parser.yy"
                                 {
                                 // tras la declaraci�n de acciones
                                 // comprobar que las tareas definidad en la
                                 // red de tareas realmente est�n definidas
-                                tasktablecit i,e =parser_api->domain->getEndTask();
+                                tasktablecit i,e =engine->getDomain()->getEndTask();
                                 methodcit j, em;
                                 bool errors=false;
                                 bool changes = true;
                                 while(changes){
                                         changes = false;
-                                        for(i=parser_api->domain->getBeginTask(); i!= e; i++){
+                                        for(i=engine->getDomain()->getBeginTask(); i!= e; i++){
                                         errors = false;
                                         if((*i).second->isCompoundTask()){
                                                 em = ((CompoundTask *)(*i).second)->getEndMethod();
                                                 for(j=((CompoundTask *)(*i).second)->getBeginMethod();j!= em; j++) {
-                                                if(!(*j)->getTaskNetwork()->isWellDefined(errflow,&changes))
+                                                if(!(*j)->getTaskNetwork()->isWellDefined(engine->err(),&changes))
                                                 {
                                                         errors = true;
                                                 };
                                                 }
                                         }
                                         if(errors) {
-                                                SearchLineInfo sli((*i).second->getMetaId());
+                                                SearchLineInfo sli(papi, (*i).second->getMetaId());
                                                 snprintf(parerr,256,"In the task network of task `%s' defined near %d [%s].",(*i).second->getName(),sli.lineNumber,sli.fileName.c_str());
-                                                yyerror(parerr);
+                                                yyerror(engine, papi, parerr);
                                         }
                                         }
                                 }
                                 }
-#line 2562 "generated/parser.cpp"
+#line 2572 "generated/parser.cpp"
     break;
 
   case 23: /* domainName: LEFTPAR PDDL_DOMAIN term_name RIGHTPAR  */
-#line 514 "yacc/parser.yy"
+#line 522 "yacc/parser.yy"
                                 {
-                                    if(parser_api->domain->loaded)
+                                    if(engine->getDomain()->loaded)
                                     {
-                                        snprintf(parerr,256,"There is a domain [%s] already loaded.",parser_api->domain->getName());
-                                        yyerror(parerr);
+                                        snprintf(parerr,256,"There is a domain [%s] already loaded.",engine->getDomain()->getName());
+                                        yyerror(engine, papi, parerr);
                                         YYABORT;
                                     }
-                                    parser_api->domain->setDomainName(((string *)(yyvsp[-1].otype))->c_str());
-                                parser_api->domain->loaded=true;
+                                    engine->getDomain()->setDomainName(((string *)(yyvsp[-1].otype))->c_str());
+                                engine->getDomain()->loaded=true;
                                     delete (string *)(yyvsp[-1].otype);
                                 }
-#line 2578 "generated/parser.cpp"
+#line 2588 "generated/parser.cpp"
     break;
 
   case 25: /* problemName: LEFTPAR PDDL_PROBLEM term_name RIGHTPAR  */
-#line 529 "yacc/parser.yy"
+#line 537 "yacc/parser.yy"
                                 {
-                                    if(!parser_api->domain || !parser_api->problem)
+                                    if(!engine->getDomain() || !papi->problem)
                                     {
-                                        yyerror("No domain loaded.");
+                                        yyerror(engine, papi, "No domain loaded.");
                                         YYABORT;
                                     }
-                                    parser_api->problem->setProblemName(((string *)(yyvsp[-1].otype))->c_str());
+                                    papi->problem->setProblemName(((string *)(yyvsp[-1].otype))->c_str());
                                     delete (string *)(yyvsp[-1].otype);
                                 }
-#line 2592 "generated/parser.cpp"
+#line 2602 "generated/parser.cpp"
     break;
 
   case 26: /* domainRef: LEFTPAR PDDL_DOMAINREF term_name RIGHTPAR  */
-#line 541 "yacc/parser.yy"
+#line 549 "yacc/parser.yy"
                                 {
-                                    if(strcmp(parser_api->domain->getName(),((string *)(yyvsp[-1].otype))->c_str()))
+                                    if(strcmp(engine->getDomain()->getName(),((string *)(yyvsp[-1].otype))->c_str()))
                                     {
-                                        snprintf(parerr,256,"The problem requires the domain [%s] and the domain loaded is [%s].",((string *)(yyvsp[-1].otype))->c_str(),parser_api->domain->getName());
-                                        yyerror(parerr);
+                                        snprintf(parerr,256,"The problem requires the domain [%s] and the domain loaded is [%s].",((string *)(yyvsp[-1].otype))->c_str(),engine->getDomain()->getName());
+                                        yyerror(engine, papi, parerr);
                                         YYABORT;
                                     }
                                     delete (string *)(yyvsp[-1].otype);
                                 }
-#line 2606 "generated/parser.cpp"
+#line 2616 "generated/parser.cpp"
     break;
 
   case 32: /* require_key: PDDL_STRIPS  */
-#line 562 "yacc/parser.yy"
-                                { parser_api->domain->addRequirement(":strips");}
-#line 2612 "generated/parser.cpp"
+#line 570 "yacc/parser.yy"
+                                { engine->getDomain()->addRequirement(":strips");}
+#line 2622 "generated/parser.cpp"
     break;
 
   case 33: /* require_key: PDDL_TYPING  */
-#line 564 "yacc/parser.yy"
-                                { parser_api->domain->addRequirement(":typing");}
-#line 2618 "generated/parser.cpp"
+#line 572 "yacc/parser.yy"
+                                { engine->getDomain()->addRequirement(":typing");}
+#line 2628 "generated/parser.cpp"
     break;
 
   case 34: /* require_key: PDDL_NEGATIVE_PRECONDITIONS  */
-#line 566 "yacc/parser.yy"
-                                { parser_api->domain->addRequirement(":negative-preconditions");}
-#line 2624 "generated/parser.cpp"
+#line 574 "yacc/parser.yy"
+                                { engine->getDomain()->addRequirement(":negative-preconditions");}
+#line 2634 "generated/parser.cpp"
     break;
 
   case 35: /* require_key: PDDL_DISJUNCTIVE_PRECONDITIONS  */
-#line 568 "yacc/parser.yy"
-                                { parser_api->domain->addRequirement(":disjunctive-preconditions");}
-#line 2630 "generated/parser.cpp"
+#line 576 "yacc/parser.yy"
+                                { engine->getDomain()->addRequirement(":disjunctive-preconditions");}
+#line 2640 "generated/parser.cpp"
     break;
 
   case 36: /* require_key: PDDL_EQUALITY  */
-#line 570 "yacc/parser.yy"
-                                { parser_api->domain->addRequirement(":equality");}
-#line 2636 "generated/parser.cpp"
+#line 578 "yacc/parser.yy"
+                                { engine->getDomain()->addRequirement(":equality");}
+#line 2646 "generated/parser.cpp"
     break;
 
   case 37: /* require_key: PDDL_EXISTENTIAL_PRECONDITIONS  */
-#line 572 "yacc/parser.yy"
-                                { parser_api->domain->addRequirement(":existential-preconditions");}
-#line 2642 "generated/parser.cpp"
+#line 580 "yacc/parser.yy"
+                                { engine->getDomain()->addRequirement(":existential-preconditions");}
+#line 2652 "generated/parser.cpp"
     break;
 
   case 38: /* require_key: PDDL_UNIVERSAL_PRECONDITIONS  */
-#line 574 "yacc/parser.yy"
-                                { parser_api->domain->addRequirement(":universal-preconditions");}
-#line 2648 "generated/parser.cpp"
+#line 582 "yacc/parser.yy"
+                                { engine->getDomain()->addRequirement(":universal-preconditions");}
+#line 2658 "generated/parser.cpp"
     break;
 
   case 39: /* require_key: PDDL_QUANTIFIED_PRECONDITIONS  */
-#line 576 "yacc/parser.yy"
-                                { parser_api->domain->addRequirement(":quantified-preconditions");}
-#line 2654 "generated/parser.cpp"
+#line 584 "yacc/parser.yy"
+                                { engine->getDomain()->addRequirement(":quantified-preconditions");}
+#line 2664 "generated/parser.cpp"
     break;
 
   case 40: /* require_key: PDDL_CONDITIONAL_EFFECTS  */
-#line 578 "yacc/parser.yy"
-                                { parser_api->domain->addRequirement(":conditional-effects");}
-#line 2660 "generated/parser.cpp"
+#line 586 "yacc/parser.yy"
+                                { engine->getDomain()->addRequirement(":conditional-effects");}
+#line 2670 "generated/parser.cpp"
     break;
 
   case 41: /* require_key: PDDL_FLUENTS  */
-#line 580 "yacc/parser.yy"
-                                { parser_api->domain->addRequirement(":fluents");}
-#line 2666 "generated/parser.cpp"
+#line 588 "yacc/parser.yy"
+                                { engine->getDomain()->addRequirement(":fluents");}
+#line 2676 "generated/parser.cpp"
     break;
 
   case 42: /* require_key: PDDL_ADL  */
-#line 582 "yacc/parser.yy"
-                                { parser_api->domain->addRequirement(":adl");}
-#line 2672 "generated/parser.cpp"
+#line 590 "yacc/parser.yy"
+                                { engine->getDomain()->addRequirement(":adl");}
+#line 2682 "generated/parser.cpp"
     break;
 
   case 43: /* require_key: PDDL_DURATIVE_ACTIONS  */
-#line 584 "yacc/parser.yy"
-                                { parser_api->domain->addRequirement(":durative-actions");}
-#line 2678 "generated/parser.cpp"
+#line 592 "yacc/parser.yy"
+                                { engine->getDomain()->addRequirement(":durative-actions");}
+#line 2688 "generated/parser.cpp"
     break;
 
   case 44: /* require_key: PDDL_DERIVED_PREDICATES  */
-#line 586 "yacc/parser.yy"
-                                { parser_api->domain->addRequirement(":derived-predicates");}
-#line 2684 "generated/parser.cpp"
+#line 594 "yacc/parser.yy"
+                                { engine->getDomain()->addRequirement(":derived-predicates");}
+#line 2694 "generated/parser.cpp"
     break;
 
   case 45: /* require_key: PDDL_TIMED_INITIAL_LITERALS  */
-#line 588 "yacc/parser.yy"
-                                { parser_api->domain->addRequirement(":timed-initial-literals");}
-#line 2690 "generated/parser.cpp"
+#line 596 "yacc/parser.yy"
+                                { engine->getDomain()->addRequirement(":timed-initial-literals");}
+#line 2700 "generated/parser.cpp"
     break;
 
   case 46: /* require_key: META_TAGS  */
-#line 590 "yacc/parser.yy"
-                                { parser_api->domain->addRequirement(":metatags");}
-#line 2696 "generated/parser.cpp"
+#line 598 "yacc/parser.yy"
+                                { engine->getDomain()->addRequirement(":metatags");}
+#line 2706 "generated/parser.cpp"
     break;
 
   case 47: /* require_key: HTN_EXPANSION  */
-#line 592 "yacc/parser.yy"
-                                { parser_api->domain->addRequirement(":htn-expansion");}
-#line 2702 "generated/parser.cpp"
+#line 600 "yacc/parser.yy"
+                                { engine->getDomain()->addRequirement(":htn-expansion");}
+#line 2712 "generated/parser.cpp"
     break;
 
   case 48: /* term_name: PDDL_NAME  */
-#line 597 "yacc/parser.yy"
+#line 605 "yacc/parser.yy"
                                 {
                                 (yyval.otype) = new string((yyvsp[0].type_string));
                                 }
-#line 2710 "generated/parser.cpp"
+#line 2720 "generated/parser.cpp"
     break;
 
   case 49: /* types_def: LEFTPAR PDDL_TYPES typed_list RIGHTPAR  */
-#line 603 "yacc/parser.yy"
+#line 611 "yacc/parser.yy"
                                 {
-                                    if(!parser_api->domain->errtyping && !parser_api->domain->hasRequirement(":typing"))
+                                    if(!engine->getDomain()->errtyping && !engine->getDomain()->hasRequirement(":typing"))
                                     {
-                                        parser_api->domain->errtyping = true;
-                                        yyerror("Using a clause that requires `:typing' and is not declared in requirements clause");
+                                        engine->getDomain()->errtyping = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:typing' and is not declared in requirements clause");
                                     }
                                 // verificamos que los tipos han sido definidos correctamente
                                 if(!fast_parsing){
-                                        typetablecit b = parser_api->domain->getBeginType();
-                                        typetablecit e = parser_api->domain->getEndType();
-                                        for_each(b,e,TestType());
+                                        typetablecit b = engine->getDomain()->getBeginType();
+                                        typetablecit e = engine->getDomain()->getEndType();
+                                        for_each(b,e,TestType(papi));
                                 }
-                                parser_api->domain->buildTypeRelations();
+                                engine->getDomain()->buildTypeRelations();
                                 }
-#line 2729 "generated/parser.cpp"
+#line 2739 "generated/parser.cpp"
     break;
 
   case 51: /* typed_list: %empty  */
-#line 624 "yacc/parser.yy"
+#line 632 "yacc/parser.yy"
                                 {(yyval.otype) = 0;}
-#line 2735 "generated/parser.cpp"
+#line 2745 "generated/parser.cpp"
     break;
 
   case 52: /* typed_list: type_def_list  */
-#line 626 "yacc/parser.yy"
+#line 634 "yacc/parser.yy"
                                 {
                                 vector<Type *> * ptrTypes = (vector<Type *> *) (yyvsp[0].otype);
                                 vector<Type *>::iterator i,e;
                                 const Type * tmp;
                                 e = ptrTypes->end();
                                 for(i=ptrTypes->begin(); i != e; i++){
-                                        if((tmp=parser_api->domain->addType((*i))) != *i){
-                                        SearchLineInfo sli(tmp);
+                                        if((tmp=engine->getDomain()->addType((*i))) != *i){
+                                        SearchLineInfo sli(papi, tmp);
                                         if(sli.lineNumber){
                                         snprintf(parerr,256,"The type `%s' is already defined. (previous definition near %d [%s].",tmp->getName(),sli.lineNumber,sli.fileName.c_str());
-                                        yywarning(parerr);
+                                        yywarning(engine, papi, parerr);
                                         delete (*i);
                                         (*i) = 0;
                                         }
                                         else {
-                                        Type * n = parser_api->domain->getModificableType(tmp->getId());
-                                        n->setFileId(parser_api->fileid);
+                                        Type * n = engine->getDomain()->getModificableType(tmp->getId());
+                                        n->setFileId(papi->fileid);
                                         n->setLineNumber(lexer->getLineNumber());
                                         }
                                         }
                                 }
                                 delete ptrTypes;
                                 }
-#line 2763 "generated/parser.cpp"
+#line 2773 "generated/parser.cpp"
     break;
 
   case 53: /* $@1: %empty  */
-#line 649 "yacc/parser.yy"
+#line 657 "yacc/parser.yy"
                                                             {errtypes=false;}
-#line 2769 "generated/parser.cpp"
+#line 2779 "generated/parser.cpp"
     break;
 
   case 54: /* $@2: %empty  */
-#line 649 "yacc/parser.yy"
+#line 657 "yacc/parser.yy"
                                                                                    {errtypes=true;}
-#line 2775 "generated/parser.cpp"
+#line 2785 "generated/parser.cpp"
     break;
 
   case 55: /* typed_list: type_def_list PDDL_HYPHEN $@1 type $@2 typed_list  */
-#line 650 "yacc/parser.yy"
+#line 658 "yacc/parser.yy"
                                 {
                                 vector<Type *> * ptrTypes = (vector<Type *> *) (yyvsp[-5].otype);
                                 vector<Type *> * ptrParents = (vector<Type *> *) (yyvsp[-2].otype);
@@ -2783,22 +2793,22 @@ yyreduce:
                                 const Type * tmp;
                                 e = ptrTypes->end();
                                 for(i=ptrTypes->begin(); i != e; i++){
-                                        if((tmp=parser_api->domain->addType((*i))) != *i){
-                                        SearchLineInfo sli(tmp);
+                                        if((tmp=engine->getDomain()->addType((*i))) != *i){
+                                        SearchLineInfo sli(papi, tmp);
                                         if(sli.lineNumber){
                                         snprintf(parerr,256,"The type `%s' is already defined. (previous definition near %d [%s].",tmp->getName(),sli.lineNumber,sli.fileName.c_str());
-                                        yywarning(parerr);
+                                        yywarning(engine, papi, parerr);
                                         delete (*i);
                                         (*i) = 0;
                                         }
                                         else {
-                                        Type * n = parser_api->domain->getModificableType(tmp->getId());
-                                        n->setFileId(parser_api->fileid);
+                                        Type * n = engine->getDomain()->getModificableType(tmp->getId());
+                                        n->setFileId(papi->fileid);
                                         n->setLineNumber(lexer->getLineNumber());
                                         }
                                         }
                                         if(ptrParents) {
-                                        Type * n = parser_api->domain->getModificableType((tmp)->getName());
+                                        Type * n = engine->getDomain()->getModificableType((tmp)->getName());
                                         n->addSuperTypes(ptrParents);
                                         }
                                 }
@@ -2806,23 +2816,23 @@ yyreduce:
                                         delete ptrParents;
                                 delete ptrTypes;
                                 }
-#line 2810 "generated/parser.cpp"
+#line 2820 "generated/parser.cpp"
     break;
 
   case 56: /* typed_list: error  */
-#line 681 "yacc/parser.yy"
+#line 689 "yacc/parser.yy"
                                 {(yyval.otype)=0;}
-#line 2816 "generated/parser.cpp"
+#line 2826 "generated/parser.cpp"
     break;
 
   case 58: /* constant_list: constant_def_list  */
-#line 686 "yacc/parser.yy"
+#line 694 "yacc/parser.yy"
                                 {delete (vector<ConstantSymbol *> *) (yyvsp[0].otype);}
-#line 2822 "generated/parser.cpp"
+#line 2832 "generated/parser.cpp"
     break;
 
   case 59: /* constant_list: constant_def_list PDDL_HYPHEN type constant_list  */
-#line 689 "yacc/parser.yy"
+#line 697 "yacc/parser.yy"
                                 {
                                 vector<ConstantSymbol *> * ptr = (vector<ConstantSymbol *> *) (yyvsp[-3].otype);
                                 vector<Type *> * types = (vector<Type *> *) (yyvsp[-1].otype);
@@ -2837,123 +2847,123 @@ yyreduce:
                                 }
                                 delete ptr;
                                 }
-#line 2841 "generated/parser.cpp"
+#line 2851 "generated/parser.cpp"
     break;
 
   case 60: /* constant_def_list: PDDL_NAME  */
-#line 706 "yacc/parser.yy"
+#line 714 "yacc/parser.yy"
                                 { vector<ConstantSymbol *> * ptr = new vector<ConstantSymbol *>;
-                                  ConstantSymbol * n = new ConstantSymbol((yyvsp[0].type_string));
+                                  ConstantSymbol * n = new ConstantSymbol(engine, (yyvsp[0].type_string));
                                   // comprobamos que la constante no se encuentre ya definida
-                                  ConstantSymbol * f = parser_api->termtable->getConstantFromName(n->getName());
+                                  ConstantSymbol * f = engine->getTermTable()->getConstantFromName(n->getName());
                                   if(f != 0){
                                     // Comprobar que los tipos sean iguales a la hora de generar un
                                     // error o bien un warning
-                                    SearchLineInfo sli(f);
+                                    SearchLineInfo sli(papi, f);
                                     snprintf(parerr,256,"Redefinition of the constant `%s'. (previous definition before or in line %d [%s]).",n->getName(),sli.lineNumber,sli.fileName.c_str());
-                                    yywarning(parerr);
+                                    yywarning(engine, papi, parerr);
                                     delete n;
                                   }
                                   else{
                                       ptr->push_back(n);
-                                      parser_api->termtable->addConstant(n);
-                                      n->setFileId(parser_api->fileid);
+                                      engine->getTermTable()->addConstant(n);
+                                      n->setFileId(papi->fileid);
                                       n->setLineNumber(lexer->getLineNumber());
                                   }
                                   (yyval.otype)=ptr;
                                 }
-#line 2866 "generated/parser.cpp"
+#line 2876 "generated/parser.cpp"
     break;
 
   case 61: /* constant_def_list: constant_def_list PDDL_NAME  */
-#line 727 "yacc/parser.yy"
+#line 735 "yacc/parser.yy"
                                 { vector<ConstantSymbol *> * ptr = (vector<ConstantSymbol *> *) (yyvsp[-1].otype);
-                                  ConstantSymbol * n = new ConstantSymbol((yyvsp[0].type_string));
+                                  ConstantSymbol * n = new ConstantSymbol(engine, (yyvsp[0].type_string));
                                   // comprobamos que la constante no se encuentre ya definida
-                                  ConstantSymbol * f = parser_api->termtable->getConstantFromName(n->getName());
+                                  ConstantSymbol * f = engine->getTermTable()->getConstantFromName(n->getName());
                                   if(f != 0){
                                       // Comprobar que los tipos sean iguales a la hora de generar un
                                       // error o bien un warning
-                                      SearchLineInfo sli(f);
+                                      SearchLineInfo sli(papi, f);
                                       snprintf(parerr,256,"Redefinition of the constant `%s'. (previous definition before or in line %d [%s]).",n->getName(),sli.lineNumber,sli.fileName.c_str());
-                                      yywarning(parerr);
+                                      yywarning(engine, papi, parerr);
                                       delete n;
                                  }
                                  else{
                                         ptr->push_back(n);
-                                        parser_api->termtable->addConstant(n);
-                                        n->setFileId(parser_api->fileid);
+                                        engine->getTermTable()->addConstant(n);
+                                        n->setFileId(papi->fileid);
                                         n->setLineNumber(lexer->getLineNumber());
                                 }
                                   (yyval.otype)=ptr;
                                 }
-#line 2891 "generated/parser.cpp"
+#line 2901 "generated/parser.cpp"
     break;
 
   case 62: /* type: LEFTPAR PDDL_EITHER type_ref_list RIGHTPAR  */
-#line 751 "yacc/parser.yy"
+#line 759 "yacc/parser.yy"
                                 {
                                 (yyval.otype) = (yyvsp[-1].otype);
                                 }
-#line 2899 "generated/parser.cpp"
+#line 2909 "generated/parser.cpp"
     break;
 
   case 63: /* type: type_ref  */
-#line 755 "yacc/parser.yy"
+#line 763 "yacc/parser.yy"
                                 { vector<Type *> * ptr = new vector<Type *> ;
                                 if((yyvsp[0].otype))
                                 ptr->push_back((Type *)(yyvsp[0].otype));
                                   (yyval.otype)=ptr;
                                 }
-#line 2909 "generated/parser.cpp"
+#line 2919 "generated/parser.cpp"
     break;
 
   case 64: /* type: error  */
-#line 761 "yacc/parser.yy"
+#line 769 "yacc/parser.yy"
                                 { vector<Type *> * ptr = new vector<Type *> ;
                                   (yyval.otype)=ptr;
                                 }
-#line 2917 "generated/parser.cpp"
+#line 2927 "generated/parser.cpp"
     break;
 
   case 65: /* type_def_list: PDDL_NAME  */
-#line 767 "yacc/parser.yy"
+#line 775 "yacc/parser.yy"
                                 { vector<Type *> * ptr = new vector<Type *>;
                                 if(strcasecmp((yyvsp[0].type_string),"object")==0){
                                 snprintf(parerr,256,"`object' is a built-in type and can't be redefined.");
-                                yyerror(parerr);
+                                yyerror(engine, papi, parerr);
                                 }
                                 else {
                                 Type * t = new Type((yyvsp[0].type_string));
-                                t->setFileId(parser_api->fileid);
+                                t->setFileId(papi->fileid);
                                 t->setLineNumber(lexer->getLineNumber());
                                 ptr->push_back(t);
                                 }
                                   (yyval.otype)=ptr;
                                 }
-#line 2935 "generated/parser.cpp"
+#line 2945 "generated/parser.cpp"
     break;
 
   case 66: /* type_def_list: type_def_list PDDL_NAME  */
-#line 781 "yacc/parser.yy"
+#line 789 "yacc/parser.yy"
                                 { vector<Type *> * ptr = (vector<Type *> *) (yyvsp[-1].otype);
                                 if(strcasecmp((yyvsp[0].type_string),"object")==0){
                                 snprintf(parerr,256,"`object' is a built-in type and can't be redefined.");
-                                yyerror(parerr);
+                                yyerror(engine, papi, parerr);
                                 }
                                 else {
                                 Type * t = new Type((yyvsp[0].type_string));
-                                t->setFileId(parser_api->fileid);
+                                t->setFileId(papi->fileid);
                                 t->setLineNumber(lexer->getLineNumber());
                                 ptr->push_back(t);
                                 }
                                   (yyval.otype)=ptr;
                                 }
-#line 2953 "generated/parser.cpp"
+#line 2963 "generated/parser.cpp"
     break;
 
   case 67: /* type_ref: term_name  */
-#line 798 "yacc/parser.yy"
+#line 806 "yacc/parser.yy"
                                 {
                                 // buscamos la referencia al tipo en el dominio
                                 string * s = (string *) (yyvsp[0].otype);
@@ -2962,83 +2972,83 @@ yyreduce:
                                 (yyval.otype) = 0;
                                 }
                                 else {
-                                Type * t = parser_api->domain->getModificableType(s->c_str());
+                                Type * t = engine->getDomain()->getModificableType(s->c_str());
                                 const Type * nt;
                                 if(!t){
                                         // cuando ocurre esto el tipo se crea de todas las maneras
                                         // pero posiblemente se trate de un error que deber�n gestionar
                                         // las reglas padre. Observar que en caso de que se cree como
                                         // nuevo el tipo no tendr� ni fichero ni l�nea asociados.
-                                        nt = parser_api->domain->addType(s->c_str());
-                                        t = parser_api->domain->getModificableType(nt->getId());
+                                        nt = engine->getDomain()->addType(s->c_str());
+                                        t = engine->getDomain()->getModificableType(nt->getId());
                                         if(errtypes){
                                                 snprintf(parerr,256,"Undeclared type `%s'.",s->c_str());
-                                                yyerror(parerr);
+                                                yyerror(engine, papi, parerr);
                                         }
                                 }
                                 delete s;
                                     (yyval.otype)=t;
                                 }
                                 }
-#line 2984 "generated/parser.cpp"
+#line 2994 "generated/parser.cpp"
     break;
 
   case 68: /* type_ref_list: type_ref  */
-#line 827 "yacc/parser.yy"
+#line 835 "yacc/parser.yy"
                                 { vector<const Type *> * ptr = new vector<const Type *> ;
                                 if((yyvsp[0].otype))
                                     ptr->push_back((const Type *)(yyvsp[0].otype));
                                   (yyval.otype)=ptr;
                                 }
-#line 2994 "generated/parser.cpp"
+#line 3004 "generated/parser.cpp"
     break;
 
   case 69: /* type_ref_list: type_ref_list type_ref  */
-#line 833 "yacc/parser.yy"
+#line 841 "yacc/parser.yy"
                                 { vector<const Type *> * ptr = (vector<const Type *> *) (yyvsp[-1].otype);
                                   if((yyvsp[0].otype))
                                 ptr->push_back((const Type *)(yyvsp[0].otype));
                                   (yyval.otype)=ptr;
                                 }
-#line 3004 "generated/parser.cpp"
+#line 3014 "generated/parser.cpp"
     break;
 
   case 73: /* $@3: %empty  */
-#line 848 "yacc/parser.yy"
+#line 856 "yacc/parser.yy"
                                 {
                                   string * nameLit = (string *) (yyvsp[0].otype);
                                   LiteralEffect * lit=0;
                                   Meta * mt=0;
                                   // buscamos si el literal ya est� definido en el diccionario de
                                   // nombres de literales
-                                  ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),(const char *) nameLit->c_str());
-                                  if(posit != (parser_api->domain->ldictionary).end()) {
-                                      lit = new LiteralEffect(posit->second,parser_api->domain->metainfo.size());
-                                      mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                      parser_api->domain->metainfo.push_back(mt);
+                                  ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),(const char *) nameLit->c_str());
+                                  if(posit != (engine->getDomain()->ldictionary).end()) {
+                                      lit = new LiteralEffect(engine, posit->second,engine->getDomain()->metainfo.size());
+                                      mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                      engine->getDomain()->metainfo.push_back(mt);
                                   }
                                   else {
-                                      lit = new LiteralEffect(idCounter++,parser_api->domain->metainfo.size());
-                                      mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                      parser_api->domain->metainfo.push_back(mt);
-                                      (parser_api->domain->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
+                                      lit = new LiteralEffect(engine, engine->takeId(),engine->getDomain()->metainfo.size());
+                                      mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                      engine->getDomain()->metainfo.push_back(mt);
+                                      (engine->getDomain()->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
                                   }
                                   container = lit;
                                   delete nameLit;
                                 }
-#line 3030 "generated/parser.cpp"
+#line 3040 "generated/parser.cpp"
     break;
 
   case 74: /* atomic_formula_skeleton: LEFTPAR term_name $@3 variable_typed_list RIGHTPAR  */
-#line 870 "yacc/parser.yy"
+#line 878 "yacc/parser.yy"
                                 {
                                   LiteralEffect * lit= (LiteralEffect *) container;
                                   container = 0;
                                   delete context;
                                   context=0;
                                   // buscar predicados duplicados
-                                  int id = SearchDictionary(&(parser_api->domain->ldictionary),lit->getName())->second;
-                                  LiteralTableRange r = parser_api->domain->getLiteralRange(id);
+                                  int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
+                                  LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                   bool duplicated=false;
                                   literaltablecit ite;
                                   for(ite = r.first; ite != r.second && !duplicated; ite++) {
@@ -3050,46 +3060,46 @@ yyreduce:
                                   }
 
                                   if(!duplicated) {
-                                      parser_api->domain->addLiteral(lit);
+                                      engine->getDomain()->addLiteral(lit);
                                   }
                                   else {
-                                      SearchLineInfo sli(lit->getMetaId());
+                                      SearchLineInfo sli(papi, lit->getMetaId());
                                       snprintf(parerr,256,"Conflicting predicate definition `%s' previous definition %d [%s].",lit->getName(),sli.lineNumber,sli.fileName.c_str());
-                                      yyerror(parerr);
+                                      yyerror(engine, papi, parerr);
                                       delete lit;
                                   }
                                 }
-#line 3063 "generated/parser.cpp"
+#line 3073 "generated/parser.cpp"
     break;
 
   case 76: /* $@4: %empty  */
-#line 902 "yacc/parser.yy"
+#line 910 "yacc/parser.yy"
                                 {
                                   string * nameLit = (string *) (yyvsp[0].otype);
                                   Axiom * lit=0;
                                   Meta * mt=0;
                                   // buscamos si el literal ya est� definido en el diccionario de
                                   // nombres de literales
-                                  ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),(const char *) nameLit->c_str());
-                                  if(posit != (parser_api->domain->ldictionary).end()) {
-                                      lit = new Axiom(posit->second,parser_api->domain->metainfo.size());
-                                      mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                      parser_api->domain->metainfo.push_back(mt);
+                                  ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),(const char *) nameLit->c_str());
+                                  if(posit != (engine->getDomain()->ldictionary).end()) {
+                                      lit = new Axiom(engine, posit->second,engine->getDomain()->metainfo.size());
+                                      mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                      engine->getDomain()->metainfo.push_back(mt);
                                   }
                                   else {
-                                      lit = new Axiom(idCounter++,parser_api->domain->metainfo.size());
-                                      mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                      parser_api->domain->metainfo.push_back(mt);
-                                      (parser_api->domain->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
+                                      lit = new Axiom(engine, engine->takeId(),engine->getDomain()->metainfo.size());
+                                      mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                      engine->getDomain()->metainfo.push_back(mt);
+                                      (engine->getDomain()->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
                                   }
                                   container = lit;
                                   delete nameLit;
                                 }
-#line 3089 "generated/parser.cpp"
+#line 3099 "generated/parser.cpp"
     break;
 
   case 77: /* derived_formula_skeleton: LEFTPAR term_name $@4 variable_typed_list RIGHTPAR  */
-#line 924 "yacc/parser.yy"
+#line 932 "yacc/parser.yy"
                                 {
                                   Axiom * lit= (Axiom *) container;
                                   container = 0;
@@ -3097,14 +3107,14 @@ yyreduce:
                                   // busco en el dominio los literales con el nombre capturado
                                   // y el n�mero de argumentos adecuado
                                   // Esto sirve para poner los tipos seg�n est�n definidos en la tabla de literales.
-                                  int id = SearchDictionary(&(parser_api->domain->ldictionary),lit->getName())->second;
-                                  LiteralTableRange r = parser_api->domain->getLiteralRange(id);
+                                  int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
+                                  LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                   bool unificacion=false;
                                   vector<Literal *> candidates;
                                   vector<Literal *>::const_iterator j;
                                   for(literaltablecit i = r.first; i != r.second && !unificacion; i++) {
                                       candidates.push_back((*i).second);
-                                      Unifier u;
+                                      Unifier u(engine);
                                       if(unify3(lit->getParameters(),(*i).second->getParameters(),&u)){
                                           u.applyTypeSubstitutions(0);
                                           unificacion=true;
@@ -3112,73 +3122,73 @@ yyreduce:
                                   }
                                   if(!unificacion){
                                           snprintf(parerr,256,"(1) No matching predicate for `%s'.",lit->toString());
-                                          yyerror(parerr);
+                                          yyerror(engine, papi, parerr);
                                           if(candidates.size() > 0) {
-                                          *errflow << "Possible candidates:" << endl;
+                                          *engine->err() << "Possible candidates:" << endl;
                                             for(j=candidates.begin();j!=candidates.end();j++) {
-                                          SearchLineInfo sli((*j)->getMetaId());
-                                               *errflow << "\t[" << sli.fileName << "]:" << sli.lineNumber;
-                                          (*j)->printL(errflow,1);
-                                          *errflow << endl;
+                                          SearchLineInfo sli(papi, (*j)->getMetaId());
+                                               *engine->err() << "\t[" << sli.fileName << "]:" << sli.lineNumber;
+                                          (*j)->printL(engine->err(),1);
+                                          *engine->err() << endl;
                                             }
                                           }
                                   }
-                                  parser_api->domain->addAxiom(lit);
+                                  engine->getDomain()->addAxiom(lit);
                                   (yyval.otype) = lit;
                                 }
-#line 3130 "generated/parser.cpp"
+#line 3140 "generated/parser.cpp"
     break;
 
   case 78: /* derived_formula_skeleton: error  */
-#line 961 "yacc/parser.yy"
+#line 969 "yacc/parser.yy"
                                 {
                                   (yyval.otype) =0;
                                 }
-#line 3138 "generated/parser.cpp"
+#line 3148 "generated/parser.cpp"
     break;
 
   case 79: /* $@5: %empty  */
-#line 967 "yacc/parser.yy"
+#line 975 "yacc/parser.yy"
                                 {contador = 0;}
-#line 3144 "generated/parser.cpp"
+#line 3154 "generated/parser.cpp"
     break;
 
   case 82: /* var_typel: var_typel variable  */
-#line 972 "yacc/parser.yy"
+#line 980 "yacc/parser.yy"
                                 {
                                   // si tenemos un contenedor donde meter la variable
                                   // la a�adimos
                                   if(!container)
-                                      *errflow << "(mensaje recordatorio) (-- Aqui deber�a haber un container --)" << endl;
+                                      *engine->err() << "(mensaje recordatorio) (-- Aqui deber�a haber un container --)" << endl;
                                   if(container){
                                       if(container->searchTermId((yyvsp[0].termtype)->first) != container->parametersEnd()){
                                           // es raro que se tenga una variable repetida
-                                          snprintf(parerr,256,"Duplicated variable: `%s'.",parser_api->termtable->getVariable(*(yyvsp[0].termtype))->getName());
-                                          yywarning(parerr);
+                                          snprintf(parerr,256,"Duplicated variable: `%s'.",engine->getTermTable()->getVariable(*(yyvsp[0].termtype))->getName());
+                                          yywarning(engine, papi, parerr);
                                       }
                                       container->addParameter(*(yyvsp[0].termtype));
                                   }
                                 }
-#line 3163 "generated/parser.cpp"
+#line 3173 "generated/parser.cpp"
     break;
 
   case 83: /* var_typel: var_typel PDDL_HYPHEN type  */
-#line 987 "yacc/parser.yy"
+#line 995 "yacc/parser.yy"
                                 {
                                   if(!container)
-                                      *errflow << "(mensaje recordatorio) (-- Aqui deber�a haber un container --)" << endl;
+                                      *engine->err() << "(mensaje recordatorio) (-- Aqui deber�a haber un container --)" << endl;
                                   if(container && (yyvsp[0].otype)) {
                                       // recorremos hacia atr�s todas las variables insertadas anteriormente,
                                       // hasta encontrar la primera que no tiene tipo asignado.
                                       // A partir de este asignamos type
                                       vector<Type *> * vt = (vector<Type *> *)(yyvsp[0].otype);
                                       if(!vt->empty()) {
-                                          TestTypeTree()(vt);
+                                          (TestTypeTree(papi))(vt);
                                           KeyList * kl = container->getModificableParameters();
                                           KeyList::iterator i,e;
                                           e = kl->end();
                                           for(i=kl->begin() + contador;i!=e;i++) {
-                                                  parser_api->termtable->getVariable(*i)->addTypes2(vt);
+                                                  engine->getTermTable()->getVariable(*i)->addTypes2(vt);
                                           }
                                       }
                                       delete vt;
@@ -3186,62 +3196,62 @@ yyreduce:
                                   }
                                   else if(!(yyvsp[0].otype)) {
                                       snprintf(parerr,256,"Type expected after `-'.");
-                                      yywarning(parerr);
+                                      yywarning(engine, papi, parerr);
                                   }
                                 }
-#line 3193 "generated/parser.cpp"
+#line 3203 "generated/parser.cpp"
     break;
 
   case 84: /* functions_def: LEFTPAR PDDL_FUNCTIONS function_typed_list RIGHTPAR  */
-#line 1015 "yacc/parser.yy"
+#line 1023 "yacc/parser.yy"
                                 {
-                                    if(!parser_api->domain->errfluents && !parser_api->domain->hasRequirement(":fluents"))
+                                    if(!engine->getDomain()->errfluents && !engine->getDomain()->hasRequirement(":fluents"))
                                     {
-                                        parser_api->domain->errfluents = true;
-                                        yyerror("Using a clause that requires `:fluents' and is not declared in requirements clause");
+                                        engine->getDomain()->errfluents = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:fluents' and is not declared in requirements clause");
                                     }
                                 }
-#line 3205 "generated/parser.cpp"
+#line 3215 "generated/parser.cpp"
     break;
 
   case 87: /* $@6: %empty  */
-#line 1030 "yacc/parser.yy"
+#line 1038 "yacc/parser.yy"
                                 {
                                 string * nameLit = (string *) (yyvsp[0].otype);
                                 PyDefFunction * lit=0;
                                 Meta * mt=0;
                                 // buscamos si el literal ya est� definido en el diccionario de
                                 // nombres de literales
-                                ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),(const char *) nameLit->c_str());
-                                if(posit != (parser_api->domain->ldictionary).end()) {
-                                lit = new PyDefFunction(posit->second,parser_api->domain->metainfo.size());
-                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                parser_api->domain->metainfo.push_back(mt);
+                                ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),(const char *) nameLit->c_str());
+                                if(posit != (engine->getDomain()->ldictionary).end()) {
+                                lit = new PyDefFunction(engine, posit->second,engine->getDomain()->metainfo.size());
+                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                engine->getDomain()->metainfo.push_back(mt);
                                 }
                                 else
                                 {
-                                lit = new PyDefFunction(idCounter++,parser_api->domain->metainfo.size());
-                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                parser_api->domain->metainfo.push_back(mt);
-                                (parser_api->domain->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
+                                lit = new PyDefFunction(engine, engine->takeId(),engine->getDomain()->metainfo.size());
+                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                engine->getDomain()->metainfo.push_back(mt);
+                                (engine->getDomain()->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
                                 }
                                 container = lit;
                                 delete nameLit;
                                 context = new LDictionary;
                                 }
-#line 3233 "generated/parser.cpp"
+#line 3243 "generated/parser.cpp"
     break;
 
   case 88: /* function_def: LEFTPAR term_name $@6 variable_typed_list RIGHTPAR opt_type code  */
-#line 1054 "yacc/parser.yy"
+#line 1062 "yacc/parser.yy"
                                 {
                                 PyDefFunction * lit= (PyDefFunction *) container;
                                 container = 0;
                                 delete context;
                                 context=0;
                                 // buscar predicados duplicados
-                                int id = SearchDictionary(&(parser_api->domain->ldictionary),lit->getName())->second;
-                                LiteralTableRange r = parser_api->domain->getLiteralRange(id);
+                                int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
+                                LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                 bool duplicated=false;
                                 literaltablecit ite;
                                 for(ite = r.first; ite != r.second && !duplicated; ite++)
@@ -3253,18 +3263,18 @@ yyreduce:
                                 }
 
                                 if(!duplicated){
-                                parser_api->domain->addLiteral(lit);
+                                engine->getDomain()->addLiteral(lit);
                                 }
                                 else {
-                                SearchLineInfo sli(lit->getMetaId());
+                                SearchLineInfo sli(papi, lit->getMetaId());
                                 snprintf(parerr,256,"Conflicting function definition `%s' previous definition %d [%s].",lit->getName(),sli.lineNumber,sli.fileName.c_str());
-                                yyerror(parerr);
+                                yyerror(engine, papi, parerr);
                                 delete lit;
                                 }
                                 if((yyvsp[0].type_string)){
                                 if(!lit->setCode((yyvsp[0].type_string))){
                                 snprintf(parerr,256,"Error in Python script code. Function: %s.",lit->getName());
-                                yyerror(parerr);
+                                yyerror(engine, papi, parerr);
                                 }
                                 }
                                 vector<Type *> * types = (vector<Type *> *) (yyvsp[-1].otype);
@@ -3276,34 +3286,34 @@ yyreduce:
                                         delete types;
                                 }
                                 }
-#line 3280 "generated/parser.cpp"
+#line 3290 "generated/parser.cpp"
     break;
 
   case 89: /* opt_type: %empty  */
-#line 1099 "yacc/parser.yy"
+#line 1107 "yacc/parser.yy"
                                 {
-                                Type * number = parser_api->domain->getModificableType("number");
+                                Type * number = engine->getDomain()->getModificableType("number");
                                 vector<Type *> * vt = new vector<Type *>;
                                 vt->push_back(number);
                                 (yyval.otype)=vt;
                                 }
-#line 3291 "generated/parser.cpp"
+#line 3301 "generated/parser.cpp"
     break;
 
   case 90: /* opt_type: PDDL_HYPHEN type  */
-#line 1106 "yacc/parser.yy"
+#line 1114 "yacc/parser.yy"
                                 {(yyval.otype)=(yyvsp[0].otype);}
-#line 3297 "generated/parser.cpp"
+#line 3307 "generated/parser.cpp"
     break;
 
   case 91: /* code: %empty  */
-#line 1110 "yacc/parser.yy"
+#line 1118 "yacc/parser.yy"
                                 {(yyval.type_string) = 0;}
-#line 3303 "generated/parser.cpp"
+#line 3313 "generated/parser.cpp"
     break;
 
   case 92: /* code: PYTHON_CODE  */
-#line 1112 "yacc/parser.yy"
+#line 1120 "yacc/parser.yy"
                                 {
                                     static string code = "";
                                 code = (yyvsp[0].type_string);
@@ -3311,27 +3321,27 @@ yyreduce:
                                         (yyval.type_string) = code.c_str();
                                     }
                                     else {
-                                        yyerror("Parser compiled without Python support. Install python and recompile.");
+                                        yyerror(engine, papi, "Parser compiled without Python support. Install python and recompile.");
                                         (yyval.type_string) = 0;
                                     }
                                  }
-#line 3319 "generated/parser.cpp"
+#line 3329 "generated/parser.cpp"
     break;
 
   case 97: /* structure_def: derived_def  */
-#line 1132 "yacc/parser.yy"
+#line 1140 "yacc/parser.yy"
                                 {
-                                  if(!parser_api->domain->errder && !parser_api->domain->hasRequirement(":derived-predicates"))
+                                  if(!engine->getDomain()->errder && !engine->getDomain()->hasRequirement(":derived-predicates"))
                                   {
-                                        parser_api->domain->errhtn = true;
-                                        yyerror("Using a clause that requires `:derived-predicates' and is not declared in requirements clause");
+                                        engine->getDomain()->errhtn = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:derived-predicates' and is not declared in requirements clause");
                                   }
                                 }
-#line 3331 "generated/parser.cpp"
+#line 3341 "generated/parser.cpp"
     break;
 
   case 100: /* @7: %empty  */
-#line 1145 "yacc/parser.yy"
+#line 1153 "yacc/parser.yy"
                                 {
                                 context = new LDictionary;
                                 string * name = (string *) (yyvsp[0].otype);
@@ -3339,28 +3349,28 @@ yyreduce:
                                 Meta * mt = 0;
                                 // buscamos en el diccionario si la acci�n ya tiene un identificador
                                 // asociado, en cuyo caso lo reutilizamos
-                                ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),name->c_str());
-                                      if(posit != (parser_api->domain->ldictionary).end()) {
-                                        priTask = new PrimitiveTask(posit->second,parser_api->domain->metainfo.size());
-                                        mt = new Meta(name->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                        parser_api->domain->metainfo.push_back(mt);
+                                ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),name->c_str());
+                                      if(posit != (engine->getDomain()->ldictionary).end()) {
+                                        priTask = new PrimitiveTask(engine, posit->second,engine->getDomain()->metainfo.size());
+                                        mt = new Meta(name->c_str(),lexer->getLineNumber(),papi->fileid);
+                                        engine->getDomain()->metainfo.push_back(mt);
                                 }
                                       else
                                       {
-                                        priTask = new PrimitiveTask(idCounter++,parser_api->domain->metainfo.size());
-                                        mt = new Meta(name->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                        parser_api->domain->metainfo.push_back(mt);
-                                          (parser_api->domain->ldictionary).insert(make_pair(priTask->getName(),priTask->getId()));
+                                        priTask = new PrimitiveTask(engine, engine->takeId(),engine->getDomain()->metainfo.size());
+                                        mt = new Meta(name->c_str(),lexer->getLineNumber(),papi->fileid);
+                                        engine->getDomain()->metainfo.push_back(mt);
+                                          (engine->getDomain()->ldictionary).insert(make_pair(priTask->getName(),priTask->getId()));
                                       }
                                 container = priTask;
                                 delete name;
                                 (yyval.otype) = priTask;
                                 }
-#line 3360 "generated/parser.cpp"
+#line 3370 "generated/parser.cpp"
     break;
 
   case 101: /* $@8: %empty  */
-#line 1171 "yacc/parser.yy"
+#line 1179 "yacc/parser.yy"
                                 {
                                         // si hay alg�n tag
                                         if((yyvsp[0].otype)){
@@ -3368,31 +3378,31 @@ yyreduce:
                                         tagv_ite tb, te = tv->end();
                                         int mid = ((PrimitiveTask *) container)->getMetaId();
                                         for(tb = tv->begin();tb!=te;tb++){
-                                        parser_api->domain->metainfo[mid]->addTag(*tb);
+                                        engine->getDomain()->metainfo[mid]->addTag(*tb);
                                         }
                                         tv->clear();
                                         delete tv;
                                         }
                                         container = 0;
                                 }
-#line 3379 "generated/parser.cpp"
+#line 3389 "generated/parser.cpp"
     break;
 
   case 102: /* action_def: LEFTPAR PDDL_ACTION term_name @7 PDDL_PARAMETERS LEFTPAR variable_typed_list RIGHTPAR meta_list $@8 preconditions_def effect_def RIGHTPAR  */
-#line 1188 "yacc/parser.yy"
+#line 1196 "yacc/parser.yy"
                                 {
                                 PrimitiveTask * priTask= (PrimitiveTask *) (yyvsp[-9].otype);
                                 priTask->setPrecondition((Goal *) (yyvsp[-2].otype));
                                 priTask->setEffect((Effect *) (yyvsp[-1].otype));
-                                parser_api->domain->addTask(priTask);
+                                engine->getDomain()->addTask(priTask);
                                 delete context;
                                 context = 0;
                                 }
-#line 3392 "generated/parser.cpp"
+#line 3402 "generated/parser.cpp"
     break;
 
   case 103: /* $@9: %empty  */
-#line 1200 "yacc/parser.yy"
+#line 1208 "yacc/parser.yy"
                                 {
                                 context = new LDictionary;
                                 string * name = (string *) (yyvsp[0].otype);
@@ -3400,307 +3410,307 @@ yyreduce:
                                 Meta * mt=0;
                                 // buscamos en el diccionario si la acci�n ya tiene un identificador
                                 // asociado, en cuyo caso lo reutilizamos
-                                ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),name->c_str());
-                                      if(posit != (parser_api->domain->ldictionary).end()) {
-                                        compTask = new CompoundTask(posit->second,parser_api->domain->metainfo.size());
-                                        mt = new Meta(name->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                        parser_api->domain->metainfo.push_back(mt);
+                                ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),name->c_str());
+                                      if(posit != (engine->getDomain()->ldictionary).end()) {
+                                        compTask = new CompoundTask(engine, posit->second,engine->getDomain()->metainfo.size());
+                                        mt = new Meta(name->c_str(),lexer->getLineNumber(),papi->fileid);
+                                        engine->getDomain()->metainfo.push_back(mt);
                                 }
                                       else
                                       {
-                                        compTask = new CompoundTask(idCounter++,parser_api->domain->metainfo.size());
-                                        mt = new Meta(name->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                        parser_api->domain->metainfo.push_back(mt);
-                                          (parser_api->domain->ldictionary).insert(make_pair(compTask->getName(),compTask->getId()));
+                                        compTask = new CompoundTask(engine, engine->takeId(),engine->getDomain()->metainfo.size());
+                                        mt = new Meta(name->c_str(),lexer->getLineNumber(),papi->fileid);
+                                        engine->getDomain()->metainfo.push_back(mt);
+                                          (engine->getDomain()->ldictionary).insert(make_pair(compTask->getName(),compTask->getId()));
                                       }
                                 container = compTask;
                                 delete name;
                                 cbuilding = compTask;
                                 }
-#line 3421 "generated/parser.cpp"
+#line 3431 "generated/parser.cpp"
     break;
 
   case 104: /* htn_task_def: LEFTPAR HTN_TASK term_name $@9 PDDL_PARAMETERS LEFTPAR variable_typed_list RIGHTPAR meta_list methods_def_body RIGHTPAR  */
-#line 1228 "yacc/parser.yy"
+#line 1236 "yacc/parser.yy"
                                 {
                                 if((yyvsp[-2].otype)){
                                         TagVector * tv = (TagVector *) (yyvsp[-2].otype);
                                         tagv_ite tb, te = tv->end();
                                         int mid = ((CompoundTask *) container)->getMetaId();
                                         for(tb = tv->begin();tb!=te;tb++)
-                                        parser_api->domain->metainfo[mid]->addTag(*tb);
+                                        engine->getDomain()->metainfo[mid]->addTag(*tb);
                                         tv->clear();
                                         delete tv;
                                 }
-                                if(!parser_api->domain->errhtn && !parser_api->domain->hasRequirement(":htn-expansion"))
+                                if(!engine->getDomain()->errhtn && !engine->getDomain()->hasRequirement(":htn-expansion"))
                                 {
-                                        parser_api->domain->errhtn = true;
-                                        yyerror("Using a clause that requires `:htn-expansion' and is not declared in requirements clause");
+                                        engine->getDomain()->errhtn = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:htn-expansion' and is not declared in requirements clause");
                                 }
                                 CompoundTask * compTask= cbuilding;
-                                parser_api->domain->addTask(compTask);
+                                engine->getDomain()->addTask(compTask);
                                 delete context;
                                 context = 0;
                                 cbuilding=0;
                                 }
-#line 3447 "generated/parser.cpp"
+#line 3457 "generated/parser.cpp"
     break;
 
   case 105: /* duration_constraints: simple_duration_constraint  */
-#line 1253 "yacc/parser.yy"
+#line 1261 "yacc/parser.yy"
                                 {
                                 vector<TCTR> * v = new vector<TCTR>;
                                 TCTR * ele = (TCTR *) (yyvsp[0].otype);
                                 v->push_back(*ele);
                                 (yyval.otype)= v;
                                 }
-#line 3458 "generated/parser.cpp"
+#line 3468 "generated/parser.cpp"
     break;
 
   case 106: /* duration_constraints: LEFTPAR PDDL_AND sduration_constraint_list RIGHTPAR  */
-#line 1260 "yacc/parser.yy"
+#line 1268 "yacc/parser.yy"
                                 {
                                 vector<TCTR> * v = (vector<TCTR> *) (yyvsp[-1].otype);
                                 (yyval.otype)= v;
                                 }
-#line 3467 "generated/parser.cpp"
+#line 3477 "generated/parser.cpp"
     break;
 
   case 107: /* duration_constraints: LEFTPAR RIGHTPAR  */
-#line 1265 "yacc/parser.yy"
+#line 1273 "yacc/parser.yy"
                                 {
                                 vector<TCTR> * v = new vector<TCTR>;
                                 (yyval.otype)= v;
                                 }
-#line 3476 "generated/parser.cpp"
+#line 3486 "generated/parser.cpp"
     break;
 
   case 108: /* sdur_constraint: LEFTPAR EQUAL PDDL_DURATIONVAR fluent_exp RIGHTPAR  */
-#line 1272 "yacc/parser.yy"
+#line 1280 "yacc/parser.yy"
                                 {
                                     static TCTR p;
                                     p = make_pair(EQ_DUR,(Evaluable *)(yyvsp[-1].otype));
                                     (yyval.otype) = &p;
                                 }
-#line 3486 "generated/parser.cpp"
+#line 3496 "generated/parser.cpp"
     break;
 
   case 109: /* sdur_constraint: LEFTPAR LESS_EQUAL PDDL_DURATIONVAR fluent_exp RIGHTPAR  */
-#line 1278 "yacc/parser.yy"
+#line 1286 "yacc/parser.yy"
                                 {
                                     static TCTR p;
                                     p = make_pair(LEQ_DUR,(Evaluable *)(yyvsp[-1].otype));
                                     (yyval.otype) = &p;
                                 }
-#line 3496 "generated/parser.cpp"
+#line 3506 "generated/parser.cpp"
     break;
 
   case 110: /* sdur_constraint: LEFTPAR GREATHER_EQUAL PDDL_DURATIONVAR fluent_exp RIGHTPAR  */
-#line 1284 "yacc/parser.yy"
+#line 1292 "yacc/parser.yy"
                                 {
                                     static TCTR p;
                                     p = make_pair(GEQ_DUR,(Evaluable *)(yyvsp[-1].otype));
                                     (yyval.otype) = &p;
                                 }
-#line 3506 "generated/parser.cpp"
+#line 3516 "generated/parser.cpp"
     break;
 
   case 111: /* sdur_constraint: LEFTPAR LESS PDDL_DURATIONVAR fluent_exp RIGHTPAR  */
-#line 1290 "yacc/parser.yy"
+#line 1298 "yacc/parser.yy"
                                 {
                                     static TCTR p;
                                     p = make_pair(LESS_DUR,(Evaluable *)(yyvsp[-1].otype));
                                     (yyval.otype) = &p;
                                 }
-#line 3516 "generated/parser.cpp"
+#line 3526 "generated/parser.cpp"
     break;
 
   case 112: /* sdur_constraint: LEFTPAR GREATHER PDDL_DURATIONVAR fluent_exp RIGHTPAR  */
-#line 1296 "yacc/parser.yy"
+#line 1304 "yacc/parser.yy"
                                 {
                                     static TCTR p;
                                     p = make_pair(GRE_DUR,(Evaluable *)(yyvsp[-1].otype));
                                     (yyval.otype) = &p;
                                 }
-#line 3526 "generated/parser.cpp"
+#line 3536 "generated/parser.cpp"
     break;
 
   case 113: /* simple_duration_constraint: sdur_constraint  */
-#line 1303 "yacc/parser.yy"
+#line 1311 "yacc/parser.yy"
                                 {
                                     (yyval.otype) = (yyvsp[0].otype);
                                 }
-#line 3534 "generated/parser.cpp"
+#line 3544 "generated/parser.cpp"
     break;
 
   case 114: /* simple_duration_constraint: LEFTPAR EQUAL STARTVAR fluent_exp RIGHTPAR  */
-#line 1307 "yacc/parser.yy"
+#line 1315 "yacc/parser.yy"
                                 {
                                 static TCTR p;
                                 p = make_pair(EQ_START,(Evaluable *)(yyvsp[-1].otype));
                                 (yyval.otype) = &p;
                                 }
-#line 3544 "generated/parser.cpp"
+#line 3554 "generated/parser.cpp"
     break;
 
   case 115: /* simple_duration_constraint: LEFTPAR LESS_EQUAL STARTVAR fluent_exp RIGHTPAR  */
-#line 1313 "yacc/parser.yy"
+#line 1321 "yacc/parser.yy"
                                 {
                                 static TCTR p;
                                 p = make_pair(LEQ_START,(Evaluable *)(yyvsp[-1].otype));
                                 (yyval.otype) = &p;
                                 }
-#line 3554 "generated/parser.cpp"
+#line 3564 "generated/parser.cpp"
     break;
 
   case 116: /* simple_duration_constraint: LEFTPAR GREATHER_EQUAL STARTVAR fluent_exp RIGHTPAR  */
-#line 1319 "yacc/parser.yy"
+#line 1327 "yacc/parser.yy"
                                 {
                                 static TCTR p;
                                 p = make_pair(GEQ_START,(Evaluable *)(yyvsp[-1].otype));
                                 (yyval.otype) = &p;
                                 }
-#line 3564 "generated/parser.cpp"
+#line 3574 "generated/parser.cpp"
     break;
 
   case 117: /* simple_duration_constraint: LEFTPAR LESS STARTVAR fluent_exp RIGHTPAR  */
-#line 1325 "yacc/parser.yy"
+#line 1333 "yacc/parser.yy"
                                 {
                                 static TCTR p;
                                 p = make_pair(LESS_START,(Evaluable *)(yyvsp[-1].otype));
                                 (yyval.otype) = &p;
                                 }
-#line 3574 "generated/parser.cpp"
+#line 3584 "generated/parser.cpp"
     break;
 
   case 118: /* simple_duration_constraint: LEFTPAR GREATHER STARTVAR fluent_exp RIGHTPAR  */
-#line 1331 "yacc/parser.yy"
+#line 1339 "yacc/parser.yy"
                                 {
                                 static TCTR p;
                                 p = make_pair(GRE_START,(Evaluable *)(yyvsp[-1].otype));
                                 (yyval.otype) = &p;
                                 }
-#line 3584 "generated/parser.cpp"
+#line 3594 "generated/parser.cpp"
     break;
 
   case 119: /* simple_duration_constraint: LEFTPAR EQUAL ENDVAR fluent_exp RIGHTPAR  */
-#line 1337 "yacc/parser.yy"
+#line 1345 "yacc/parser.yy"
                                 {
                                 static TCTR p;
                                 p = make_pair(EQ_END,(Evaluable *)(yyvsp[-1].otype));
                                 (yyval.otype) = &p;
                                 }
-#line 3594 "generated/parser.cpp"
+#line 3604 "generated/parser.cpp"
     break;
 
   case 120: /* simple_duration_constraint: LEFTPAR LESS_EQUAL ENDVAR fluent_exp RIGHTPAR  */
-#line 1343 "yacc/parser.yy"
+#line 1351 "yacc/parser.yy"
                                 {
                                 static TCTR p;
                                 p = make_pair(LEQ_END,(Evaluable *)(yyvsp[-1].otype));
                                 (yyval.otype) = &p;
                                 }
-#line 3604 "generated/parser.cpp"
+#line 3614 "generated/parser.cpp"
     break;
 
   case 121: /* simple_duration_constraint: LEFTPAR GREATHER_EQUAL ENDVAR fluent_exp RIGHTPAR  */
-#line 1349 "yacc/parser.yy"
+#line 1357 "yacc/parser.yy"
                                 {
                                 static TCTR p;
                                 p = make_pair(GEQ_END,(Evaluable *)(yyvsp[-1].otype));
                                 (yyval.otype) = &p;
                                 }
-#line 3614 "generated/parser.cpp"
+#line 3624 "generated/parser.cpp"
     break;
 
   case 122: /* simple_duration_constraint: LEFTPAR LESS ENDVAR fluent_exp RIGHTPAR  */
-#line 1355 "yacc/parser.yy"
+#line 1363 "yacc/parser.yy"
                                 {
                                 static TCTR p;
                                 p = make_pair(LESS_END,(Evaluable *)(yyvsp[-1].otype));
                                 (yyval.otype) = &p;
                                 }
-#line 3624 "generated/parser.cpp"
+#line 3634 "generated/parser.cpp"
     break;
 
   case 123: /* simple_duration_constraint: LEFTPAR GREATHER ENDVAR fluent_exp RIGHTPAR  */
-#line 1361 "yacc/parser.yy"
+#line 1369 "yacc/parser.yy"
                                 {
                                 static TCTR p;
                                 p = make_pair(GRE_END,(Evaluable *)(yyvsp[-1].otype));
                                 (yyval.otype) = &p;
                                 }
-#line 3634 "generated/parser.cpp"
-    break;
-
-  case 124: /* sduration_constraint_list: simple_duration_constraint  */
-#line 1369 "yacc/parser.yy"
-                                {
-                                vector<pair<int,Evaluable *> > * v = new vector<pair<int,Evaluable *> >;
-                                v->push_back(*((pair<int,Evaluable *> *) (yyvsp[0].otype)));
-                                (yyval.otype)= v;
-                                }
 #line 3644 "generated/parser.cpp"
     break;
 
-  case 125: /* sduration_constraint_list: sduration_constraint_list simple_duration_constraint  */
-#line 1375 "yacc/parser.yy"
+  case 124: /* sduration_constraint_list: simple_duration_constraint  */
+#line 1377 "yacc/parser.yy"
                                 {
-                                vector<pair<int,Evaluable *> > * v = (vector<pair<int,Evaluable *> > *) (yyvsp[-1].otype);
+                                vector<pair<int,Evaluable *> > * v = new vector<pair<int,Evaluable *> >;
                                 v->push_back(*((pair<int,Evaluable *> *) (yyvsp[0].otype)));
                                 (yyval.otype)= v;
                                 }
 #line 3654 "generated/parser.cpp"
     break;
 
+  case 125: /* sduration_constraint_list: sduration_constraint_list simple_duration_constraint  */
+#line 1383 "yacc/parser.yy"
+                                {
+                                vector<pair<int,Evaluable *> > * v = (vector<pair<int,Evaluable *> > *) (yyvsp[-1].otype);
+                                v->push_back(*((pair<int,Evaluable *> *) (yyvsp[0].otype)));
+                                (yyval.otype)= v;
+                                }
+#line 3664 "generated/parser.cpp"
+    break;
+
   case 127: /* methods_def_body: LEFTPAR EXCLAMATION method_list RIGHTPAR  */
-#line 1384 "yacc/parser.yy"
+#line 1392 "yacc/parser.yy"
                                 {
                                 cbuilding->setFirst();
                                 }
-#line 3662 "generated/parser.cpp"
+#line 3672 "generated/parser.cpp"
     break;
 
   case 128: /* methods_def_body: LEFTPAR RANDOM EXCLAMATION method_list RIGHTPAR  */
-#line 1388 "yacc/parser.yy"
+#line 1396 "yacc/parser.yy"
                                 {
                                 cbuilding->setFirst();
                                 cbuilding->setRandom();
                                 }
-#line 3671 "generated/parser.cpp"
+#line 3681 "generated/parser.cpp"
     break;
 
   case 129: /* methods_def_body: LEFTPAR EXCLAMATION RANDOM method_list RIGHTPAR  */
-#line 1393 "yacc/parser.yy"
+#line 1401 "yacc/parser.yy"
                                 {
                                 cbuilding->setFirst();
                                 cbuilding->setRandom();
                                 }
-#line 3680 "generated/parser.cpp"
+#line 3690 "generated/parser.cpp"
     break;
 
   case 130: /* methods_def_body: LEFTPAR RANDOM method_list RIGHTPAR  */
-#line 1398 "yacc/parser.yy"
+#line 1406 "yacc/parser.yy"
                                 {
                                 cbuilding->setRandom();
                                 }
-#line 3688 "generated/parser.cpp"
+#line 3698 "generated/parser.cpp"
     break;
 
   case 133: /* $@10: %empty  */
-#line 1410 "yacc/parser.yy"
+#line 1418 "yacc/parser.yy"
                                 {container=cbuilding;}
-#line 3694 "generated/parser.cpp"
+#line 3704 "generated/parser.cpp"
     break;
 
   case 134: /* $@11: %empty  */
-#line 1412 "yacc/parser.yy"
+#line 1420 "yacc/parser.yy"
                                 {container=0;}
-#line 3700 "generated/parser.cpp"
+#line 3710 "generated/parser.cpp"
     break;
 
   case 135: /* @12: %empty  */
-#line 1413 "yacc/parser.yy"
+#line 1421 "yacc/parser.yy"
                                 {
                                 string * name = (string *) (yyvsp[-3].otype);
                                 // comprobar que el m�todo no se haya definido con anterioridad
@@ -3712,20 +3722,20 @@ yyreduce:
                                         break;
                                         }
                                 if(definido){
-                                        SearchLineInfo sli((*i)->getMetaId());
+                                        SearchLineInfo sli(papi, (*i)->getMetaId());
                                         snprintf(parerr,256,"The method `%s' is already defined for this task in or before %d [%s].",(*i)->getName(),sli.lineNumber,sli.fileName.c_str());
-                                        yywarning(parerr);
+                                        yywarning(engine, papi, parerr);
                                 }
                                 Method * method=0;
-                                      method = new Method(parser_api->domain->metainfo.size(),cbuilding);
-                                Meta * mt = new Meta(name->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                parser_api->domain->metainfo.push_back(mt);
+                                      method = new Method(engine, engine->getDomain()->metainfo.size(),cbuilding);
+                                Meta * mt = new Meta(name->c_str(),lexer->getLineNumber(),papi->fileid);
+                                engine->getDomain()->metainfo.push_back(mt);
                                 if((yyvsp[-1].otype)){
                                         TagVector * tv = (TagVector *) (yyvsp[-1].otype);
                                         tagv_ite tb, te = tv->end();
                                         int mid = method->getMetaId();
                                         for(tb = tv->begin();tb!=te;tb++)
-                                        parser_api->domain->metainfo[mid]->addTag(*tb);
+                                        engine->getDomain()->metainfo[mid]->addTag(*tb);
                                         tv->clear();
                                         delete tv;
                                 }
@@ -3737,14 +3747,14 @@ yyreduce:
                                 // A�adimos al contexto las variables que tengo
                                 keylistcit j, k = method->parametersEnd();
                                 for(j=method->parametersBegin();j!=k;j++)
-                                        context->insert(make_pair(parser_api->termtable->getVariable((*j))->getName(),(*j).first));
+                                        context->insert(make_pair(engine->getTermTable()->getVariable((*j))->getName(),(*j).first));
                                 (yyval.otype) = method;
                                 }
-#line 3744 "generated/parser.cpp"
+#line 3754 "generated/parser.cpp"
     break;
 
   case 136: /* method_body: LEFTPAR HTN_METHOD term_name $@10 meta_list $@11 @12 preconditions_def HTN_TASKS task_network RIGHTPAR  */
-#line 1455 "yacc/parser.yy"
+#line 1463 "yacc/parser.yy"
                                 {
                                 Method * method = (Method *) (yyvsp[-4].otype);
                                 method->setPrecondition((Goal *) (yyvsp[-3].otype));
@@ -3754,62 +3764,62 @@ yyreduce:
                                 context = oldContext;
                                 oldContext = 0;
                                 }
-#line 3758 "generated/parser.cpp"
+#line 3768 "generated/parser.cpp"
     break;
 
   case 137: /* meta_list: %empty  */
-#line 1467 "yacc/parser.yy"
+#line 1475 "yacc/parser.yy"
                                 {
                                 (yyval.otype) = 0;
                                 }
-#line 3766 "generated/parser.cpp"
+#line 3776 "generated/parser.cpp"
     break;
 
   case 138: /* meta_list: META LEFTPAR tag_list RIGHTPAR  */
-#line 1472 "yacc/parser.yy"
+#line 1480 "yacc/parser.yy"
                                 {
                                 (yyval.otype) = (yyvsp[-1].otype);
                                 }
-#line 3774 "generated/parser.cpp"
+#line 3784 "generated/parser.cpp"
     break;
 
   case 139: /* tag_list: %empty  */
-#line 1478 "yacc/parser.yy"
+#line 1486 "yacc/parser.yy"
                                 {
                                 (yyval.otype) = new TagVector();
                                 }
-#line 3782 "generated/parser.cpp"
+#line 3792 "generated/parser.cpp"
     break;
 
   case 140: /* tag_list: tag_list tag_element  */
-#line 1482 "yacc/parser.yy"
+#line 1490 "yacc/parser.yy"
                                 {
                                 TagVector * tv = (TagVector *) (yyvsp[-1].otype);
                                 tv->push_back((Tag *)(yyvsp[0].otype));
                                 (yyval.otype) = tv;
                                 }
-#line 3792 "generated/parser.cpp"
+#line 3802 "generated/parser.cpp"
     break;
 
   case 141: /* @13: %empty  */
-#line 1490 "yacc/parser.yy"
+#line 1498 "yacc/parser.yy"
                                 {
                                 const char * name = (const char *) (yyvsp[0].type_string);
                                 TextTag * mt = new TextTag(name);
                                 (yyval.otype) = mt;
                                 }
-#line 3802 "generated/parser.cpp"
+#line 3812 "generated/parser.cpp"
     break;
 
   case 142: /* tag_element: LEFTPAR TAG PDDL_NAME @13 HTN_TEXT RIGHTPAR  */
-#line 1496 "yacc/parser.yy"
+#line 1504 "yacc/parser.yy"
                                 {
                                 TextTag * mt = (TextTag *) (yyvsp[-2].otype);
                                     string text = (const char *) (yyvsp[-1].type_string);
 
                                 // Fijar el valor
                                 if(container){
-                                        string value = processTextTag(text, container);
+                                        string value = processTextTag(engine, text, container);
                                         mt->setValue(value.c_str());
                                 }
                                 else{
@@ -3817,135 +3827,135 @@ yyreduce:
                                 }
 
                                     (yyval.otype) = mt;
-                                    if(!parser_api->domain->errmetatags && !parser_api->domain->hasRequirement(":metatags"))
+                                    if(!engine->getDomain()->errmetatags && !engine->getDomain()->hasRequirement(":metatags"))
                                     {
-                                        parser_api->domain->errmetatags = true;
-                                        yyerror("Using a clause that requires `:metatags' and is not declared in requirements clause");
+                                        engine->getDomain()->errmetatags = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:metatags' and is not declared in requirements clause");
                                     }
                                 }
-#line 3827 "generated/parser.cpp"
+#line 3837 "generated/parser.cpp"
     break;
 
   case 143: /* task_def: atomic_task_formula  */
-#line 1519 "yacc/parser.yy"
+#line 1527 "yacc/parser.yy"
                                 {(yyval.otype)=(yyvsp[0].otype);}
-#line 3833 "generated/parser.cpp"
+#line 3843 "generated/parser.cpp"
     break;
 
   case 144: /* task_def: LEFTPAR HTN_ACHIEVE goal_def RIGHTPAR  */
-#line 1521 "yacc/parser.yy"
-                                {(yyval.otype)=0; *errflow << "No implementado achieve" << endl;}
-#line 3839 "generated/parser.cpp"
+#line 1529 "yacc/parser.yy"
+                                {(yyval.otype)=0; *engine->err() << "No implementado achieve" << endl;}
+#line 3849 "generated/parser.cpp"
     break;
 
   case 145: /* task_def: inlinetask  */
-#line 1523 "yacc/parser.yy"
+#line 1531 "yacc/parser.yy"
                                 {(yyval.otype) =(yyvsp[0].otype);}
-#line 3845 "generated/parser.cpp"
+#line 3855 "generated/parser.cpp"
     break;
 
   case 146: /* @14: %empty  */
-#line 1527 "yacc/parser.yy"
+#line 1535 "yacc/parser.yy"
                                 {
                                 PrimitiveTask * priTask=0;
                                 Meta * mt = 0;
                                 // buscamos en el diccionario si la acci�n ya tiene un identificador
                                 // asociado, en cuyo caso lo reutilizamos
-                                ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),":inline");
-                                      if(posit != (parser_api->domain->ldictionary).end()) {
-                                        priTask = new PrimitiveTask(posit->second,parser_api->domain->metainfo.size());
-                                        mt = new Meta(":inline",lexer->getLineNumber(),parser_api->fileid);
-                                        parser_api->domain->metainfo.push_back(mt);
+                                ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),":inline");
+                                      if(posit != (engine->getDomain()->ldictionary).end()) {
+                                        priTask = new PrimitiveTask(engine, posit->second,engine->getDomain()->metainfo.size());
+                                        mt = new Meta(":inline",lexer->getLineNumber(),papi->fileid);
+                                        engine->getDomain()->metainfo.push_back(mt);
                                 }
                                       else
                                       {
-                                        priTask = new PrimitiveTask(idCounter++,parser_api->domain->metainfo.size());
-                                        mt = new Meta(":inline",lexer->getLineNumber(),parser_api->fileid);
-                                        parser_api->domain->metainfo.push_back(mt);
-                                          (parser_api->domain->ldictionary).insert(make_pair(priTask->getName(),priTask->getId()));
+                                        priTask = new PrimitiveTask(engine, engine->takeId(),engine->getDomain()->metainfo.size());
+                                        mt = new Meta(":inline",lexer->getLineNumber(),papi->fileid);
+                                        engine->getDomain()->metainfo.push_back(mt);
+                                          (engine->getDomain()->ldictionary).insert(make_pair(priTask->getName(),priTask->getId()));
                                       }
                                 priTask->setInline();
                                 (yyval.otype) = priTask;
                                 }
-#line 3871 "generated/parser.cpp"
+#line 3881 "generated/parser.cpp"
     break;
 
   case 147: /* inlinetask: LEFTPAR HTN_INLINE @14 goal_def effect RIGHTPAR  */
-#line 1549 "yacc/parser.yy"
+#line 1557 "yacc/parser.yy"
                                 {
                                         PrimitiveTask * priTask= (PrimitiveTask *) (yyvsp[-3].otype);
                                         priTask->setPrecondition((Goal *) (yyvsp[-2].otype));
                                         priTask->setEffect((Effect *) (yyvsp[-1].otype));
                                         (yyval.otype) = priTask;
                                 }
-#line 3882 "generated/parser.cpp"
+#line 3892 "generated/parser.cpp"
     break;
 
   case 148: /* @15: %empty  */
-#line 1556 "yacc/parser.yy"
+#line 1564 "yacc/parser.yy"
                                 {
                                 PrimitiveTask * priTask=0;
                                 Meta * mt = 0;
                                 // buscamos en el diccionario si la acci�n ya tiene un identificador
                                 // asociado, en cuyo caso lo reutilizamos
-                                ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),":!inline");
-                                      if(posit != (parser_api->domain->ldictionary).end()) {
-                                        priTask = new PrimitiveTask(posit->second,parser_api->domain->metainfo.size());
-                                        mt = new Meta(":!inline",lexer->getLineNumber(),parser_api->fileid);
-                                        parser_api->domain->metainfo.push_back(mt);
+                                ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),":!inline");
+                                      if(posit != (engine->getDomain()->ldictionary).end()) {
+                                        priTask = new PrimitiveTask(engine, posit->second,engine->getDomain()->metainfo.size());
+                                        mt = new Meta(":!inline",lexer->getLineNumber(),papi->fileid);
+                                        engine->getDomain()->metainfo.push_back(mt);
                                 }
                                       else
                                       {
-                                        priTask = new PrimitiveTask(idCounter++,parser_api->domain->metainfo.size());
-                                        mt = new Meta(":!inline",lexer->getLineNumber(),parser_api->fileid);
-                                        parser_api->domain->metainfo.push_back(mt);
-                                          (parser_api->domain->ldictionary).insert(make_pair(priTask->getName(),priTask->getId()));
+                                        priTask = new PrimitiveTask(engine, engine->takeId(),engine->getDomain()->metainfo.size());
+                                        mt = new Meta(":!inline",lexer->getLineNumber(),papi->fileid);
+                                        engine->getDomain()->metainfo.push_back(mt);
+                                          (engine->getDomain()->ldictionary).insert(make_pair(priTask->getName(),priTask->getId()));
                                       }
                                 priTask->setInline(2);
                                 (yyval.otype) = priTask;
                                 }
-#line 3908 "generated/parser.cpp"
+#line 3918 "generated/parser.cpp"
     break;
 
   case 149: /* inlinetask: LEFTPAR HTN_INLINECUT @15 goal_def effect RIGHTPAR  */
-#line 1578 "yacc/parser.yy"
+#line 1586 "yacc/parser.yy"
                                 {
                                         PrimitiveTask * priTask= (PrimitiveTask *) (yyvsp[-3].otype);
                                         priTask->setPrecondition((Goal *) (yyvsp[-2].otype));
                                         priTask->setEffect((Effect *) (yyvsp[-1].otype));
                                         (yyval.otype) = priTask;
                                 }
-#line 3919 "generated/parser.cpp"
+#line 3929 "generated/parser.cpp"
     break;
 
   case 150: /* $@16: %empty  */
-#line 1587 "yacc/parser.yy"
+#line 1595 "yacc/parser.yy"
                                 {
                                 string * name = (string *) (yyvsp[0].otype);
                                 TaskHeader * th=0;
                                 MetaTH * mt = 0;
-                                ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),name->c_str());
-                                if(posit != (parser_api->domain->ldictionary).end()) {
-                                th = new TaskHeader(posit->second,parser_api->domain->metainfo.size());
-                                mt = new MetaTH(name->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                parser_api->domain->metainfo.push_back((Meta *)mt);
+                                ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),name->c_str());
+                                if(posit != (engine->getDomain()->ldictionary).end()) {
+                                th = new TaskHeader(engine, posit->second,engine->getDomain()->metainfo.size());
+                                mt = new MetaTH(name->c_str(),lexer->getLineNumber(),papi->fileid);
+                                engine->getDomain()->metainfo.push_back((Meta *)mt);
                                 }
                                 else
                                 {
-                                th = new TaskHeader(idCounter++,parser_api->domain->metainfo.size());
-                                mt = new MetaTH(name->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                parser_api->domain->metainfo.push_back((Meta *)mt);
-                                (parser_api->domain->ldictionary).insert(make_pair(th->getName(), th->getId()));
+                                th = new TaskHeader(engine, engine->takeId(),engine->getDomain()->metainfo.size());
+                                mt = new MetaTH(name->c_str(),lexer->getLineNumber(),papi->fileid);
+                                engine->getDomain()->metainfo.push_back((Meta *)mt);
+                                (engine->getDomain()->ldictionary).insert(make_pair(th->getName(), th->getId()));
                                 }
                                 container = th;
                                 delete name;
                                 contador=0;
                                 }
-#line 3945 "generated/parser.cpp"
+#line 3955 "generated/parser.cpp"
     break;
 
   case 151: /* atomic_task_formula: LEFTPAR term_name $@16 term_list RIGHTPAR  */
-#line 1609 "yacc/parser.yy"
+#line 1617 "yacc/parser.yy"
                                 {
                                 // se deja para una comprobaci�n posterior el ver
                                 // si el th se corresponde con alguna tarea del dominio
@@ -3953,83 +3963,83 @@ yyreduce:
                                 container = 0;
                                 (yyval.otype) = th;
                                 }
-#line 3957 "generated/parser.cpp"
+#line 3967 "generated/parser.cpp"
     break;
 
   case 152: /* task_network: task_element  */
-#line 1619 "yacc/parser.yy"
+#line 1627 "yacc/parser.yy"
                                 {
                                 (yyval.otype) = (yyvsp[0].otype);
                                 }
-#line 3965 "generated/parser.cpp"
+#line 3975 "generated/parser.cpp"
     break;
 
   case 153: /* task_network: LEFTPAR RIGHTPAR  */
-#line 1623 "yacc/parser.yy"
+#line 1631 "yacc/parser.yy"
                                 {
                                 // esto es una noop
                                 Meta * mt = 0;
                                 PrimitiveTask * priTask;
-                                ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),":!inline");
-                                    if(posit != (parser_api->domain->ldictionary).end()) {
-                                        priTask = new PrimitiveTask(posit->second,parser_api->domain->metainfo.size());
-                                        mt = new Meta(":inline",lexer->getLineNumber(),parser_api->fileid);
-                                        parser_api->domain->metainfo.push_back(mt);
+                                ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),":!inline");
+                                    if(posit != (engine->getDomain()->ldictionary).end()) {
+                                        priTask = new PrimitiveTask(engine, posit->second,engine->getDomain()->metainfo.size());
+                                        mt = new Meta(":inline",lexer->getLineNumber(),papi->fileid);
+                                        engine->getDomain()->metainfo.push_back(mt);
                                 }
                                     else
                                     {
-                                        priTask = new PrimitiveTask(idCounter++,parser_api->domain->metainfo.size());
-                                        mt = new Meta(":inline",lexer->getLineNumber(),parser_api->fileid);
-                                        parser_api->domain->metainfo.push_back(mt);
-                                          (parser_api->domain->ldictionary).insert(make_pair(priTask->getName(),priTask->getId()));
+                                        priTask = new PrimitiveTask(engine, engine->takeId(),engine->getDomain()->metainfo.size());
+                                        mt = new Meta(":inline",lexer->getLineNumber(),papi->fileid);
+                                        engine->getDomain()->metainfo.push_back(mt);
+                                          (engine->getDomain()->ldictionary).insert(make_pair(priTask->getName(),priTask->getId()));
                                     }
                                 priTask->setInline();
-                                TaskNetwork * tn = new TaskNetwork(priTask);
+                                TaskNetwork * tn = new TaskNetwork(engine, priTask);
                                 (yyval.otype) = tn;
-                                }
-#line 3991 "generated/parser.cpp"
-    break;
-
-  case 154: /* task_list: task_list task_element  */
-#line 1648 "yacc/parser.yy"
-                                {
-                                vector<TaskNetwork *> * vt = (vector<TaskNetwork *> *) (yyvsp[-1].otype);
-                                vt->push_back((TaskNetwork *) (yyvsp[0].otype));
-                                (yyval.otype) = vt;
                                 }
 #line 4001 "generated/parser.cpp"
     break;
 
-  case 155: /* task_list: task_element  */
-#line 1654 "yacc/parser.yy"
+  case 154: /* task_list: task_list task_element  */
+#line 1656 "yacc/parser.yy"
                                 {
-                                vector<TaskNetwork *> * vt = new vector<TaskNetwork *>;
+                                vector<TaskNetwork *> * vt = (vector<TaskNetwork *> *) (yyvsp[-1].otype);
                                 vt->push_back((TaskNetwork *) (yyvsp[0].otype));
                                 (yyval.otype) = vt;
                                 }
 #line 4011 "generated/parser.cpp"
     break;
 
-  case 156: /* task_element: task_def  */
+  case 155: /* task_list: task_element  */
 #line 1662 "yacc/parser.yy"
                                 {
-                                (yyval.otype) = new TaskNetwork((Task *) (yyvsp[0].otype));
+                                vector<TaskNetwork *> * vt = new vector<TaskNetwork *>;
+                                vt->push_back((TaskNetwork *) (yyvsp[0].otype));
+                                (yyval.otype) = vt;
                                 }
-#line 4019 "generated/parser.cpp"
+#line 4021 "generated/parser.cpp"
     break;
 
-  case 157: /* task_element: EXCLAMATION task_def  */
-#line 1666 "yacc/parser.yy"
+  case 156: /* task_element: task_def  */
+#line 1670 "yacc/parser.yy"
                                 {
-                                TaskNetwork * tn = new TaskNetwork((Task *) (yyvsp[0].otype));
-                                tn->setInmediate(0,true);
-                                (yyval.otype) = tn;
+                                (yyval.otype) = new TaskNetwork(engine, (Task *) (yyvsp[0].otype));
                                 }
 #line 4029 "generated/parser.cpp"
     break;
 
+  case 157: /* task_element: EXCLAMATION task_def  */
+#line 1674 "yacc/parser.yy"
+                                {
+                                TaskNetwork * tn = new TaskNetwork(engine, (Task *) (yyvsp[0].otype));
+                                tn->setInmediate(0,true);
+                                (yyval.otype) = tn;
+                                }
+#line 4039 "generated/parser.cpp"
+    break;
+
   case 158: /* task_element: LESS duration_constraints task_list GREATHER  */
-#line 1672 "yacc/parser.yy"
+#line 1680 "yacc/parser.yy"
                                 {
                                 vector<TCTR> * v = (vector<TCTR> *) (yyvsp[-2].otype);
                                 vector<TCTR>::iterator iv, ev = v->end();
@@ -4055,11 +4065,11 @@ yyreduce:
                                         tn->setBTTask((*j)-1);
                                 (yyval.otype) = tn;
                                 }
-#line 4059 "generated/parser.cpp"
+#line 4069 "generated/parser.cpp"
     break;
 
   case 159: /* task_element: LESS task_list GREATHER  */
-#line 1698 "yacc/parser.yy"
+#line 1706 "yacc/parser.yy"
                                 {
                                 vector<TaskNetwork *> * vt = (vector<TaskNetwork *> *) (yyvsp[-1].otype);
 
@@ -4075,11 +4085,11 @@ yyreduce:
                                         tn->setBTTask((*j)-1);
                                 (yyval.otype) = tn;
                                 }
-#line 4079 "generated/parser.cpp"
+#line 4089 "generated/parser.cpp"
     break;
 
   case 160: /* task_element: LEFTPAR duration_constraints task_list RIGHTPAR  */
-#line 1714 "yacc/parser.yy"
+#line 1722 "yacc/parser.yy"
                                 {
                                 vector<TCTR> * v = (vector<TCTR> *) (yyvsp[-2].otype);
                                 vector<TCTR>::iterator iv, ev = v->end();
@@ -4102,11 +4112,11 @@ yyreduce:
 
                                 (yyval.otype) = tn;
                                 }
-#line 4106 "generated/parser.cpp"
+#line 4116 "generated/parser.cpp"
     break;
 
   case 161: /* task_element: LEFTPAR task_list RIGHTPAR  */
-#line 1737 "yacc/parser.yy"
+#line 1745 "yacc/parser.yy"
                                 {
                                 vector<TaskNetwork *> * vt = (vector<TaskNetwork *> *) (yyvsp[-1].otype);
 
@@ -4119,11 +4129,11 @@ yyreduce:
                                 delete vt;
                                 (yyval.otype) = tn;
                                 }
-#line 4123 "generated/parser.cpp"
+#line 4133 "generated/parser.cpp"
     break;
 
   case 162: /* task_element: LEFTBRAC duration_constraints task_list RIGHTBRAC  */
-#line 1750 "yacc/parser.yy"
+#line 1758 "yacc/parser.yy"
                                 {
                                 vector<TCTR> * v = (vector<TCTR> *) (yyvsp[-2].otype);
                                 vector<TCTR>::iterator iv, ev = v->end();
@@ -4146,11 +4156,11 @@ yyreduce:
 
                                 (yyval.otype) = tn;
                                 }
-#line 4150 "generated/parser.cpp"
+#line 4160 "generated/parser.cpp"
     break;
 
   case 163: /* task_element: LEFTBRAC task_list RIGHTBRAC  */
-#line 1773 "yacc/parser.yy"
+#line 1781 "yacc/parser.yy"
                                 {
                                 vector<TaskNetwork *> * vt = (vector<TaskNetwork *> *) (yyvsp[-1].otype);
 
@@ -4163,57 +4173,57 @@ yyreduce:
                                 delete vt;
                                 (yyval.otype) = tn;
                                 }
-#line 4167 "generated/parser.cpp"
+#line 4177 "generated/parser.cpp"
     break;
 
   case 164: /* preconditions_def: %empty  */
-#line 1788 "yacc/parser.yy"
+#line 1796 "yacc/parser.yy"
                                 { (yyval.otype) = 0;}
-#line 4173 "generated/parser.cpp"
+#line 4183 "generated/parser.cpp"
     break;
 
   case 165: /* preconditions_def: PDDL_PRECONDITION goal_def  */
-#line 1790 "yacc/parser.yy"
+#line 1798 "yacc/parser.yy"
                                 { (yyval.otype) = (yyvsp[0].otype);}
-#line 4179 "generated/parser.cpp"
+#line 4189 "generated/parser.cpp"
     break;
 
   case 166: /* goal_def: LEFTPAR RIGHTPAR  */
-#line 1794 "yacc/parser.yy"
+#line 1802 "yacc/parser.yy"
                                 { (yyval.otype) = 0;}
-#line 4185 "generated/parser.cpp"
-    break;
-
-  case 167: /* goal_def: LEFTPAR EXCLAMATION goal_def RIGHTPAR  */
-#line 1796 "yacc/parser.yy"
-                                {
-                                CutGoal * cg = new CutGoal();
-                                cg->setGoal((Goal *)(yyvsp[-1].otype));
-                                (yyval.otype) = cg;
-                                }
 #line 4195 "generated/parser.cpp"
     break;
 
-  case 168: /* @17: %empty  */
-#line 1802 "yacc/parser.yy"
+  case 167: /* goal_def: LEFTPAR EXCLAMATION goal_def RIGHTPAR  */
+#line 1804 "yacc/parser.yy"
                                 {
-                                SortGoal * sg = new SortGoal();
-                                container = sg;
-                                (yyval.otype) = sg;
+                                CutGoal * cg = new CutGoal(engine);
+                                cg->setGoal((Goal *)(yyvsp[-1].otype));
+                                (yyval.otype) = cg;
                                 }
 #line 4205 "generated/parser.cpp"
     break;
 
+  case 168: /* @17: %empty  */
+#line 1810 "yacc/parser.yy"
+                                {
+                                SortGoal * sg = new SortGoal(engine);
+                                container = sg;
+                                (yyval.otype) = sg;
+                                }
+#line 4215 "generated/parser.cpp"
+    break;
+
   case 169: /* $@18: %empty  */
-#line 1808 "yacc/parser.yy"
+#line 1816 "yacc/parser.yy"
                                 {
                                 container = 0;
                                 }
-#line 4213 "generated/parser.cpp"
+#line 4223 "generated/parser.cpp"
     break;
 
   case 170: /* goal_def: LEFTPAR SORTBY @17 v_list $@18 goal_def RIGHTPAR  */
-#line 1812 "yacc/parser.yy"
+#line 1820 "yacc/parser.yy"
                                 {
                                 SortGoal * sg = (SortGoal *) (yyvsp[-4].otype);
                                 Goal * g = (Goal *) (yyvsp[-1].otype);
@@ -4223,150 +4233,150 @@ yyreduce:
                                 keylistcit i, e = sg->endp();
                                 for(i=sg->beginp();i!=e;i++){
                                         if(!g->hasTerm((*i).first)) {
-                                        snprintf(parerr,256,"The variable you are trying to sort by (%s), doesn't appear in goal!.",parser_api->termtable->getVariable((*i))->getName());
-                                        yyerror(parerr);
+                                        snprintf(parerr,256,"The variable you are trying to sort by (%s), doesn't appear in goal!.",engine->getTermTable()->getVariable((*i))->getName());
+                                        yyerror(engine, papi, parerr);
                                         }
                                 }
                                 (yyval.otype) = sg;
                                 }
-#line 4233 "generated/parser.cpp"
+#line 4243 "generated/parser.cpp"
     break;
 
   case 171: /* @19: %empty  */
-#line 1828 "yacc/parser.yy"
+#line 1836 "yacc/parser.yy"
                                 {
-                                (yyval.otype) = new FluentVar((pkey *)(yyvsp[0].termtype));
+                                (yyval.otype) = new FluentVar(engine, (pkey *)(yyvsp[0].termtype));
                                 }
-#line 4241 "generated/parser.cpp"
+#line 4251 "generated/parser.cpp"
     break;
 
   case 172: /* goal_def: LEFTPAR PDDL_BIND variable @19 fluent_exp RIGHTPAR  */
-#line 1832 "yacc/parser.yy"
+#line 1840 "yacc/parser.yy"
                                 {
                                 FluentVar * fv = (FluentVar *) (yyvsp[-2].otype);
-                                BoundGoal * bg = new BoundGoal(fv,(Evaluable *)(yyvsp[-1].otype));
-                                    if(!parser_api->domain->errfluents && !parser_api->domain->hasRequirement(":fluents"))
+                                BoundGoal * bg = new BoundGoal(engine, fv,(Evaluable *)(yyvsp[-1].otype));
+                                    if(!engine->getDomain()->errfluents && !engine->getDomain()->hasRequirement(":fluents"))
                                     {
-                                        parser_api->domain->errfluents = true;
-                                        yyerror("Using a clause that requires `:fluents' and is not declared in requirements clause");
+                                        engine->getDomain()->errfluents = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:fluents' and is not declared in requirements clause");
                                     }
                                 (yyval.otype) = bg;
-                                }
-#line 4256 "generated/parser.cpp"
-    break;
-
-  case 173: /* goal_def: LEFTPAR PPRINT simple_goal_def RIGHTPAR  */
-#line 1843 "yacc/parser.yy"
-                                {
-                                PrintGoal * pg = new PrintGoal();
-                                pg->setGoal((Goal *) (yyvsp[-1].otype));
-                                (yyval.otype) = pg;
                                 }
 #line 4266 "generated/parser.cpp"
     break;
 
-  case 174: /* goal_def: LEFTPAR PPRINT HTN_TEXT RIGHTPAR  */
-#line 1849 "yacc/parser.yy"
+  case 173: /* goal_def: LEFTPAR PPRINT simple_goal_def RIGHTPAR  */
+#line 1851 "yacc/parser.yy"
                                 {
-                                PrintGoal * pg = new PrintGoal();
-                                pg->setStr((yyvsp[-1].type_string));
+                                PrintGoal * pg = new PrintGoal(engine);
+                                pg->setGoal((Goal *) (yyvsp[-1].otype));
                                 (yyval.otype) = pg;
                                 }
 #line 4276 "generated/parser.cpp"
     break;
 
-  case 175: /* @20: %empty  */
-#line 1855 "yacc/parser.yy"
+  case 174: /* goal_def: LEFTPAR PPRINT HTN_TEXT RIGHTPAR  */
+#line 1857 "yacc/parser.yy"
                                 {
-                                PrintGoal * pg = new PrintGoal();
+                                PrintGoal * pg = new PrintGoal(engine);
+                                pg->setStr((yyvsp[-1].type_string));
+                                (yyval.otype) = pg;
+                                }
+#line 4286 "generated/parser.cpp"
+    break;
+
+  case 175: /* @20: %empty  */
+#line 1863 "yacc/parser.yy"
+                                {
+                                PrintGoal * pg = new PrintGoal(engine);
                                 container = pg;
                                 (yyval.otype) = pg;
                                 contador = 0;
                                 }
-#line 4287 "generated/parser.cpp"
+#line 4297 "generated/parser.cpp"
     break;
 
   case 176: /* goal_def: LEFTPAR PPRINT @20 term_list RIGHTPAR  */
-#line 1862 "yacc/parser.yy"
+#line 1870 "yacc/parser.yy"
                                 {
                                 container = 0;
                                 (yyval.otype) = (yyvsp[-2].otype);
                                 }
-#line 4296 "generated/parser.cpp"
+#line 4306 "generated/parser.cpp"
     break;
 
   case 177: /* goal_def: simple_goal_def  */
-#line 1867 "yacc/parser.yy"
+#line 1875 "yacc/parser.yy"
                                 {
                                 (yyval.otype) = (yyvsp[0].otype);
                                 }
-#line 4304 "generated/parser.cpp"
+#line 4314 "generated/parser.cpp"
     break;
 
   case 178: /* goal_def: timed_goal  */
-#line 1871 "yacc/parser.yy"
+#line 1879 "yacc/parser.yy"
                                 {
                                 (yyval.otype) = (yyvsp[0].otype);
-                                }
-#line 4312 "generated/parser.cpp"
-    break;
-
-  case 179: /* @21: %empty  */
-#line 1877 "yacc/parser.yy"
-                                {
-                                AndGoal * ag = new AndGoal();
-                                gcontainer.push_back(ag);
-                                (yyval.otype) = ag;
                                 }
 #line 4322 "generated/parser.cpp"
     break;
 
+  case 179: /* @21: %empty  */
+#line 1885 "yacc/parser.yy"
+                                {
+                                AndGoal * ag = new AndGoal(engine);
+                                gcontainer.push_back(ag);
+                                (yyval.otype) = ag;
+                                }
+#line 4332 "generated/parser.cpp"
+    break;
+
   case 180: /* $@22: %empty  */
-#line 1883 "yacc/parser.yy"
+#line 1891 "yacc/parser.yy"
                                 {
                                 gcontainer.pop_back();
                                 }
-#line 4330 "generated/parser.cpp"
+#line 4340 "generated/parser.cpp"
     break;
 
   case 181: /* simple_goal_def: LEFTPAR PDDL_AND @21 goal_def_list $@22 RIGHTPAR  */
-#line 1887 "yacc/parser.yy"
+#line 1895 "yacc/parser.yy"
                                 {
                                 AndGoal * ag = (AndGoal *) (yyvsp[-3].otype);
-                                (yyval.otype) = ag;
-                                }
-#line 4339 "generated/parser.cpp"
-    break;
-
-  case 182: /* @23: %empty  */
-#line 1892 "yacc/parser.yy"
-                                {
-                                OrGoal * ag = new OrGoal();
-                                gcontainer.push_back(ag);
                                 (yyval.otype) = ag;
                                 }
 #line 4349 "generated/parser.cpp"
     break;
 
+  case 182: /* @23: %empty  */
+#line 1900 "yacc/parser.yy"
+                                {
+                                OrGoal * ag = new OrGoal(engine);
+                                gcontainer.push_back(ag);
+                                (yyval.otype) = ag;
+                                }
+#line 4359 "generated/parser.cpp"
+    break;
+
   case 183: /* $@24: %empty  */
-#line 1898 "yacc/parser.yy"
+#line 1906 "yacc/parser.yy"
                                 {
                                 gcontainer.pop_back();
                                 }
-#line 4357 "generated/parser.cpp"
+#line 4367 "generated/parser.cpp"
     break;
 
   case 184: /* simple_goal_def: LEFTPAR PDDL_OR @23 goal_def_list $@24 RIGHTPAR  */
-#line 1902 "yacc/parser.yy"
+#line 1910 "yacc/parser.yy"
                                 {
                                 OrGoal * ag = (OrGoal *) (yyvsp[-3].otype);
                                 (yyval.otype) = ag;
                                 }
-#line 4366 "generated/parser.cpp"
+#line 4376 "generated/parser.cpp"
     break;
 
   case 185: /* simple_goal_def: LEFTPAR PDDL_NOT goal_def RIGHTPAR  */
-#line 1907 "yacc/parser.yy"
+#line 1915 "yacc/parser.yy"
                                 { Goal * g = (Goal *) (yyvsp[-1].otype);
                                 if(g){
                                 if(g->getPolarity())
@@ -4375,169 +4385,169 @@ yyreduce:
                                 g->setPolarity(true);
                                 }
                                 /* negative-preconditions */
-                                if(!parser_api->domain->errnegative && !parser_api->domain->hasRequirement(":negative-preconditions"))
+                                if(!engine->getDomain()->errnegative && !engine->getDomain()->hasRequirement(":negative-preconditions"))
                                 {
-                                        parser_api->domain->errnegative = true;
-                                yyerror("Using a clause that requires `:negative-preconditions' and is not declared in requirements clause");
+                                        engine->getDomain()->errnegative = true;
+                                yyerror(engine, papi, "Using a clause that requires `:negative-preconditions' and is not declared in requirements clause");
                                 }
                                 (yyval.otype) = g;
                                 }
-#line 4386 "generated/parser.cpp"
+#line 4396 "generated/parser.cpp"
     break;
 
   case 186: /* simple_goal_def: LEFTPAR PDDL_IMPLY goal_def goal_def RIGHTPAR  */
-#line 1923 "yacc/parser.yy"
+#line 1931 "yacc/parser.yy"
                                 {
-                                (yyval.otype) = new ImplyGoal((Goal *) (yyvsp[-2].otype), (Goal *) (yyvsp[-1].otype));
-                                    if(!parser_api->domain->errdisjunctive && !parser_api->domain->hasRequirement(":disjunctive-preconditions"))
+                                (yyval.otype) = new ImplyGoal(engine, (Goal *) (yyvsp[-2].otype), (Goal *) (yyvsp[-1].otype));
+                                    if(!engine->getDomain()->errdisjunctive && !engine->getDomain()->hasRequirement(":disjunctive-preconditions"))
                                     {
-                                        parser_api->domain->errdisjunctive = true;
-                                        yyerror("Using a clause that requires `:disjunctive-preconditions' and is not declared in requirements clause");
+                                        engine->getDomain()->errdisjunctive = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:disjunctive-preconditions' and is not declared in requirements clause");
                                     }
-                                }
-#line 4399 "generated/parser.cpp"
-    break;
-
-  case 187: /* @25: %empty  */
-#line 1932 "yacc/parser.yy"
-                                {
-                                ExistsGoal * fag = new ExistsGoal();
-                                container = fag;
-                                (yyval.otype) = fag;
                                 }
 #line 4409 "generated/parser.cpp"
     break;
 
+  case 187: /* @25: %empty  */
+#line 1940 "yacc/parser.yy"
+                                {
+                                ExistsGoal * fag = new ExistsGoal(engine);
+                                container = fag;
+                                (yyval.otype) = fag;
+                                }
+#line 4419 "generated/parser.cpp"
+    break;
+
   case 188: /* $@26: %empty  */
-#line 1938 "yacc/parser.yy"
+#line 1946 "yacc/parser.yy"
                                 {
                                 container = 0;
                                 }
-#line 4417 "generated/parser.cpp"
+#line 4427 "generated/parser.cpp"
     break;
 
   case 189: /* simple_goal_def: LEFTPAR PDDL_EXISTS @25 LEFTPAR variable_typed_list RIGHTPAR $@26 goal_def RIGHTPAR  */
-#line 1942 "yacc/parser.yy"
+#line 1950 "yacc/parser.yy"
                                 {
                                 ExistsGoal * fag = (ExistsGoal *) (yyvsp[-6].otype);
                                 Goal * g = (Goal *) (yyvsp[-1].otype);
                                 fag->setGoal(g);
                                 /* universal-preconditions */
-                                    if(!parser_api->domain->errexistential && !parser_api->domain->hasRequirement(":existential-preconditions"))
+                                    if(!engine->getDomain()->errexistential && !engine->getDomain()->hasRequirement(":existential-preconditions"))
                                     {
-                                        parser_api->domain->errexistential = true;
-                                        yyerror("Using a clause that requires `:existential-preconditions' and is not declared in requirements clause");
+                                        engine->getDomain()->errexistential = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:existential-preconditions' and is not declared in requirements clause");
                                     }
                                 (yyval.otype) = fag;
                                 }
-#line 4434 "generated/parser.cpp"
+#line 4444 "generated/parser.cpp"
     break;
 
   case 190: /* @27: %empty  */
-#line 1955 "yacc/parser.yy"
+#line 1963 "yacc/parser.yy"
                                 {
                                 // creamos el forall, y lo ponemos como
                                 // el elemento que va a contener a las variables
-                                ForallGoal * fag = new ForallGoal();
+                                ForallGoal * fag = new ForallGoal(engine);
                                 container = fag;
                                 (yyval.otype) = fag;
                                 }
-#line 4446 "generated/parser.cpp"
+#line 4456 "generated/parser.cpp"
     break;
 
   case 191: /* $@28: %empty  */
-#line 1963 "yacc/parser.yy"
+#line 1971 "yacc/parser.yy"
                                 {
                                 container = 0;
                                 }
-#line 4454 "generated/parser.cpp"
+#line 4464 "generated/parser.cpp"
     break;
 
   case 192: /* simple_goal_def: LEFTPAR PDDL_FORALL @27 LEFTPAR variable_typed_list RIGHTPAR $@28 goal_def RIGHTPAR  */
-#line 1967 "yacc/parser.yy"
+#line 1975 "yacc/parser.yy"
                                 {
                                 ForallGoal * fag = (ForallGoal *) (yyvsp[-6].otype);
                                 Goal * g = (Goal *) (yyvsp[-1].otype);
                                 fag->setGoal(g);
                                 /* universal-preconditions */
-                                    if(!parser_api->domain->erruniversal && !parser_api->domain->hasRequirement(":universal-preconditions"))
+                                    if(!engine->getDomain()->erruniversal && !engine->getDomain()->hasRequirement(":universal-preconditions"))
                                     {
-                                        parser_api->domain->erruniversal = true;
-                                        yyerror("Using a clause that requires `:universal-preconditions' and is not declared in requirements clause");
+                                        engine->getDomain()->erruniversal = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:universal-preconditions' and is not declared in requirements clause");
                                     }
                                 (yyval.otype) = fag;
                                 }
-#line 4471 "generated/parser.cpp"
+#line 4481 "generated/parser.cpp"
     break;
 
   case 193: /* simple_goal_def: f_comp  */
-#line 1980 "yacc/parser.yy"
+#line 1988 "yacc/parser.yy"
                                 { (yyval.otype) = (yyvsp[0].otype);}
-#line 4477 "generated/parser.cpp"
+#line 4487 "generated/parser.cpp"
     break;
 
   case 194: /* simple_goal_def: atomic_formula_term_goal  */
-#line 1982 "yacc/parser.yy"
+#line 1990 "yacc/parser.yy"
                                 { (yyval.otype) = (LiteralGoal *) (yyvsp[0].otype);}
-#line 4483 "generated/parser.cpp"
+#line 4493 "generated/parser.cpp"
     break;
 
   case 195: /* timed_goal: LEFTPAR time_specifier simple_goal_def RIGHTPAR  */
-#line 1986 "yacc/parser.yy"
+#line 1994 "yacc/parser.yy"
                                 {
                                 Goal * g = (Goal *) (yyvsp[-1].otype);
                                 TimeInterval * ti = (TimeInterval *) (yyvsp[-2].otype);
                                 g->setTime(ti);
-                                    if(!parser_api->domain->errdurative && !parser_api->domain->hasRequirement(":durative-actions"))
+                                    if(!engine->getDomain()->errdurative && !engine->getDomain()->hasRequirement(":durative-actions"))
                                     {
-                                        parser_api->domain->errdurative = true;
-                                        yyerror("Using a clause that requires `:durative-actions' and is not declared in requirements clause");
+                                        engine->getDomain()->errdurative = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:durative-actions' and is not declared in requirements clause");
                                     }
                                     if(!isDurative) {
-                                        yyerror("Using a durative goal inside a non durative action.");
+                                        yyerror(engine, papi, "Using a durative goal inside a non durative action.");
                                     }
                                 (yyval.otype) = g;
                                 }
-#line 4502 "generated/parser.cpp"
+#line 4512 "generated/parser.cpp"
     break;
 
   case 196: /* order: %empty  */
-#line 2002 "yacc/parser.yy"
+#line 2010 "yacc/parser.yy"
                                 {
                                 (yyval.type_int) = DEFAULT_CRITERIA;
                                 }
-#line 4510 "generated/parser.cpp"
+#line 4520 "generated/parser.cpp"
     break;
 
   case 197: /* order: ASC  */
-#line 2006 "yacc/parser.yy"
+#line 2014 "yacc/parser.yy"
                                 {
                                 (yyval.type_int) = SASC;
                                 }
-#line 4518 "generated/parser.cpp"
+#line 4528 "generated/parser.cpp"
     break;
 
   case 198: /* order: DESC  */
-#line 2010 "yacc/parser.yy"
+#line 2018 "yacc/parser.yy"
                                 {
                                 (yyval.type_int) = SDESC;
                                 }
-#line 4526 "generated/parser.cpp"
+#line 4536 "generated/parser.cpp"
     break;
 
   case 201: /* v_crit: variable order  */
-#line 2020 "yacc/parser.yy"
+#line 2028 "yacc/parser.yy"
                                 {
                                 pkey ret = *(yyvsp[-1].termtype);
                                 SortGoal * sg = (SortGoal *) container;
                                 sg->addCriteria((SortType)(yyvsp[0].type_int));
                                 sg->addParameter(ret);
                                 }
-#line 4537 "generated/parser.cpp"
+#line 4547 "generated/parser.cpp"
     break;
 
   case 203: /* goal_def_list: goal_def_list goal_def  */
-#line 2029 "yacc/parser.yy"
+#line 2037 "yacc/parser.yy"
                                 {
                                 if((yyvsp[0].otype)){
                                 ContainerGoal * lc = (ContainerGoal *) gcontainer.back();
@@ -4545,54 +4555,54 @@ yyreduce:
 
                                 }
                                 }
-#line 4549 "generated/parser.cpp"
+#line 4559 "generated/parser.cpp"
     break;
 
   case 204: /* atomic_formula_term_effect: literal_effect  */
-#line 2039 "yacc/parser.yy"
+#line 2047 "yacc/parser.yy"
                                 { (yyval.otype) = (LiteralEffect *) (yyvsp[0].otype);}
-#line 4555 "generated/parser.cpp"
+#line 4565 "generated/parser.cpp"
     break;
 
   case 205: /* atomic_formula_term_effect: LEFTPAR MAINTAIN literal_effect RIGHTPAR  */
-#line 2041 "yacc/parser.yy"
+#line 2049 "yacc/parser.yy"
                                 { LiteralEffect * lit = (LiteralEffect *) (yyvsp[-1].otype);
                                 lit->setMaintain(true);
                                 (yyval.otype) = lit;
                                 }
-#line 4564 "generated/parser.cpp"
+#line 4574 "generated/parser.cpp"
     break;
 
   case 206: /* $@29: %empty  */
-#line 2050 "yacc/parser.yy"
+#line 2058 "yacc/parser.yy"
                                 {
                                 string * nameLit = (string *) (yyvsp[0].otype);
                                 LiteralEffect * lit=0;
                                 Meta * mt=0;
                                 // buscamos si el literal ya est� definido en el diccionario de
                                 // nombres de literales (deber�a estarlo)
-                                ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),nameLit->c_str());
-                                if(posit != (parser_api->domain->ldictionary).end()) {
-                                lit = new LiteralEffect(posit->second,parser_api->domain->metainfo.size());
-                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                parser_api->domain->metainfo.push_back(mt);
+                                ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),nameLit->c_str());
+                                if(posit != (engine->getDomain()->ldictionary).end()) {
+                                lit = new LiteralEffect(engine, posit->second,engine->getDomain()->metainfo.size());
+                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                engine->getDomain()->metainfo.push_back(mt);
                                 }
                                 else
                                 {
-                                lit = new LiteralEffect(idCounter++,parser_api->domain->metainfo.size());
-                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                parser_api->domain->metainfo.push_back(mt);
-                                (parser_api->domain->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
+                                lit = new LiteralEffect(engine, engine->takeId(),engine->getDomain()->metainfo.size());
+                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                engine->getDomain()->metainfo.push_back(mt);
+                                (engine->getDomain()->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
                                 }
                                 container = lit;
                                 delete nameLit;
                                 contador = 0;
                                 }
-#line 4592 "generated/parser.cpp"
+#line 4602 "generated/parser.cpp"
     break;
 
   case 207: /* literal_effect: LEFTPAR term_name $@29 term_list RIGHTPAR  */
-#line 2074 "yacc/parser.yy"
+#line 2082 "yacc/parser.yy"
                                 {
                                 LiteralEffect * lit= (LiteralEffect *) container;
                                 container = 0;
@@ -4600,15 +4610,15 @@ yyreduce:
                                 // busco en el dominio los literales con el nombre capturado
                                   // y el n�mero de argumentos adecuado
                                   // Esto sirve para poner los tipos seg�n est�n definidos en la tabla de literales.
-                                int id = SearchDictionary(&(parser_api->domain->ldictionary),lit->getName())->second;
-                                  LiteralTableRange r = parser_api->domain->getLiteralRange(id);
+                                int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
+                                  LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                 bool unificacion=false;
                                 vector<Literal *> candidates;
                                 vector<Literal *>::const_iterator j;
                                   for(literaltablecit i = r.first; i != r.second && !unificacion; i++)
                                   {
                                 candidates.push_back((*i).second);
-                                     Unifier u;
+                                     Unifier u(engine);
                                      if(unify3(lit->getParameters(),(*i).second->getParameters(),&u)){
                                         u.applyTypeSubstitutions(0);
                                         unificacion=true;
@@ -4616,52 +4626,52 @@ yyreduce:
                                   }
                                 if(!unificacion){
                                         snprintf(parerr,256,"(2) No matching predicate for `%s'.",lit->toString());
-                                        yyerror(parerr);
+                                        yyerror(engine, papi, parerr);
                                         if(candidates.size() > 0) {
-                                        *errflow << "Possible candidates:" << endl;
+                                        *engine->err() << "Possible candidates:" << endl;
                                           for(j=candidates.begin();j!=candidates.end();j++) {
-                                        SearchLineInfo sli((*j)->getMetaId());
-                                             *errflow << "\t[" << sli.fileName << "]:" << sli.lineNumber;
-                                        (*j)->printL(errflow,1);
-                                        *errflow << endl;
+                                        SearchLineInfo sli(papi, (*j)->getMetaId());
+                                             *engine->err() << "\t[" << sli.fileName << "]:" << sli.lineNumber;
+                                        (*j)->printL(engine->err(),1);
+                                        *engine->err() << endl;
                                           }
                                         }
                                 }
                                 (yyval.otype) = lit;
                                 }
-#line 4633 "generated/parser.cpp"
+#line 4643 "generated/parser.cpp"
     break;
 
   case 208: /* $@30: %empty  */
-#line 2113 "yacc/parser.yy"
+#line 2121 "yacc/parser.yy"
                                 {
                                 string * nameLit = (string *) (yyvsp[0].otype);
                                 LiteralGoal * lit=0;
                                 Meta * mt = 0;
                                 // buscamos si el literal ya est� definido en el diccionario de
                                 // nombres de literales (deber�a estarlo)
-                                ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),nameLit->c_str());
-                                if(posit != (parser_api->domain->ldictionary).end()) {
-                                lit = new LiteralGoal(posit->second,parser_api->domain->metainfo.size());
-                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                parser_api->domain->metainfo.push_back(mt);
+                                ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),nameLit->c_str());
+                                if(posit != (engine->getDomain()->ldictionary).end()) {
+                                lit = new LiteralGoal(engine, posit->second,engine->getDomain()->metainfo.size());
+                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                engine->getDomain()->metainfo.push_back(mt);
                                 }
                                 else
                                 {
-                                lit = new LiteralGoal(idCounter++,parser_api->domain->metainfo.size());
-                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                parser_api->domain->metainfo.push_back(mt);
-                                (parser_api->domain->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
+                                lit = new LiteralGoal(engine, engine->takeId(),engine->getDomain()->metainfo.size());
+                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                engine->getDomain()->metainfo.push_back(mt);
+                                (engine->getDomain()->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
                                 }
                                 container = lit;
                                 delete nameLit;
                                 contador = 0;
                                 }
-#line 4661 "generated/parser.cpp"
+#line 4671 "generated/parser.cpp"
     break;
 
   case 209: /* atomic_formula_term_goal: LEFTPAR term_name $@30 term_list RIGHTPAR  */
-#line 2137 "yacc/parser.yy"
+#line 2145 "yacc/parser.yy"
                                 {
                                 LiteralGoal * lit= (LiteralGoal *) container;
                                 container = 0;
@@ -4669,15 +4679,15 @@ yyreduce:
                                 // busco en el dominio los literales con el nombre capturado
                                   // y el n�mero de argumentos adecuado
                                   // Esto sirve para poner los tipos seg�n est�n definidos en la tabla de literales.
-                                int id = SearchDictionary(&(parser_api->domain->ldictionary),lit->getName())->second;
-                                  LiteralTableRange r = parser_api->domain->getLiteralRange(id);
+                                int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
+                                  LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                 bool unificacion=false;
                                 vector<Literal *> candidates;
                                 vector<Literal *>::const_iterator j;
                                   for(literaltablecit i = r.first; i != r.second && !unificacion; i++)
                                   {
                                 candidates.push_back((*i).second);
-                                     Unifier u;
+                                     Unifier u(engine);
                                      if(unify3(lit->getParameters(),(*i).second->getParameters(),&u)){
                                         u.applyTypeSubstitutions(0);
                                         unificacion=true;
@@ -4685,71 +4695,71 @@ yyreduce:
                                   }
                                 if(!unificacion){
                                         snprintf(parerr,256,"(3) No matching predicate for `%s'.",lit->toString());
-                                        yyerror(parerr);
+                                        yyerror(engine, papi, parerr);
                                         if(candidates.size() > 0) {
-                                        *errflow << "Possible candidates:" << endl;
+                                        *engine->err() << "Possible candidates:" << endl;
                                           for(j=candidates.begin();j!=candidates.end();j++) {
-                                        SearchLineInfo sli((*j)->getMetaId());
-                                             *errflow << "\t[" << sli.fileName << "]:" << sli.lineNumber;
-                                        (*j)->printL(errflow,1);
-                                        *errflow << endl;
+                                        SearchLineInfo sli(papi, (*j)->getMetaId());
+                                             *engine->err() << "\t[" << sli.fileName << "]:" << sli.lineNumber;
+                                        (*j)->printL(engine->err(),1);
+                                        *engine->err() << endl;
                                           }
                                         }
                                 }
                                 (yyval.otype) = lit;
                                 }
-#line 4702 "generated/parser.cpp"
+#line 4712 "generated/parser.cpp"
     break;
 
   case 212: /* term: term_name  */
-#line 2181 "yacc/parser.yy"
+#line 2189 "yacc/parser.yy"
                                 {
                                 string * c = (string *) (yyvsp[0].otype);
                                 if(!container)
-                                *errflow << "(mensaje recordatorio) (-- Aqui deber�a haber un container --)" << endl;
+                                *engine->err() << "(mensaje recordatorio) (-- Aqui deber�a haber un container --)" << endl;
                                 if(container){
                                 // la constante deber�a haberse definido con anterioridad, en otro caso
                                 // se trata de un error
-                                ldictionaryit posit = (parser_api->domain->cdictionary).find(c->c_str());
-                                if(posit != (parser_api->domain->ldictionary).end()) {
+                                ldictionaryit posit = (engine->getDomain()->cdictionary).find(c->c_str());
+                                if(posit != (engine->getDomain()->ldictionary).end()) {
                                         // devolver el pkey de la constante
                                         container->addParameter(make_pair((*posit).second, 0));
                                         contador = container->getModificableParameters()->size()+1;
                                 }
                                 else {
                                      snprintf(parerr,256,"Undefined constant `%s'.",c->c_str());
-                                     yyerror(parerr);
-                                     ConstantSymbol * n = new ConstantSymbol(c->c_str(),-1);
+                                     yyerror(engine, papi, parerr);
+                                     ConstantSymbol * n = new ConstantSymbol(engine, c->c_str(),-1);
                                      n->setLineNumber(lexer->getLineNumber());
-                                     n->setFileId(parser_api->fileid);
-                                     container->addParameter(parser_api->termtable->addConstant(n));
+                                     n->setFileId(papi->fileid);
+                                     container->addParameter(engine->getTermTable()->addConstant(n));
                                      contador = container->getModificableParameters()->size()+1;
                                 }
                                 }
                                 delete c;
                                 }
-#line 4732 "generated/parser.cpp"
+#line 4742 "generated/parser.cpp"
     break;
 
   case 213: /* term: variable  */
-#line 2207 "yacc/parser.yy"
+#line 2215 "yacc/parser.yy"
                                 {
                                 if(!container)
-                                *errflow << "(mensaje recordatorio) (-- Aqui deber�a haber un container --)" << endl;
+                                *engine->err() << "(mensaje recordatorio) (-- Aqui deber�a haber un container --)" << endl;
                                 if(container){
                                 container->addParameter(*(yyvsp[0].termtype));
                                 if(container->getModificableParameters()->empty())
                                         contador = 0;
                                 }
                                 }
-#line 4746 "generated/parser.cpp"
+#line 4756 "generated/parser.cpp"
     break;
 
   case 214: /* term: variable PDDL_HYPHEN type  */
-#line 2217 "yacc/parser.yy"
+#line 2225 "yacc/parser.yy"
                                 {
                                 if(!container)
-                                *errflow << "(mensaje recordatorio) (-- Aqui deber�a haber un container --)" << endl;
+                                *engine->err() << "(mensaje recordatorio) (-- Aqui deber�a haber un container --)" << endl;
                                 if(container && (yyvsp[0].otype)){
                                 // recorremos hacia atr�s todas las variables insertadas anteriormente,
                                 // hasta encontrar la primera que no tiene tipo asignado.
@@ -4759,16 +4769,16 @@ yyreduce:
                                 container->addParameter(*(yyvsp[-2].termtype));
                                 vector<Type *> * vt = (vector<Type *> *)(yyvsp[0].otype);
                                 if(!vt->empty()) {
-                                TestTypeTree()(vt);
+                                (TestTypeTree(papi))(vt);
                                 KeyList * kl = container->getModificableParameters();
                                 KeyList::iterator i,e;
                                 e = kl->end();
                                 for(i=kl->begin() + contador;i!=e;i++)
                                 {
-                                        if(parser_api->termtable->isVariable(*i)){
-                                        if(!parser_api->termtable->getVariable(*i)->specializeTypes(vt)){
-                                                snprintf(parerr,256,"Unable to specialize the type(s) for variable `%s'.",parser_api->termtable->getVariable(*i)->getName());
-                                                yyerror(parerr);
+                                        if(engine->getTermTable()->isVariable(*i)){
+                                        if(!engine->getTermTable()->getVariable(*i)->specializeTypes(vt)){
+                                                snprintf(parerr,256,"Unable to specialize the type(s) for variable `%s'.",engine->getTermTable()->getVariable(*i)->getName());
+                                                yyerror(engine, papi, parerr);
                                         }
                                         }
                                 }
@@ -4778,71 +4788,71 @@ yyreduce:
                                 }
                                 else if(!(yyvsp[0].otype)) {
                                         snprintf(parerr,256,"Type expected after `-'.");
-                                        yywarning(parerr);
+                                        yywarning(engine, papi, parerr);
                                 }
                                 }
-#line 4785 "generated/parser.cpp"
+#line 4795 "generated/parser.cpp"
     break;
 
   case 215: /* term: number  */
-#line 2252 "yacc/parser.yy"
+#line 2260 "yacc/parser.yy"
                                 {
                                 if(!container)
-                                *errflow << "(mensaje recordatorio) (-- Aqui deber�a haber un container --)" << endl;
+                                *engine->err() << "(mensaje recordatorio) (-- Aqui deber�a haber un container --)" << endl;
                                 if(container){
                                 container->addParameter(make_pair(-1,(yyvsp[0].type_number)));
                                 contador = container->getModificableParameters()->size() +1;
                                 }
                                 }
-#line 4798 "generated/parser.cpp"
+#line 4808 "generated/parser.cpp"
     break;
 
   case 216: /* number: PDDL_NUMBER  */
-#line 2263 "yacc/parser.yy"
+#line 2271 "yacc/parser.yy"
                                 {(yyval.type_number)=(yyvsp[0].type_number);}
-#line 4804 "generated/parser.cpp"
+#line 4814 "generated/parser.cpp"
     break;
 
   case 217: /* number: PDDL_DNUMBER  */
-#line 2265 "yacc/parser.yy"
+#line 2273 "yacc/parser.yy"
                                 {(yyval.type_number)=(yyvsp[0].type_number);}
-#line 4810 "generated/parser.cpp"
+#line 4820 "generated/parser.cpp"
     break;
 
   case 218: /* var: PDDL_VAR  */
-#line 2268 "yacc/parser.yy"
-                                {
-                                (yyval.type_string) = (yyvsp[0].type_string);
-                                }
-#line 4818 "generated/parser.cpp"
-    break;
-
-  case 219: /* var: PDDL_DURATIONVAR  */
-#line 2272 "yacc/parser.yy"
-                                {
-                                (yyval.type_string) =(yyvsp[0].type_string);
-                                }
-#line 4826 "generated/parser.cpp"
-    break;
-
-  case 220: /* var: STARTVAR  */
 #line 2276 "yacc/parser.yy"
                                 {
                                 (yyval.type_string) = (yyvsp[0].type_string);
                                 }
-#line 4834 "generated/parser.cpp"
+#line 4828 "generated/parser.cpp"
     break;
 
-  case 221: /* var: ENDVAR  */
+  case 219: /* var: PDDL_DURATIONVAR  */
 #line 2280 "yacc/parser.yy"
+                                {
+                                (yyval.type_string) =(yyvsp[0].type_string);
+                                }
+#line 4836 "generated/parser.cpp"
+    break;
+
+  case 220: /* var: STARTVAR  */
+#line 2284 "yacc/parser.yy"
                                 {
                                 (yyval.type_string) = (yyvsp[0].type_string);
                                 }
-#line 4842 "generated/parser.cpp"
+#line 4844 "generated/parser.cpp"
+    break;
+
+  case 221: /* var: ENDVAR  */
+#line 2288 "yacc/parser.yy"
+                                {
+                                (yyval.type_string) = (yyvsp[0].type_string);
+                                }
+#line 4852 "generated/parser.cpp"
     break;
 
   case 222: /* variable: var  */
-#line 2286 "yacc/parser.yy"
+#line 2294 "yacc/parser.yy"
                                 {
                                   // miramos si la variable se define en un contexto en concreto
                                   // para dar el mismo identificador, por ejemplo en el literal
@@ -4859,30 +4869,30 @@ yyreduce:
                                       if(posit==context->end()){
                                           // no se encontr� ninguna variable igual en el contexto
                                           // se crea una nueva
-                                          VariableSymbol * v = new VariableSymbol(-1,parser_api->domain->metainfo.size());
-                                          Meta * mt = new Meta((yyvsp[0].type_string),lexer->getLineNumber(),parser_api->fileid);
-                                          id = parser_api->termtable->addVariable(v);
-                                          parser_api->domain->metainfo.push_back(mt);
-                                          context->insert(make_pair(parser_api->termtable->getVariable(id)->getName(),id.first));
+                                          VariableSymbol * v = new VariableSymbol(engine, -1,engine->getDomain()->metainfo.size());
+                                          Meta * mt = new Meta((yyvsp[0].type_string),lexer->getLineNumber(),papi->fileid);
+                                          id = engine->getTermTable()->addVariable(v);
+                                          engine->getDomain()->metainfo.push_back(mt);
+                                          context->insert(make_pair(engine->getTermTable()->getVariable(id)->getName(),id.first));
                                       }
                                       else {
                                           id.first=(*posit).second;
                                       }
                                   }
                                   else {
-                                       VariableSymbol * v = new VariableSymbol(-1,parser_api->domain->metainfo.size());
-                                       Meta * mt = new Meta((yyvsp[0].type_string),lexer->getLineNumber(),parser_api->fileid);
-                                       id = parser_api->termtable->addVariable(v);
-                                       parser_api->domain->metainfo.push_back(mt);
+                                       VariableSymbol * v = new VariableSymbol(engine, -1,engine->getDomain()->metainfo.size());
+                                       Meta * mt = new Meta((yyvsp[0].type_string),lexer->getLineNumber(),papi->fileid);
+                                       id = engine->getTermTable()->addVariable(v);
+                                       engine->getDomain()->metainfo.push_back(mt);
                                   }
                                   // devolvemos la variable
                                   (yyval.termtype) = &id;
                                 }
-#line 4882 "generated/parser.cpp"
+#line 4892 "generated/parser.cpp"
     break;
 
   case 223: /* f_comp: LEFTPAR binary_comp fluent_exp fluent_exp RIGHTPAR  */
-#line 2324 "yacc/parser.yy"
+#line 2332 "yacc/parser.yy"
                                 {
                                 ComparationGoal * cg = (ComparationGoal *) (yyvsp[-3].otype);
                                 Evaluable * first, * second;
@@ -4892,276 +4902,276 @@ yyreduce:
                                 cg->setSecond(second);
                                 (yyval.otype) = cg;
                                 }
-#line 4896 "generated/parser.cpp"
-    break;
-
-  case 224: /* binary_comp: GREATHER  */
-#line 2336 "yacc/parser.yy"
-                                {
-                                ComparationGoal * cg =  new ComparationGoal();
-                                cg->setComparator(CGREATHER);
-                                (yyval.otype) = cg;
-                                }
 #line 4906 "generated/parser.cpp"
     break;
 
-  case 225: /* binary_comp: LESS  */
-#line 2342 "yacc/parser.yy"
+  case 224: /* binary_comp: GREATHER  */
+#line 2344 "yacc/parser.yy"
                                 {
-                                ComparationGoal * cg =  new ComparationGoal();
-                                cg->setComparator(CLESS);
+                                ComparationGoal * cg =  new ComparationGoal(engine);
+                                cg->setComparator(CGREATHER);
                                 (yyval.otype) = cg;
                                 }
 #line 4916 "generated/parser.cpp"
     break;
 
-  case 226: /* binary_comp: EQUAL  */
-#line 2348 "yacc/parser.yy"
+  case 225: /* binary_comp: LESS  */
+#line 2350 "yacc/parser.yy"
                                 {
-                                ComparationGoal * cg =  new ComparationGoal();
-                                cg->setComparator(CEQUAL);
+                                ComparationGoal * cg =  new ComparationGoal(engine);
+                                cg->setComparator(CLESS);
                                 (yyval.otype) = cg;
                                 }
 #line 4926 "generated/parser.cpp"
     break;
 
-  case 227: /* binary_comp: GREATHER_EQUAL  */
-#line 2354 "yacc/parser.yy"
+  case 226: /* binary_comp: EQUAL  */
+#line 2356 "yacc/parser.yy"
                                 {
-                                ComparationGoal * cg =  new ComparationGoal();
-                                cg->setComparator(CGREATHER_EQUAL);
+                                ComparationGoal * cg =  new ComparationGoal(engine);
+                                cg->setComparator(CEQUAL);
                                 (yyval.otype) = cg;
                                 }
 #line 4936 "generated/parser.cpp"
     break;
 
-  case 228: /* binary_comp: LESS_EQUAL  */
-#line 2360 "yacc/parser.yy"
+  case 227: /* binary_comp: GREATHER_EQUAL  */
+#line 2362 "yacc/parser.yy"
                                 {
-                                ComparationGoal * cg =  new ComparationGoal();
-                                cg->setComparator(CLESS_EQUAL);
+                                ComparationGoal * cg =  new ComparationGoal(engine);
+                                cg->setComparator(CGREATHER_EQUAL);
                                 (yyval.otype) = cg;
                                 }
 #line 4946 "generated/parser.cpp"
     break;
 
-  case 229: /* binary_comp: DISTINCT  */
-#line 2366 "yacc/parser.yy"
+  case 228: /* binary_comp: LESS_EQUAL  */
+#line 2368 "yacc/parser.yy"
                                 {
-                                ComparationGoal * cg =  new ComparationGoal();
-                                cg->setComparator(CDISTINCT);
+                                ComparationGoal * cg =  new ComparationGoal(engine);
+                                cg->setComparator(CLESS_EQUAL);
                                 (yyval.otype) = cg;
                                 }
 #line 4956 "generated/parser.cpp"
     break;
 
-  case 230: /* fluent_exp: number  */
+  case 229: /* binary_comp: DISTINCT  */
 #line 2374 "yacc/parser.yy"
                                 {
-                                FluentNumber * f = new FluentNumber((yyvsp[0].type_number));
-                                isNumber = true;
-                                (yyval.otype) = f;
+                                ComparationGoal * cg =  new ComparationGoal(engine);
+                                cg->setComparator(CDISTINCT);
+                                (yyval.otype) = cg;
                                 }
 #line 4966 "generated/parser.cpp"
     break;
 
+  case 230: /* fluent_exp: number  */
+#line 2382 "yacc/parser.yy"
+                                {
+                                FluentNumber * f = new FluentNumber(engine, (yyvsp[0].type_number));
+                                isNumber = true;
+                                (yyval.otype) = f;
+                                }
+#line 4976 "generated/parser.cpp"
+    break;
+
   case 231: /* fluent_exp: LEFTPAR binary_op fluent_exp fluent_exp RIGHTPAR  */
-#line 2380 "yacc/parser.yy"
+#line 2388 "yacc/parser.yy"
                                 { FluentOperator * fo = (FluentOperator *) (yyvsp[-3].otype);
                                 Evaluable * first, * second;
                                 first = (Evaluable *) (yyvsp[-2].otype);
                                 second = (Evaluable *) (yyvsp[-1].otype);
-                                const Type * number = parser_api->domain->getType("number");
+                                const Type * number = engine->getDomain()->getType("number");
                                 if(!first->isType(number)) {
                                 snprintf(parerr,256,"Operand `%s' is not of number type.",first->toStringEvaluable());
-                                yyerror(parerr);
+                                yyerror(engine, papi, parerr);
                                 }
                                 if(!second->isType(number)) {
                                 snprintf(parerr,256,"Operand `%s' is not of number type.",second->toStringEvaluable());
-                                yyerror(parerr);
+                                yyerror(engine, papi, parerr);
                                 }
                                 fo->setFirst(first);
                                 fo->setSecond(second);
                                 (yyval.otype) = fo;
                                 }
-#line 4988 "generated/parser.cpp"
+#line 4998 "generated/parser.cpp"
     break;
 
   case 232: /* fluent_exp: LEFTPAR unary_op fluent_exp silly_exp RIGHTPAR  */
-#line 2398 "yacc/parser.yy"
+#line 2406 "yacc/parser.yy"
                                 {
-                                FluentOperator * fo = new FluentOperator((Operation)(yyvsp[-3].type_int));
+                                FluentOperator * fo = new FluentOperator(engine, (Operation)(yyvsp[-3].type_int));
                                 Evaluable * first, * second;
                                 first = (Evaluable *) (yyvsp[-2].otype);
                                 second = (Evaluable *) (yyvsp[-1].otype);
-                                const Type * number = parser_api->domain->getType("number");
+                                const Type * number = engine->getDomain()->getType("number");
                                 if(!first->isType(number)) {
                                         snprintf(parerr,256,"Operand `%s' is not of number type.",first->toStringEvaluable());
-                                        yyerror(parerr);
+                                        yyerror(engine, papi, parerr);
                                 }
                                 if(second)
                                         if(!second->isType(number)) {
                                         snprintf(parerr,256,"Operand `%s' is not of number type.",second->toStringEvaluable());
-                                        yyerror(parerr);
+                                        yyerror(engine, papi, parerr);
                                         }
                                 fo->setFirst(first);
                                 if(second)
                                         fo->setSecond(second);
                                 if(second && (yyvsp[-3].type_int) != OSUBSTRACT) {
                                         snprintf(parerr,256,"Using two arguments in a operator that only needs one: %s.",fo->toStringEvaluable());
-                                        yyerror(parerr);
+                                        yyerror(engine, papi, parerr);
                                 }
                                 (yyval.otype) = fo;
                                 }
-#line 5017 "generated/parser.cpp"
+#line 5027 "generated/parser.cpp"
     break;
 
   case 233: /* fluent_exp: f_head_ref  */
-#line 2423 "yacc/parser.yy"
+#line 2431 "yacc/parser.yy"
                                 {
                                 (yyval.otype) = (FluentLiteral *) (yyvsp[0].otype);
                                 }
-#line 5025 "generated/parser.cpp"
+#line 5035 "generated/parser.cpp"
     break;
 
   case 234: /* fluent_exp: variable  */
-#line 2427 "yacc/parser.yy"
+#line 2435 "yacc/parser.yy"
                                 {
-                                FluentVar * v = new FluentVar((yyvsp[0].termtype));
+                                FluentVar * v = new FluentVar(engine, (yyvsp[0].termtype));
                                 // comprobar que la variable sea de tipo number
-                                if(!v->isType(parser_api->domain->getType("number"))){
+                                if(!v->isType(engine->getDomain()->getType("number"))){
                                         // Dar warning si es objeto.
                                         if(v->isObjectType()) {
-                                        parser_api->termtable->getVariable(v->getId())->specializeTypes(parser_api->domain->getModificableType("number"));
-                                        snprintf(parerr,256,"Seting type of `%s' to number.",parser_api->termtable->getVariable(v->getId())->getName());
-                                        yywarning(parerr);
+                                        engine->getTermTable()->getVariable(v->getId())->specializeTypes(engine->getDomain()->getModificableType("number"));
+                                        snprintf(parerr,256,"Seting type of `%s' to number.",engine->getTermTable()->getVariable(v->getId())->getName());
+                                        yywarning(engine, papi, parerr);
                                         }
                                         else
-                                        parser_api->termtable->getVariable(v->getId())->specializeTypes(parser_api->domain->getModificableType("number"));
+                                        engine->getTermTable()->getVariable(v->getId())->specializeTypes(engine->getDomain()->getModificableType("number"));
                                 }
                                 (yyval.otype) = v;
                                 }
-#line 5045 "generated/parser.cpp"
+#line 5055 "generated/parser.cpp"
     break;
 
   case 235: /* fluent_exp: term_name  */
-#line 2443 "yacc/parser.yy"
+#line 2451 "yacc/parser.yy"
                                 {
                                 string * c = (string *) (yyvsp[0].otype);
                                 FluentConstant * f;
-                                ldictionaryit posit = (parser_api->domain->cdictionary).find(c->c_str());
-                                if(posit != (parser_api->domain->ldictionary).end()) {
+                                ldictionaryit posit = (engine->getDomain()->cdictionary).find(c->c_str());
+                                if(posit != (engine->getDomain()->ldictionary).end()) {
                                         // devolver el pkey de la constante
-                                        f = new FluentConstant(make_pair((*posit).second, 0));
+                                        f = new FluentConstant(engine, make_pair((*posit).second, 0));
                                 }
                                 else {
                                     snprintf(parerr,256,"Undefined constant `%s'.",c->c_str());
-                                    yyerror(parerr);
-                                    ConstantSymbol * n = new ConstantSymbol(c->c_str(),-1);
+                                    yyerror(engine, papi, parerr);
+                                    ConstantSymbol * n = new ConstantSymbol(engine, c->c_str(),-1);
                                     n->setLineNumber(lexer->getLineNumber());
-                                    n->setFileId(parser_api->fileid);
-                                    f = new FluentConstant(parser_api->termtable->addConstant(n));
+                                    n->setFileId(papi->fileid);
+                                    f = new FluentConstant(engine, engine->getTermTable()->addConstant(n));
                                 }
                                 delete c;
                                 (yyval.otype) = f;
                                 }
-#line 5069 "generated/parser.cpp"
+#line 5079 "generated/parser.cpp"
     break;
 
   case 236: /* silly_exp: %empty  */
-#line 2465 "yacc/parser.yy"
+#line 2473 "yacc/parser.yy"
                                 {(yyval.otype)=0;}
-#line 5075 "generated/parser.cpp"
+#line 5085 "generated/parser.cpp"
     break;
 
   case 237: /* silly_exp: fluent_exp  */
-#line 2467 "yacc/parser.yy"
+#line 2475 "yacc/parser.yy"
                                 {(yyval.otype)=(yyvsp[0].otype);}
-#line 5081 "generated/parser.cpp"
+#line 5091 "generated/parser.cpp"
     break;
 
   case 238: /* unary_op: PDDL_HYPHEN  */
-#line 2471 "yacc/parser.yy"
+#line 2479 "yacc/parser.yy"
                                 {(yyval.type_int)=(int)OSUBSTRACT;}
-#line 5087 "generated/parser.cpp"
+#line 5097 "generated/parser.cpp"
     break;
 
   case 239: /* unary_op: ABS  */
-#line 2473 "yacc/parser.yy"
+#line 2481 "yacc/parser.yy"
                                 {(yyval.type_int)=(int)UABS;}
-#line 5093 "generated/parser.cpp"
+#line 5103 "generated/parser.cpp"
     break;
 
   case 240: /* unary_op: SQRT  */
-#line 2475 "yacc/parser.yy"
+#line 2483 "yacc/parser.yy"
                                 {(yyval.type_int)=(int)USQRT;}
-#line 5099 "generated/parser.cpp"
+#line 5109 "generated/parser.cpp"
     break;
 
   case 241: /* binary_op: PLUS  */
-#line 2479 "yacc/parser.yy"
+#line 2487 "yacc/parser.yy"
                                 {
-                                FluentOperator * fo = new FluentOperator(OADD);
+                                FluentOperator * fo = new FluentOperator(engine, OADD);
                                 (yyval.otype) = fo;
                                 }
-#line 5108 "generated/parser.cpp"
+#line 5118 "generated/parser.cpp"
     break;
 
   case 242: /* binary_op: MULTIPLY  */
-#line 2484 "yacc/parser.yy"
+#line 2492 "yacc/parser.yy"
                                 {
-                                FluentOperator * fo = new FluentOperator(OTIMES);
+                                FluentOperator * fo = new FluentOperator(engine, OTIMES);
                                 (yyval.otype) = fo;
                                 }
-#line 5117 "generated/parser.cpp"
+#line 5127 "generated/parser.cpp"
     break;
 
   case 243: /* binary_op: DIVIDE  */
-#line 2489 "yacc/parser.yy"
+#line 2497 "yacc/parser.yy"
                                 {
-                                FluentOperator * fo = new FluentOperator(ODIVIDE);
+                                FluentOperator * fo = new FluentOperator(engine, ODIVIDE);
                                 (yyval.otype) = fo;
                                 }
-#line 5126 "generated/parser.cpp"
+#line 5136 "generated/parser.cpp"
     break;
 
   case 244: /* binary_op: POW  */
-#line 2494 "yacc/parser.yy"
+#line 2502 "yacc/parser.yy"
                                 {
-                                FluentOperator * fo = new FluentOperator(OPOW);
+                                FluentOperator * fo = new FluentOperator(engine, OPOW);
                                 (yyval.otype) = fo;
                                 }
-#line 5135 "generated/parser.cpp"
+#line 5145 "generated/parser.cpp"
     break;
 
   case 245: /* $@31: %empty  */
-#line 2564 "yacc/parser.yy"
+#line 2572 "yacc/parser.yy"
                                 {
                                 string * nameLit = (string *) (yyvsp[0].otype);
                                 Function * lit=0;
                                 Meta * mt = 0;
-                                ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),(const char *) nameLit->c_str());
-                                if(posit != (parser_api->domain->ldictionary).end()) {
-                                        lit = new Function(posit->second,parser_api->domain->metainfo.size(),false,0);
-                                        mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                        parser_api->domain->metainfo.push_back(mt);
+                                ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),(const char *) nameLit->c_str());
+                                if(posit != (engine->getDomain()->ldictionary).end()) {
+                                        lit = new Function(engine, posit->second,engine->getDomain()->metainfo.size(),false,0);
+                                        mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                        engine->getDomain()->metainfo.push_back(mt);
                                 }
                                 else
                                 {
-                                lit = new Function(idCounter++,parser_api->domain->metainfo.size(),false,0);
-                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                parser_api->domain->metainfo.push_back(mt);
-                                (parser_api->domain->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
+                                lit = new Function(engine, engine->takeId(),engine->getDomain()->metainfo.size(),false,0);
+                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                engine->getDomain()->metainfo.push_back(mt);
+                                (engine->getDomain()->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
                                 }
                                 container = lit;
                                 delete nameLit;
                                 contador=0;
                                 }
-#line 5161 "generated/parser.cpp"
+#line 5171 "generated/parser.cpp"
     break;
 
   case 246: /* f_head: LEFTPAR term_name $@31 term_list RIGHTPAR  */
-#line 2586 "yacc/parser.yy"
+#line 2594 "yacc/parser.yy"
                                 {
                                 Function * lit= (Function *) container;
                                 container = 0;
@@ -5169,15 +5179,15 @@ yyreduce:
                                 // busco en el dominio los literales con el nombre capturado
                                   // y el n�mero de argumentos adecuado
                                   // Esto sirve para poner los tipos seg�n est�n definidos en la tabla de literales.
-                                int id = SearchDictionary(&(parser_api->domain->ldictionary),lit->getName())->second;
-                                  LiteralTableRange r = parser_api->domain->getLiteralRange(id);
+                                int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
+                                  LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                 bool unificacion=false;
                                 vector<Literal *> candidates;
                                 vector<Literal *>::const_iterator j;
                                   for(literaltablecit i = r.first; i != r.second && !unificacion; i++)
                                   {
                                 candidates.push_back((*i).second);
-                                     Unifier u;
+                                     Unifier u(engine);
                                      if(unify3(lit->getParameters(),(*i).second->getParameters(),&u)){
                                         u.applyTypeSubstitutions(0);
                                         //if(((Function *)(*i).second)->isPython()){
@@ -5189,50 +5199,50 @@ yyreduce:
                                   }
                                 if(!unificacion){
                                         snprintf(parerr,256,"(5) No matching predicate for `%s'.",lit->toString());
-                                        yyerror(parerr);
+                                        yyerror(engine, papi, parerr);
                                         if(candidates.size() > 0) {
-                                        *errflow << "Possible candidates:" << endl;
+                                        *engine->err() << "Possible candidates:" << endl;
                                           for(j=candidates.begin();j!=candidates.end();j++) {
-                                        SearchLineInfo sli((*j)->getMetaId());
-                                             *errflow << "\t[" << sli.fileName << "]:" << sli.lineNumber;
-                                        (*j)->printL(errflow,1);
-                                        *errflow << endl;
+                                        SearchLineInfo sli(papi, (*j)->getMetaId());
+                                             *engine->err() << "\t[" << sli.fileName << "]:" << sli.lineNumber;
+                                        (*j)->printL(engine->err(),1);
+                                        *engine->err() << endl;
                                           }
                                         }
                                 }
                                 (yyval.otype) = lit;
                                 }
-#line 5206 "generated/parser.cpp"
+#line 5216 "generated/parser.cpp"
     break;
 
   case 247: /* $@32: %empty  */
-#line 2682 "yacc/parser.yy"
+#line 2690 "yacc/parser.yy"
                                 {
                                 string * nameLit = (string *) (yyvsp[0].otype);
                                 FluentLiteral * lit=0;
                                 Meta * mt = 0;
-                                ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),(const char *) nameLit->c_str());
-                                if(posit != (parser_api->domain->ldictionary).end()) {
-                                        lit = new FluentLiteral(posit->second,parser_api->domain->metainfo.size());
-                                        mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                        parser_api->domain->metainfo.push_back(mt);
+                                ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),(const char *) nameLit->c_str());
+                                if(posit != (engine->getDomain()->ldictionary).end()) {
+                                        lit = new FluentLiteral(engine, posit->second,engine->getDomain()->metainfo.size());
+                                        mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                        engine->getDomain()->metainfo.push_back(mt);
                                 }
                                 else
                                 {
-                                lit = new FluentLiteral(idCounter++,parser_api->domain->metainfo.size());
-                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                parser_api->domain->metainfo.push_back(mt);
-                                (parser_api->domain->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
+                                lit = new FluentLiteral(engine, engine->takeId(),engine->getDomain()->metainfo.size());
+                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                engine->getDomain()->metainfo.push_back(mt);
+                                (engine->getDomain()->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
                                 }
                                 container = lit;
                                 delete nameLit;
                                 contador = 0;
                                 }
-#line 5232 "generated/parser.cpp"
+#line 5242 "generated/parser.cpp"
     break;
 
   case 248: /* f_head_ref: LEFTPAR term_name $@32 term_list RIGHTPAR  */
-#line 2704 "yacc/parser.yy"
+#line 2712 "yacc/parser.yy"
                                 {
                                 FluentLiteral * lit= (FluentLiteral *) container;
                                 container = 0;
@@ -5240,15 +5250,15 @@ yyreduce:
                                 // busco en el dominio los literales con el nombre capturado
                                 // y el n�mero de argumentos adecuado
                                 // Esto sirve para poner los tipos seg�n est�n definidos en la tabla de literales.
-                                int id = SearchDictionary(&(parser_api->domain->ldictionary),lit->getName())->second;
-                                  LiteralTableRange r = parser_api->domain->getLiteralRange(id);
+                                int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
+                                  LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                 bool unificacion=false;
                                 vector<Literal *> candidates;
                                 vector<Literal *>::const_iterator j;
                                   for(literaltablecit i = r.first; i != r.second && !unificacion; i++)
                                   {
                                 candidates.push_back((*i).second);
-                                     Unifier u;
+                                     Unifier u(engine);
                                      if(unify3(lit->getParameters(),(*i).second->getParameters(),&u)){
                                         u.applyTypeSubstitutions(0);
                                         unificacion=true;
@@ -5256,67 +5266,67 @@ yyreduce:
                                   }
                                 if(!unificacion){
                                         snprintf(parerr,256,"(7) No matching predicate for `%s'.",lit->toString());
-                                        yyerror(parerr);
+                                        yyerror(engine, papi, parerr);
                                         if(candidates.size() > 0) {
-                                        *errflow << "Possible candidates:" << endl;
+                                        *engine->err() << "Possible candidates:" << endl;
                                           for(j=candidates.begin();j!=candidates.end();j++) {
-                                        SearchLineInfo sli((*j)->getMetaId());
-                                             *errflow << "\t[" << sli.fileName << "]:" << sli.lineNumber;
-                                        (*j)->printL(errflow,1);
-                                        *errflow << endl;
+                                        SearchLineInfo sli(papi, (*j)->getMetaId());
+                                             *engine->err() << "\t[" << sli.fileName << "]:" << sli.lineNumber;
+                                        (*j)->printL(engine->err(),1);
+                                        *engine->err() << endl;
                                           }
                                         }
                                 }
                                 (yyval.otype) = lit;
                                 }
-#line 5273 "generated/parser.cpp"
+#line 5283 "generated/parser.cpp"
     break;
 
   case 249: /* effect_def: %empty  */
-#line 2744 "yacc/parser.yy"
+#line 2752 "yacc/parser.yy"
                                 {(yyval.otype) = 0;}
-#line 5279 "generated/parser.cpp"
+#line 5289 "generated/parser.cpp"
     break;
 
   case 250: /* effect_def: PDDL_EFFECT effect  */
-#line 2746 "yacc/parser.yy"
+#line 2754 "yacc/parser.yy"
                                 {(yyval.otype) =(yyvsp[0].otype);}
-#line 5285 "generated/parser.cpp"
+#line 5295 "generated/parser.cpp"
     break;
 
   case 251: /* effect: LEFTPAR RIGHTPAR  */
-#line 2750 "yacc/parser.yy"
+#line 2758 "yacc/parser.yy"
                                 {(yyval.otype)=0;}
-#line 5291 "generated/parser.cpp"
+#line 5301 "generated/parser.cpp"
     break;
 
   case 252: /* $@33: %empty  */
-#line 2752 "yacc/parser.yy"
+#line 2760 "yacc/parser.yy"
                                 {
-                                AndEffect * ae = new AndEffect();
+                                AndEffect * ae = new AndEffect(engine);
                                 econtainer.push_back(ae);
                                 }
-#line 5300 "generated/parser.cpp"
+#line 5310 "generated/parser.cpp"
     break;
 
   case 253: /* effect: LEFTPAR PDDL_AND $@33 c_effect_list RIGHTPAR  */
-#line 2757 "yacc/parser.yy"
+#line 2765 "yacc/parser.yy"
                                 {
                                 AndEffect * ae = (AndEffect *) econtainer.back();
                                 econtainer.pop_back();
                                 (yyval.otype) = ae;
                                 }
-#line 5310 "generated/parser.cpp"
+#line 5320 "generated/parser.cpp"
     break;
 
   case 254: /* effect: c_effect  */
-#line 2763 "yacc/parser.yy"
+#line 2771 "yacc/parser.yy"
                                 { (yyval.otype)= (yyvsp[0].otype);}
-#line 5316 "generated/parser.cpp"
+#line 5326 "generated/parser.cpp"
     break;
 
   case 255: /* timed_effect: LEFTPAR time_point p_effect RIGHTPAR  */
-#line 2767 "yacc/parser.yy"
+#line 2775 "yacc/parser.yy"
                                 {
                                 Effect * e = (Effect *) (yyvsp[-1].otype);
                                 Evaluable * ti = (Evaluable *) (yyvsp[-2].otype);
@@ -5327,245 +5337,243 @@ yyreduce:
                                 else{
                                         ((FluentEffect *)e)->setTime(ti);
                                 }
-                                    if(!parser_api->domain->errdurative && !parser_api->domain->hasRequirement(":durative-actions"))
+                                    if(!engine->getDomain()->errdurative && !engine->getDomain()->hasRequirement(":durative-actions"))
                                     {
-                                        parser_api->domain->errdurative = true;
-                                        yyerror("Using a clause that requires `:durative-actions' and is not declared in requirements clause");
+                                        engine->getDomain()->errdurative = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:durative-actions' and is not declared in requirements clause");
                                     }
                                     if(!isDurative)
                                     {
-                                        yyerror("Using a durative effect inside a non durative action.");
+                                        yyerror(engine, papi, "Using a durative effect inside a non durative action.");
                                     }
                                 (yyval.otype) = e;
                                 }
-#line 5342 "generated/parser.cpp"
+#line 5352 "generated/parser.cpp"
     break;
 
   case 256: /* @34: %empty  */
-#line 2792 "yacc/parser.yy"
+#line 2800 "yacc/parser.yy"
                                 {
                                 // creamos el forall, y lo ponemos como
                                 // el elemento que va a contener a las variables
-                                ForallEffect * fae = new ForallEffect();
+                                ForallEffect * fae = new ForallEffect(engine);
                                 container = fae;
                                 (yyval.otype) = fae;
                                 }
-#line 5354 "generated/parser.cpp"
+#line 5364 "generated/parser.cpp"
     break;
 
   case 257: /* $@35: %empty  */
-#line 2800 "yacc/parser.yy"
+#line 2808 "yacc/parser.yy"
                                 {
                                 container = 0;
                                 }
-#line 5362 "generated/parser.cpp"
+#line 5372 "generated/parser.cpp"
     break;
 
   case 258: /* c_effect: LEFTPAR PDDL_FORALL @34 LEFTPAR variable_typed_list RIGHTPAR $@35 effect RIGHTPAR  */
-#line 2805 "yacc/parser.yy"
+#line 2813 "yacc/parser.yy"
                                 {
                                 ForallEffect * fae = (ForallEffect *) (yyvsp[-6].otype);
                                 Effect * e = (Effect *) (yyvsp[-1].otype);
                                 fae->setEffect(e);
-                                    if(!parser_api->domain->errconditionals && !parser_api->domain->hasRequirement(":conditional-effects"))
+                                    if(!engine->getDomain()->errconditionals && !engine->getDomain()->hasRequirement(":conditional-effects"))
                                     {
-                                        parser_api->domain->errconditionals = true;
-                                        yyerror("Using a clause that requires `:conditional-effects' and is not declared in requirements clause");
+                                        engine->getDomain()->errconditionals = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:conditional-effects' and is not declared in requirements clause");
                                     }
                                 (yyval.otype) = fae;
                                 }
-#line 5378 "generated/parser.cpp"
+#line 5388 "generated/parser.cpp"
     break;
 
   case 259: /* c_effect: LEFTPAR PDDL_WHEN goal_def cond_effect RIGHTPAR  */
-#line 2817 "yacc/parser.yy"
+#line 2825 "yacc/parser.yy"
                                 {
-                                WhenEffect * we = new WhenEffect((Goal *)(yyvsp[-2].otype),(Effect *)(yyvsp[-1].otype));
-                                    if(!parser_api->domain->errconditionals && !parser_api->domain->hasRequirement(":conditional-effects"))
+                                WhenEffect * we = new WhenEffect(engine, (Goal *)(yyvsp[-2].otype),(Effect *)(yyvsp[-1].otype));
+                                    if(!engine->getDomain()->errconditionals && !engine->getDomain()->hasRequirement(":conditional-effects"))
                                     {
-                                        parser_api->domain->errconditionals = true;
-                                        yyerror("Using a clause that requires `:conditional-effects' and is not declared in requirements clause");
+                                        engine->getDomain()->errconditionals = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:conditional-effects' and is not declared in requirements clause");
                                     }
                                 (yyval.otype) = we;
                                 }
-#line 5392 "generated/parser.cpp"
+#line 5402 "generated/parser.cpp"
     break;
 
   case 260: /* c_effect: p_effect  */
-#line 2827 "yacc/parser.yy"
+#line 2835 "yacc/parser.yy"
                                 {(yyval.otype) = (yyvsp[0].otype);}
-#line 5398 "generated/parser.cpp"
+#line 5408 "generated/parser.cpp"
     break;
 
   case 261: /* c_effect: timed_effect  */
-#line 2829 "yacc/parser.yy"
+#line 2837 "yacc/parser.yy"
                                 { (yyval.otype)= (yyvsp[0].otype);}
-#line 5404 "generated/parser.cpp"
+#line 5414 "generated/parser.cpp"
     break;
 
   case 263: /* c_effect_list: c_effect_list c_effect  */
-#line 2834 "yacc/parser.yy"
+#line 2842 "yacc/parser.yy"
                                 {
                                 if((yyvsp[0].otype)){
                                 ContainerEffect * lc = (ContainerEffect *) econtainer.back();
                                 lc->addEffectByRef((Effect *) (yyvsp[0].otype));
                                 }
                                 }
-#line 5415 "generated/parser.cpp"
+#line 5425 "generated/parser.cpp"
     break;
 
   case 264: /* p_effect: LEFTPAR assign_op f_head_ref fluent_exp RIGHTPAR  */
-#line 2843 "yacc/parser.yy"
+#line 2851 "yacc/parser.yy"
                                 {
-                                FluentEffect * fe = new FluentEffect((FOperation)(yyvsp[-3].type_int),(FluentLiteral *)(yyvsp[-2].otype),(Evaluable *)(yyvsp[-1].otype));
-                                    if(!parser_api->domain->errfluents && !parser_api->domain->hasRequirement(":fluents"))
+                                FluentEffect * fe = new FluentEffect(engine, (FOperation)(yyvsp[-3].type_int),(FluentLiteral *)(yyvsp[-2].otype),(Evaluable *)(yyvsp[-1].otype));
+                                    if(!engine->getDomain()->errfluents && !engine->getDomain()->hasRequirement(":fluents"))
                                     {
-                                        parser_api->domain->errfluents = true;
-                                        yyerror("Using a clause that requires `:fluents' and is not declared in requirements clause");
+                                        engine->getDomain()->errfluents = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:fluents' and is not declared in requirements clause");
                                     }
                                 (yyval.otype) = fe;
                                 }
-#line 5429 "generated/parser.cpp"
+#line 5439 "generated/parser.cpp"
     break;
 
   case 265: /* p_effect: LEFTPAR PDDL_NOT atomic_formula_term_effect RIGHTPAR  */
-#line 2853 "yacc/parser.yy"
+#line 2861 "yacc/parser.yy"
                                 {
                                 LiteralEffect * le = (LiteralEffect *) (yyvsp[-1].otype);
                                 if(le->getPolarity())
                                         le->setPolarity(false);
                                 (yyval.otype)=le;
                                 }
-#line 5440 "generated/parser.cpp"
+#line 5450 "generated/parser.cpp"
     break;
 
   case 266: /* p_effect: atomic_formula_term_effect  */
-#line 2860 "yacc/parser.yy"
+#line 2868 "yacc/parser.yy"
                                 {(yyval.otype)=(yyvsp[0].otype);}
-#line 5446 "generated/parser.cpp"
+#line 5456 "generated/parser.cpp"
     break;
 
   case 268: /* p_effect_list: p_effect_list p_effect  */
-#line 2865 "yacc/parser.yy"
+#line 2873 "yacc/parser.yy"
                                 {
                                 if((yyvsp[0].otype)){
                                 ContainerEffect * lc = (ContainerEffect *) econtainer.back();
                                 lc->addEffectByRef((Effect *) (yyvsp[0].otype));
                                 }
                                 }
-#line 5457 "generated/parser.cpp"
+#line 5467 "generated/parser.cpp"
     break;
 
   case 269: /* $@36: %empty  */
-#line 2874 "yacc/parser.yy"
+#line 2882 "yacc/parser.yy"
                                 {
-                                AndEffect * ae = new AndEffect();
+                                AndEffect * ae = new AndEffect(engine);
                                 econtainer.push_back(ae);
                                 }
-#line 5466 "generated/parser.cpp"
+#line 5476 "generated/parser.cpp"
     break;
 
   case 270: /* cond_effect: LEFTPAR PDDL_AND $@36 p_effect_list RIGHTPAR  */
-#line 2879 "yacc/parser.yy"
+#line 2887 "yacc/parser.yy"
                                 {
                                 AndEffect * ae = (AndEffect *) econtainer.back();
                                 econtainer.pop_back();
                                 (yyval.otype) = ae;
                                 }
-#line 5476 "generated/parser.cpp"
+#line 5486 "generated/parser.cpp"
     break;
 
   case 271: /* cond_effect: p_effect  */
-#line 2885 "yacc/parser.yy"
+#line 2893 "yacc/parser.yy"
                                 {(yyval.otype) = (yyvsp[0].otype);}
-#line 5482 "generated/parser.cpp"
+#line 5492 "generated/parser.cpp"
     break;
 
   case 272: /* assign_op: PDDL_ASSIGN  */
-#line 2889 "yacc/parser.yy"
+#line 2897 "yacc/parser.yy"
                                 {
                                 (yyval.type_int) = (int) FASSIGN;
                                 }
-#line 5490 "generated/parser.cpp"
+#line 5500 "generated/parser.cpp"
     break;
 
   case 273: /* assign_op: PDDL_SCALE_UP  */
-#line 2893 "yacc/parser.yy"
+#line 2901 "yacc/parser.yy"
                                 {
                                 (yyval.type_int) = (int) FSCALEUP;
                                 }
-#line 5498 "generated/parser.cpp"
+#line 5508 "generated/parser.cpp"
     break;
 
   case 274: /* assign_op: PDDL_SCALE_DOWN  */
-#line 2897 "yacc/parser.yy"
+#line 2905 "yacc/parser.yy"
                                 {
                                 (yyval.type_int) = (int) FSCALEDOWN;
                                 }
-#line 5506 "generated/parser.cpp"
+#line 5516 "generated/parser.cpp"
     break;
 
   case 275: /* assign_op: PDDL_INCREASE  */
-#line 2901 "yacc/parser.yy"
+#line 2909 "yacc/parser.yy"
                                 {
                                 (yyval.type_int) = (int) FINCREASE;
                                 }
-#line 5514 "generated/parser.cpp"
+#line 5524 "generated/parser.cpp"
     break;
 
   case 276: /* assign_op: PDDL_DECREASE  */
-#line 2905 "yacc/parser.yy"
+#line 2913 "yacc/parser.yy"
                                 {
                                 (yyval.type_int) = (int) FDECREASE;
                                 }
-#line 5522 "generated/parser.cpp"
+#line 5532 "generated/parser.cpp"
     break;
 
   case 285: /* $@37: %empty  */
-#line 2926 "yacc/parser.yy"
+#line 2934 "yacc/parser.yy"
                                      {context = new LDictionary;}
-#line 5528 "generated/parser.cpp"
+#line 5538 "generated/parser.cpp"
     break;
 
   case 286: /* problemBody3: init $@37 goal  */
-#line 2926 "yacc/parser.yy"
+#line 2934 "yacc/parser.yy"
                                                                        {delete context; context=0;}
-#line 5534 "generated/parser.cpp"
+#line 5544 "generated/parser.cpp"
     break;
 
   case 289: /* init_el: literal_name  */
-#line 2948 "yacc/parser.yy"
+#line 2956 "yacc/parser.yy"
                                 {
-                                parser_api->problem->addToInitialState((LiteralEffect *)(yyvsp[0].otype));
-                                //parser_api->problem->getInitialContext()->stateChanges.push_back(new UndoARLiteralState((Literal *)$1,true));
+                                papi->problem->addToInitialState((LiteralEffect *)(yyvsp[0].otype));
                                 }
-#line 5543 "generated/parser.cpp"
+#line 5552 "generated/parser.cpp"
     break;
 
   case 290: /* init_el: LEFTPAR EQUAL f_head number RIGHTPAR  */
-#line 2953 "yacc/parser.yy"
+#line 2960 "yacc/parser.yy"
                                 {
                                 Function * f = (Function *) (yyvsp[-2].otype);
                                 f->setValue((yyvsp[-1].type_number));
-                                parser_api->problem->addToInitialState(f);
-                                //parser_api->problem->getInitialContext()->stateChanges.push_back(new UndoARLiteralState(f,true));
-                                if(!parser_api->domain->errfluents && !parser_api->domain->hasRequirement(":fluents"))
+                                papi->problem->addToInitialState(f);
+                                if(!engine->getDomain()->errfluents && !engine->getDomain()->hasRequirement(":fluents"))
                                     {
-                                        parser_api->domain->errfluents = true;
-                                        yyerror("Using a clause that requires `:fluents' and is not declared in requirements clause");
+                                        engine->getDomain()->errfluents = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:fluents' and is not declared in requirements clause");
                                     }
                                 }
-#line 5559 "generated/parser.cpp"
+#line 5567 "generated/parser.cpp"
     break;
 
   case 291: /* $@38: %empty  */
-#line 2964 "yacc/parser.yy"
+#line 2970 "yacc/parser.yy"
                                           {isNumber = false;}
-#line 5565 "generated/parser.cpp"
+#line 5573 "generated/parser.cpp"
     break;
 
   case 292: /* init_el: LEFTPAR $@38 number_time_point literal_name RIGHTPAR  */
-#line 2965 "yacc/parser.yy"
+#line 2971 "yacc/parser.yy"
                                 {
                                 /* Comprobar que la expresi�n dada por el time specifier
                                 * es un n�mero */
@@ -5573,84 +5581,82 @@ yyreduce:
                                 LiteralEffect * l = (LiteralEffect *) (yyvsp[-1].otype);
                                 if(!isNumber){
                                         snprintf(parerr,256,"Expecting a number in time initialization: `%s'",l->getName());
-                                        yyerror(parerr);
+                                        yyerror(engine, papi, parerr);
                                 }
                                 else {
                                         l->setTime(n);
                                 }
                                     /*requires timed-initial-literals */
-                                if(!parser_api->domain->errdurative && !parser_api->domain->hasRequirement(":durative-actions"))
+                                if(!engine->getDomain()->errdurative && !engine->getDomain()->hasRequirement(":durative-actions"))
                                 {
-                                        parser_api->domain->errdurative = true;
-                                        yyerror("Using a clause that requires `:timed-initial-literals' and is not declared in requirements clause");
+                                        engine->getDomain()->errdurative = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:timed-initial-literals' and is not declared in requirements clause");
                                 }
-                                parser_api->problem->addToInitialState(l);
-                                //parser_api->problem->getInitialContext()->stateChanges.push_back(new UndoARLiteralState(l,true));
+                                papi->problem->addToInitialState(l);
                                 }
-#line 5591 "generated/parser.cpp"
+#line 5598 "generated/parser.cpp"
     break;
 
   case 293: /* init_el: LEFTPAR PDDL_BETWEEN number PDDL_AND number optional_repetition literal_name RIGHTPAR  */
-#line 2991 "yacc/parser.yy"
+#line 2996 "yacc/parser.yy"
                                 {
                                 LiteralEffect * l = (LiteralEffect *) (yyvsp[-1].otype);
-                                TimeLineLiteralEffect * tl = new TimeLineLiteralEffect(l->getId(),l->getMetaId(),l->getParameters(),l->getPolarity());
+                                TimeLineLiteralEffect * tl = new TimeLineLiteralEffect(engine, l->getId(),l->getMetaId(),l->getParameters(),l->getPolarity());
                                 delete l;
-                                if(!parser_api->domain->errdurative && !parser_api->domain->hasRequirement(":durative-actions"))
+                                if(!engine->getDomain()->errdurative && !engine->getDomain()->hasRequirement(":durative-actions"))
                                 {
-                                        parser_api->domain->errdurative = true;
-                                        yyerror("Using a clause that requires `:timed-initial-literals' and is not declared in requirements clause");
+                                        engine->getDomain()->errdurative = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:timed-initial-literals' and is not declared in requirements clause");
                                 }
                                 tl->setInterval((int)(yyvsp[-5].type_number),(int)(yyvsp[-3].type_number));
                                 tl->setGap((int)(yyvsp[-2].type_number));
-                                parser_api->problem->addToInitialState(tl);
-                                //parser_api->problem->getInitialContext()->stateChanges.push_back(new UndoARLiteralState(tl,true));
+                                papi->problem->addToInitialState(tl);
                                 (yyval.otype) = 0;
                                 }
-#line 5611 "generated/parser.cpp"
+#line 5617 "generated/parser.cpp"
     break;
 
   case 294: /* optional_repetition: PDDL_AND_EVERY number  */
-#line 3009 "yacc/parser.yy"
+#line 3013 "yacc/parser.yy"
                                 {
                                 if((yyvsp[0].type_number) < 0){
-                                        yyerror("Expecting a positive number.");
+                                        yyerror(engine, papi, "Expecting a positive number.");
                                         (yyval.type_number) = 0;
                                 }
                                 else
                                         (yyval.type_number) = (yyvsp[0].type_number);
                                 }
-#line 5624 "generated/parser.cpp"
+#line 5630 "generated/parser.cpp"
     break;
 
   case 295: /* optional_repetition: %empty  */
-#line 3018 "yacc/parser.yy"
+#line 3022 "yacc/parser.yy"
                                 {
                                 (yyval.type_number) = 0;
                                 }
-#line 5632 "generated/parser.cpp"
-    break;
-
-  case 298: /* goal: LEFTPAR PDDL_GOAL goal_def RIGHTPAR  */
-#line 3028 "yacc/parser.yy"
-                                { *errflow << "Los goal 'planos' de pddl no est�n soportados." << endl;}
 #line 5638 "generated/parser.cpp"
     break;
 
+  case 298: /* goal: LEFTPAR PDDL_GOAL goal_def RIGHTPAR  */
+#line 3032 "yacc/parser.yy"
+                                { *engine->err() << "Los goal 'planos' de pddl no est�n soportados." << endl;}
+#line 5644 "generated/parser.cpp"
+    break;
+
   case 299: /* goal: LEFTPAR HTN_TASKSGOAL meta_list HTN_TASKS task_network RIGHTPAR  */
-#line 3034 "yacc/parser.yy"
+#line 3038 "yacc/parser.yy"
                                 {
-                                parser_api->problem->setInitialGoal((TaskNetwork *)(yyvsp[-1].otype));
-                                   if(!parser_api->domain->errhtn && !parser_api->domain->hasRequirement(":htn-expansion"))
+                                papi->problem->setInitialGoal((TaskNetwork *)(yyvsp[-1].otype));
+                                   if(!engine->getDomain()->errhtn && !engine->getDomain()->hasRequirement(":htn-expansion"))
                                    {
-                                        parser_api->domain->errhtn = true;
-                                        yyerror("Using a clause that requires `:htn-expansion' that is not declared in requirements clause");
+                                        engine->getDomain()->errhtn = true;
+                                        yyerror(engine, papi, "Using a clause that requires `:htn-expansion' that is not declared in requirements clause");
                                    }
                                 if((yyvsp[-3].otype)){
                                 TagVector * tv = (TagVector *) (yyvsp[-3].otype);
                                 tagv_ite tb, te = tv->end();
                                 for(tb = tv->begin();tb!=te;tb++)
-                                        parser_api->problem->meta.addTag((*tb));
+                                        papi->problem->meta.addTag((*tb));
                                 tv->clear();
                                 delete tv;
                                 }
@@ -5660,63 +5666,63 @@ yyreduce:
                                 bool changes=true;
                                 while(changes){
                                 changes = false;
-                                if(!((TaskNetwork *) (yyvsp[-1].otype))->isWellDefined(errflow,&changes))
+                                if(!((TaskNetwork *) (yyvsp[-1].otype))->isWellDefined(engine->err(),&changes))
                                 {
                                         snprintf(parerr,256,"In the task network of goal specification.");
-                                        yyerror(parerr);
+                                        yyerror(engine, papi, parerr);
                                 }
                                 }
 
                                 }
-#line 5672 "generated/parser.cpp"
-    break;
-
-  case 300: /* literal_name: atomic_formula_name  */
-#line 3066 "yacc/parser.yy"
-                                {(yyval.otype) = (LiteralEffect *) (yyvsp[0].otype);}
 #line 5678 "generated/parser.cpp"
     break;
 
+  case 300: /* literal_name: atomic_formula_name  */
+#line 3070 "yacc/parser.yy"
+                                {(yyval.otype) = (LiteralEffect *) (yyvsp[0].otype);}
+#line 5684 "generated/parser.cpp"
+    break;
+
   case 301: /* literal_name: LEFTPAR PDDL_NOT atomic_formula_name RIGHTPAR  */
-#line 3068 "yacc/parser.yy"
+#line 3072 "yacc/parser.yy"
                                 {
                                 LiteralEffect * lit = (LiteralEffect *) (yyvsp[-1].otype);
                                 lit->setPolarity(false);
                                 (yyval.otype) = lit;
                                 }
-#line 5688 "generated/parser.cpp"
+#line 5694 "generated/parser.cpp"
     break;
 
   case 302: /* $@39: %empty  */
-#line 3076 "yacc/parser.yy"
+#line 3080 "yacc/parser.yy"
                                 {
                                 string * nameLit = (string *) (yyvsp[0].otype);
                                 LiteralEffect * lit=0;
                                 Meta * mt = 0;
                                 // buscamos si el literal ya est� definido en el diccionario de
                                 // nombres de literales (deber�a estarlo)
-                                ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),nameLit->c_str());
-                                if(posit != (parser_api->domain->ldictionary).end()) {
-                                lit = new LiteralEffect(posit->second,parser_api->domain->metainfo.size());
-                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                parser_api->domain->metainfo.push_back(mt);
+                                ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),nameLit->c_str());
+                                if(posit != (engine->getDomain()->ldictionary).end()) {
+                                lit = new LiteralEffect(engine, posit->second,engine->getDomain()->metainfo.size());
+                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                engine->getDomain()->metainfo.push_back(mt);
                                 }
                                 else
                                 {
-                                lit = new LiteralEffect(idCounter++,parser_api->domain->metainfo.size());
-                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                parser_api->domain->metainfo.push_back(mt);
-                                (parser_api->domain->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
+                                lit = new LiteralEffect(engine, engine->takeId(),engine->getDomain()->metainfo.size());
+                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                engine->getDomain()->metainfo.push_back(mt);
+                                (engine->getDomain()->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
                                 }
                                 container = lit;
                                 delete nameLit;
                                 contador = 0;
                                 }
-#line 5716 "generated/parser.cpp"
+#line 5722 "generated/parser.cpp"
     break;
 
   case 303: /* atomic_formula_name: LEFTPAR term_name $@39 term_list RIGHTPAR  */
-#line 3100 "yacc/parser.yy"
+#line 3104 "yacc/parser.yy"
                                 {
                                 LiteralEffect * lit= (LiteralEffect *) container;
                                 container = 0;
@@ -5724,38 +5730,38 @@ yyreduce:
                                 // busco en el dominio los literales con el nombre capturado
                                   // y el n�mero de argumentos adecuado
                                   // Esto sirve para poner los tipos seg�n est�n definidos en la tabla de literales.
-                                int id = SearchDictionary(&(parser_api->domain->ldictionary),lit->getName())->second;
-                                  LiteralTableRange r = parser_api->domain->getLiteralRange(id);
+                                int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
+                                  LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                 bool unificacion=false;
                                 vector<Literal *> candidates;
                                 vector<Literal *>::const_iterator j;
                                   for(literaltablecit i = r.first; i != r.second && !unificacion; i++)
                                   {
                                 candidates.push_back((*i).second);
-                                     if(unify(lit->getParameters(),(*i).second->getParameters())){
+                                     if(unify(engine, lit->getParameters(),(*i).second->getParameters())){
                                         unificacion=true;
                                      }
                                   }
                                 if(!unificacion){
                                         snprintf(parerr,256,"(8) No matching predicate for `%s'.",lit->toString());
-                                        yyerror(parerr);
+                                        yyerror(engine, papi, parerr);
                                         if(candidates.size() > 0) {
-                                        *errflow << "Possible candidates:" << endl;
+                                        *engine->err() << "Possible candidates:" << endl;
                                           for(j=candidates.begin();j!=candidates.end();j++) {
-                                        SearchLineInfo sli((*j)->getMetaId());
-                                             *errflow << "\t[" << sli.fileName << "]:" << sli.lineNumber;
-                                        (*j)->printL(errflow,1);
-                                        *errflow << endl;
+                                        SearchLineInfo sli(papi, (*j)->getMetaId());
+                                             *engine->err() << "\t[" << sli.fileName << "]:" << sli.lineNumber;
+                                        (*j)->printL(engine->err(),1);
+                                        *engine->err() << endl;
                                           }
                                         }
                                 }
                                 (yyval.otype) = lit;
                                 }
-#line 5755 "generated/parser.cpp"
+#line 5761 "generated/parser.cpp"
     break;
 
   case 304: /* @40: %empty  */
-#line 3138 "yacc/parser.yy"
+#line 3142 "yacc/parser.yy"
                                 {
                                 context = new LDictionary;
                                 string * name = (string *) (yyvsp[0].otype);
@@ -5764,28 +5770,28 @@ yyreduce:
                                 isDurative = true;
                                 // buscamos en el diccionario si la acci�n ya tiene un identificador
                                 // asociado, en cuyo caso lo reutilizamos
-                                ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),name->c_str());
-                                      if(posit != (parser_api->domain->ldictionary).end()) {
-                                        priTask = new PrimitiveTask(posit->second,parser_api->domain->metainfo.size());
-                                        mt = new Meta(name->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                        parser_api->domain->metainfo.push_back(mt);
+                                ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),name->c_str());
+                                      if(posit != (engine->getDomain()->ldictionary).end()) {
+                                        priTask = new PrimitiveTask(engine, posit->second,engine->getDomain()->metainfo.size());
+                                        mt = new Meta(name->c_str(),lexer->getLineNumber(),papi->fileid);
+                                        engine->getDomain()->metainfo.push_back(mt);
                                 }
                                       else
                                       {
-                                        priTask = new PrimitiveTask(idCounter++,parser_api->domain->metainfo.size());
-                                        mt = new Meta(name->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                        parser_api->domain->metainfo.push_back(mt);
-                                          (parser_api->domain->ldictionary).insert(make_pair(priTask->getName(),priTask->getId()));
+                                        priTask = new PrimitiveTask(engine, engine->takeId(),engine->getDomain()->metainfo.size());
+                                        mt = new Meta(name->c_str(),lexer->getLineNumber(),papi->fileid);
+                                        engine->getDomain()->metainfo.push_back(mt);
+                                          (engine->getDomain()->ldictionary).insert(make_pair(priTask->getName(),priTask->getId()));
                                       }
                                 container = priTask;
                                 delete name;
                                 (yyval.otype) = priTask;
                                 }
-#line 5785 "generated/parser.cpp"
+#line 5791 "generated/parser.cpp"
     break;
 
   case 305: /* $@41: %empty  */
-#line 3165 "yacc/parser.yy"
+#line 3169 "yacc/parser.yy"
                                 {
                                     container = 0;
                                     // si hay alg�n tag
@@ -5794,115 +5800,115 @@ yyreduce:
                                         tagv_ite tb, te = tv->end();
                                         int mid = ((PrimitiveTask *) (yyvsp[-5].otype))->getMetaId();
                                         for(tb = tv->begin();tb!=te;tb++){
-                                                parser_api->domain->metainfo[mid]->addTag(*tb);
+                                                engine->getDomain()->metainfo[mid]->addTag(*tb);
                                         }
                                         tv->clear();
                                         delete tv;
                                     }
                                 }
-#line 5804 "generated/parser.cpp"
+#line 5810 "generated/parser.cpp"
     break;
 
   case 306: /* $@42: %empty  */
-#line 3180 "yacc/parser.yy"
+#line 3184 "yacc/parser.yy"
                                 {
                                  if((yyvsp[0].otype)){
                                      ((PrimitiveTask *) (yyvsp[-8].otype))->setTConstraints((vector<TCTR> *) (yyvsp[0].otype));
                                  }
                                 }
-#line 5814 "generated/parser.cpp"
+#line 5820 "generated/parser.cpp"
     break;
 
   case 307: /* durative_action_def: LEFTPAR PDDL_DURATIVE_ACTION term_name @40 PDDL_PARAMETERS LEFTPAR variable_typed_list RIGHTPAR meta_list $@41 PDDL_DURATION pduration_constraints $@42 PDDL_CONDITION goal_def PDDL_EFFECT effect RIGHTPAR  */
-#line 3188 "yacc/parser.yy"
+#line 3192 "yacc/parser.yy"
                                 {
                                  isDurative = false;
                                  PrimitiveTask * priTask= (PrimitiveTask *) (yyvsp[-14].otype);
                                  priTask->setPrecondition((Goal *) (yyvsp[-3].otype));
                                  priTask->setEffect((Effect *) (yyvsp[-1].otype));
-                                 parser_api->domain->addTask(priTask);
+                                 engine->getDomain()->addTask(priTask);
                                  delete context;
                                  context = 0;
-                                 if(!parser_api->domain->errdurative && !parser_api->domain->hasRequirement(":durative-actions")){
-                                     parser_api->domain->errdurative = true;
-                                     yyerror("Using a clause that requires `:durative-actions' and is not declared in requirements clause");
+                                 if(!engine->getDomain()->errdurative && !engine->getDomain()->hasRequirement(":durative-actions")){
+                                     engine->getDomain()->errdurative = true;
+                                     yyerror(engine, papi, "Using a clause that requires `:durative-actions' and is not declared in requirements clause");
                                  }
                                 }
-#line 5832 "generated/parser.cpp"
+#line 5838 "generated/parser.cpp"
     break;
 
   case 308: /* sdur_constraint_list: sdur_constraint  */
-#line 3202 "yacc/parser.yy"
+#line 3206 "yacc/parser.yy"
                                 {
                                 vector<pair<int,Evaluable *> > * v = new vector<pair<int,Evaluable *> >;
                                 v->push_back(*((pair<int,Evaluable *> *) (yyvsp[0].otype)));
                                 (yyval.otype)= v;
                                 }
-#line 5842 "generated/parser.cpp"
+#line 5848 "generated/parser.cpp"
     break;
 
   case 309: /* sdur_constraint_list: sdur_constraint_list sdur_constraint  */
-#line 3208 "yacc/parser.yy"
+#line 3212 "yacc/parser.yy"
                                 {
                                 vector<pair<int,Evaluable *> > * v = (vector<pair<int,Evaluable *> > *) (yyvsp[-1].otype);
                                 v->push_back(*((pair<int,Evaluable *> *) (yyvsp[0].otype)));
                                 (yyval.otype)= v;
                                 }
-#line 5852 "generated/parser.cpp"
+#line 5858 "generated/parser.cpp"
     break;
 
   case 310: /* pduration_constraints: sdur_constraint  */
-#line 3216 "yacc/parser.yy"
+#line 3220 "yacc/parser.yy"
                                 {
                                  vector<TCTR> * v = new vector<TCTR>;
                                  TCTR * ele = (TCTR *) (yyvsp[0].otype);
                                  v->push_back(*ele);
                                  (yyval.otype)= v;
                                 }
-#line 5863 "generated/parser.cpp"
+#line 5869 "generated/parser.cpp"
     break;
 
   case 311: /* pduration_constraints: LEFTPAR PDDL_AND sdur_constraint_list RIGHTPAR  */
-#line 3223 "yacc/parser.yy"
+#line 3227 "yacc/parser.yy"
                                 {
                                  vector<TCTR> * v = (vector<TCTR> *) (yyvsp[-1].otype);
                                  (yyval.otype)= v;
                                 }
-#line 5872 "generated/parser.cpp"
+#line 5878 "generated/parser.cpp"
     break;
 
   case 312: /* pduration_constraints: LEFTPAR RIGHTPAR  */
-#line 3228 "yacc/parser.yy"
+#line 3232 "yacc/parser.yy"
                                 {
                                  vector<TCTR> * v = new vector<TCTR>;
                                  (yyval.otype)= v;
                                 }
-#line 5881 "generated/parser.cpp"
+#line 5887 "generated/parser.cpp"
     break;
 
   case 313: /* time_specifier: time_point  */
-#line 3234 "yacc/parser.yy"
+#line 3238 "yacc/parser.yy"
                                 {
                                 TimeInterval * ti = new TimeInterval();
                                 ti->setStart((Evaluable *)(yyvsp[0].otype));
                                 (yyval.otype) = ti;
                                 }
-#line 5891 "generated/parser.cpp"
+#line 5897 "generated/parser.cpp"
     break;
 
   case 314: /* time_specifier: PDDL_OVERALL  */
-#line 3240 "yacc/parser.yy"
+#line 3244 "yacc/parser.yy"
                                 {
                                 TimeInterval * ti = new TimeInterval();
                                 ti->setStart((double)ATSTART);
                                 ti->setEnd((double)ATEND);
                                 (yyval.otype) = ti;
                                 }
-#line 5902 "generated/parser.cpp"
+#line 5908 "generated/parser.cpp"
     break;
 
   case 315: /* time_specifier: PDDL_BETWEEN time_point PDDL_AND time_point  */
-#line 3247 "yacc/parser.yy"
+#line 3251 "yacc/parser.yy"
                                 {
                                 TimeInterval * ti = new TimeInterval();
                                 ti->setStart((Evaluable *)(yyvsp[-2].otype));
@@ -5910,77 +5916,77 @@ yyreduce:
                                 (yyval.otype) = ti;
                                 isNumber = false;
                                 }
-#line 5914 "generated/parser.cpp"
+#line 5920 "generated/parser.cpp"
     break;
 
   case 316: /* time_point: PDDL_ATSTART  */
-#line 3257 "yacc/parser.yy"
+#line 3261 "yacc/parser.yy"
                                 {
-                                (yyval.otype) = new FluentNumber((double)ATSTART);
+                                (yyval.otype) = new FluentNumber(engine, (double)ATSTART);
                                 }
-#line 5922 "generated/parser.cpp"
+#line 5928 "generated/parser.cpp"
     break;
 
   case 317: /* time_point: PDDL_ATEND  */
-#line 3261 "yacc/parser.yy"
-                                {
-                                (yyval.otype) = new FluentNumber((double)ATEND);
-                                }
-#line 5930 "generated/parser.cpp"
-    break;
-
-  case 318: /* time_point: number_time_point  */
 #line 3265 "yacc/parser.yy"
-                                { (yyval.otype) = (yyvsp[0].otype);}
+                                {
+                                (yyval.otype) = new FluentNumber(engine, (double)ATEND);
+                                }
 #line 5936 "generated/parser.cpp"
     break;
 
-  case 319: /* $@43: %empty  */
-#line 3268 "yacc/parser.yy"
-                                  {AtExpected = true;}
+  case 318: /* time_point: number_time_point  */
+#line 3269 "yacc/parser.yy"
+                                { (yyval.otype) = (yyvsp[0].otype);}
 #line 5942 "generated/parser.cpp"
     break;
 
-  case 320: /* $@44: %empty  */
-#line 3268 "yacc/parser.yy"
-                                                               {AtExpected = false;}
+  case 319: /* $@43: %empty  */
+#line 3272 "yacc/parser.yy"
+                                  {AtExpected = true;}
 #line 5948 "generated/parser.cpp"
     break;
 
+  case 320: /* $@44: %empty  */
+#line 3272 "yacc/parser.yy"
+                                                               {AtExpected = false;}
+#line 5954 "generated/parser.cpp"
+    break;
+
   case 321: /* number_time_point: $@43 PDDL_AT $@44 fluent_exp  */
-#line 3269 "yacc/parser.yy"
+#line 3273 "yacc/parser.yy"
                                 {
                                 Evaluable * c = (Evaluable *) (yyvsp[0].otype);
-                                const Type * number = parser_api->domain->getType("number");
+                                const Type * number = engine->getDomain()->getType("number");
                                 if(!c->isType(number)) {
                                 snprintf(parerr,256,"Expression `%s' is not numeric.",c->toStringEvaluable());
-                                yyerror(parerr);
+                                yyerror(engine, papi, parerr);
                                 }
                                 (yyval.otype) = c;
                                 }
-#line 5962 "generated/parser.cpp"
+#line 5968 "generated/parser.cpp"
     break;
 
   case 322: /* $@45: %empty  */
-#line 3281 "yacc/parser.yy"
+#line 3285 "yacc/parser.yy"
                                 {
                                 context = new LDictionary;
                                 }
-#line 5970 "generated/parser.cpp"
+#line 5976 "generated/parser.cpp"
     break;
 
   case 323: /* derived_def: LEFTPAR PDDL_DERIVED $@45 derived_body RIGHTPAR  */
-#line 3285 "yacc/parser.yy"
+#line 3289 "yacc/parser.yy"
                                 {
 
                                 delete context;
                                 context = 0;
                                 }
-#line 5980 "generated/parser.cpp"
+#line 5986 "generated/parser.cpp"
     break;
 
   case 324: /* derived_body: derived_formula_skeleton goal_def  */
-#line 3293 "yacc/parser.yy"
+#line 3297 "yacc/parser.yy"
                                 {
 
                                 if((yyvsp[-1].otype))
@@ -5995,11 +6001,11 @@ yyreduce:
                                         delete (Goal *) (yyvsp[0].otype);
                                 }
                                 }
-#line 5999 "generated/parser.cpp"
+#line 6005 "generated/parser.cpp"
     break;
 
   case 325: /* derived_body: derived_formula_skeleton code  */
-#line 3308 "yacc/parser.yy"
+#line 3312 "yacc/parser.yy"
                                 {
 
                                 if((yyvsp[-1].otype))
@@ -6008,109 +6014,109 @@ yyreduce:
                                         if((yyvsp[0].type_string)){
                                         if(!a->setCode((yyvsp[0].type_string))){
                                                 snprintf(parerr,256,"Error in Python script code. Axiom: %s.",a->getName());
-                                                yyerror(parerr);
+                                                yyerror(engine, papi, parerr);
                                         }
                                         }
                                 }
                                 }
-#line 6017 "generated/parser.cpp"
-    break;
-
-  case 326: /* $@46: %empty  */
-#line 3325 "yacc/parser.yy"
-                                   {inDebugContext=true;}
 #line 6023 "generated/parser.cpp"
     break;
 
-  case 327: /* $@47: %empty  */
-#line 3325 "yacc/parser.yy"
-                                                                            {inDebugContext=false;}
+  case 326: /* $@46: %empty  */
+#line 3329 "yacc/parser.yy"
+                                   {inDebugContext=true;}
 #line 6029 "generated/parser.cpp"
     break;
 
+  case 327: /* $@47: %empty  */
+#line 3329 "yacc/parser.yy"
+                                                                            {inDebugContext=false;}
+#line 6035 "generated/parser.cpp"
+    break;
+
   case 328: /* debug_sentence: $@46 DBG_DEBUG command $@47  */
-#line 3326 "yacc/parser.yy"
+#line 3330 "yacc/parser.yy"
                         {
                                 YYACCEPT;
                         }
-#line 6037 "generated/parser.cpp"
+#line 6043 "generated/parser.cpp"
     break;
 
   case 329: /* debug_sentence: error  */
-#line 3330 "yacc/parser.yy"
+#line 3334 "yacc/parser.yy"
                         {
                                 YYABORT;
                         }
-#line 6045 "generated/parser.cpp"
+#line 6051 "generated/parser.cpp"
     break;
 
   case 330: /* command: DBG_QUIT  */
-#line 3336 "yacc/parser.yy"
+#line 3340 "yacc/parser.yy"
                             {
                                 exit(EXIT_SUCCESS);
                             }
-#line 6053 "generated/parser.cpp"
+#line 6059 "generated/parser.cpp"
     break;
 
   case 332: /* command: DBG_CONTINUE  */
-#line 3341 "yacc/parser.yy"
+#line 3345 "yacc/parser.yy"
                             {
                                 debugger->cont = true;
                             }
-#line 6061 "generated/parser.cpp"
+#line 6067 "generated/parser.cpp"
     break;
 
   case 342: /* command: DBG_NEXT  */
-#line 3354 "yacc/parser.yy"
+#line 3358 "yacc/parser.yy"
                             {
                                 debugger->next = true;
                             }
-#line 6069 "generated/parser.cpp"
+#line 6075 "generated/parser.cpp"
     break;
 
   case 343: /* command: DBG_NEXP  */
-#line 3358 "yacc/parser.yy"
+#line 3362 "yacc/parser.yy"
                             {
                                 debugger->nexp = true;
                             }
-#line 6077 "generated/parser.cpp"
+#line 6083 "generated/parser.cpp"
     break;
 
   case 344: /* command: DBG_MEM  */
-#line 3362 "yacc/parser.yy"
+#line 3366 "yacc/parser.yy"
                             {
                                 struct mallinfo myinfo=mallinfo();
                                 cerr << "Memory allocated (bytes): " << myinfo.hblkhd << " Memory chunks occupied: " << myinfo.uordblks << endl;
                             }
-#line 6086 "generated/parser.cpp"
+#line 6092 "generated/parser.cpp"
     break;
 
   case 345: /* command: DBG_SELECT PDDL_DNUMBER  */
-#line 3367 "yacc/parser.yy"
+#line 3371 "yacc/parser.yy"
                             {
                                 debugger->select((int)(yyvsp[0].type_number));
                             }
-#line 6094 "generated/parser.cpp"
+#line 6100 "generated/parser.cpp"
     break;
 
   case 346: /* command: DBG_VERBOSE DBG_ON  */
-#line 3371 "yacc/parser.yy"
+#line 3375 "yacc/parser.yy"
                             {
-                                current_plan->FLAG_VERBOSE = 1;
+                                engine->getCurrentPlan()->FLAG_VERBOSE = 1;
                             }
-#line 6102 "generated/parser.cpp"
+#line 6108 "generated/parser.cpp"
     break;
 
   case 347: /* command: DBG_VERBOSE DBG_OFF  */
-#line 3375 "yacc/parser.yy"
+#line 3379 "yacc/parser.yy"
                             {
-                                current_plan->FLAG_VERBOSE = 0;
+                                engine->getCurrentPlan()->FLAG_VERBOSE = 0;
                             }
-#line 6110 "generated/parser.cpp"
+#line 6116 "generated/parser.cpp"
     break;
 
   case 348: /* help: DBG_HELP  */
-#line 3381 "yacc/parser.yy"
+#line 3385 "yacc/parser.yy"
                             {
                                 cerr << "Type `help <command>' to obtain detailed information about a command." << endl;
                                 cerr << "Avaliable commands:" <<endl;
@@ -6120,30 +6126,30 @@ yyreduce:
                                 cerr << "nexp           eval           watch          apply"<<endl;
                                 cerr << "<enter> executes the last command." << endl;
                             }
-#line 6124 "generated/parser.cpp"
+#line 6130 "generated/parser.cpp"
     break;
 
   case 349: /* help: DBG_HELP DBG_CONTINUE  */
-#line 3391 "yacc/parser.yy"
+#line 3395 "yacc/parser.yy"
                             {
                                 cerr << "Command: `continue'. Shortcut: `c'" << endl << endl;
                                 cerr << "Description: Continues the execution until a breakpoint or the end of the program is reached." << endl;
                                 cerr << "See also: `next'" << endl;
                             }
-#line 6134 "generated/parser.cpp"
+#line 6140 "generated/parser.cpp"
     break;
 
   case 350: /* help: DBG_HELP DBG_QUIT  */
-#line 3397 "yacc/parser.yy"
+#line 3401 "yacc/parser.yy"
                             {
                                 cerr << "Command: `quit' or `exit'" << endl << endl;
                                 cerr << "Description: Terminates the program execution." << endl;
                             }
-#line 6143 "generated/parser.cpp"
+#line 6149 "generated/parser.cpp"
     break;
 
   case 351: /* help: DBG_HELP DBG_PRINT  */
-#line 3402 "yacc/parser.yy"
+#line 3406 "yacc/parser.yy"
                             {
                                 cerr << "Command: `print'. Shortcut: `p'" << endl << endl;
                                 cerr << "Description: Prints information about the planning context." << endl;
@@ -6156,11 +6162,11 @@ yyreduce:
                                 cerr << "\t`print predicates':\tPrints all the avaliable predicates defined in the domain." << endl;
                                 cerr << "\t`print <predicate-expression>':\tPrints all the predicates in the current state, or the tasks in current plan, that match the given expression." << endl;
                             }
-#line 6160 "generated/parser.cpp"
+#line 6166 "generated/parser.cpp"
     break;
 
   case 352: /* help: DBG_HELP DBG_DISPLAY  */
-#line 3415 "yacc/parser.yy"
+#line 3419 "yacc/parser.yy"
                             {
                                 cerr << "Command: `display'. Shortcut `d'." << endl << endl;
                                 cerr << "Description: Display information about the current planning context every step until is undisplayed." << endl;
@@ -6173,40 +6179,40 @@ yyreduce:
                                 cerr << "\t`display <predicate-expression>':\tDisplays all the predicates in the current state, or the tasks in current plan, that match the given expression." << endl;
                                 cerr << "See also: `print', `undisplay'" << endl;
                             }
-#line 6177 "generated/parser.cpp"
+#line 6183 "generated/parser.cpp"
     break;
 
   case 353: /* help: DBG_HELP DBG_UNDISPLAY  */
-#line 3428 "yacc/parser.yy"
+#line 3432 "yacc/parser.yy"
                             {
                                 cerr << "Command: `undisplay <number>'." << endl << endl;
                                 cerr << "Description: Deactivates the display of given number." << endl;
                         }
-#line 6186 "generated/parser.cpp"
+#line 6192 "generated/parser.cpp"
     break;
 
   case 354: /* help: DBG_HELP DBG_NEXT  */
-#line 3433 "yacc/parser.yy"
+#line 3437 "yacc/parser.yy"
                             {
                                 cerr << "Command: `next'. ShortCut: `n'" << endl << endl;
                                 cerr << "Description: Advance one more step." << endl;
                                 cerr << "See also: `continue'" << endl;
                         }
-#line 6196 "generated/parser.cpp"
+#line 6202 "generated/parser.cpp"
     break;
 
   case 355: /* help: DBG_HELP DBG_NEXP  */
-#line 3439 "yacc/parser.yy"
+#line 3443 "yacc/parser.yy"
                             {
                                 cerr << "Command: `nexp' (next expansion). ShortCut: `ne'" << endl << endl;
                                 cerr << "Description: Advance until a new task is chosen." << endl;
                                 cerr << "See also: `continue', `next'" << endl;
                         }
-#line 6206 "generated/parser.cpp"
+#line 6212 "generated/parser.cpp"
     break;
 
   case 356: /* help: DBG_HELP DBG_PLOT  */
-#line 3445 "yacc/parser.yy"
+#line 3449 "yacc/parser.yy"
                             {
                                 cerr << "Command: `plot'." << endl << endl;
                                 cerr << "Description: Graphically shows information about the current plan." << endl;
@@ -6216,11 +6222,11 @@ yyreduce:
                                 cerr << "\t`plot causal':\tShows the graph of the causal link structure in the plan." << endl;
                                 cerr << "See also: `set'" << endl;
                         }
-#line 6220 "generated/parser.cpp"
+#line 6226 "generated/parser.cpp"
     break;
 
   case 357: /* help: DBG_HELP DBG_SET  */
-#line 3455 "yacc/parser.yy"
+#line 3459 "yacc/parser.yy"
                             {
                                 cerr << "Command: `set'." << endl << endl;
                                 cerr << "Description: Sets some environment variables." << endl;
@@ -6233,55 +6239,55 @@ yyreduce:
                                 cerr << "\t\t`dotpath: Path to the dot program." << endl;
                                 cerr << "See also: `plot'" << endl;
                         }
-#line 6237 "generated/parser.cpp"
+#line 6243 "generated/parser.cpp"
     break;
 
   case 358: /* help: DBG_HELP DBG_DESCRIBE  */
-#line 3468 "yacc/parser.yy"
+#line 3472 "yacc/parser.yy"
                             {
                                 cerr << "Command: `describe'." << endl << endl;
                                 cerr << "Description: Shows detailed information about a structure defined in the domain." << endl;
                                 cerr << "\t`describe <predicate-expression>':\tPrint the description in the domain relative to the predicate expression. It can be a predicate or a task." << endl;
                                 cerr << "See also: `print', `display'" << endl;
                             }
-#line 6248 "generated/parser.cpp"
+#line 6254 "generated/parser.cpp"
     break;
 
   case 359: /* help: DBG_HELP DBG_ENABLE  */
-#line 3475 "yacc/parser.yy"
+#line 3479 "yacc/parser.yy"
                             {
                                 cerr << "Command: `enable <number>'." << endl << endl;
                                 cerr << "Description: Reactivates a previously disabled breakpoint or watch." << endl;
                                 cerr << "<number> is de id of the breakpoint or watch to enable." << endl;
                                 cerr << "See also: `break', `watch', `disable'." << endl;
                             }
-#line 6259 "generated/parser.cpp"
+#line 6265 "generated/parser.cpp"
     break;
 
   case 360: /* help: DBG_HELP DBG_DISABLE  */
-#line 3482 "yacc/parser.yy"
+#line 3486 "yacc/parser.yy"
                             {
                                 cerr << "Command: `disable <number>'." << endl << endl;
                                 cerr << "Description: Deactivates a breakpoint or watch." << endl;
                                 cerr << "<number> is de id of the breakpoint or watch to disable." << endl;
                                 cerr << "See also: `break', `watch', `enable'." << endl;
                             }
-#line 6270 "generated/parser.cpp"
+#line 6276 "generated/parser.cpp"
     break;
 
   case 361: /* help: DBG_HELP DBG_WATCH  */
-#line 3489 "yacc/parser.yy"
+#line 3493 "yacc/parser.yy"
                             {
                                 cerr << "Command: `watch <precondition>'. Shortcut `s'" << endl << endl;
                                 cerr << "Description: Defines a condition where the debugger will stop." << endl;
                                 cerr << "If ithe watch is enabled, the debugger will stop every time the condition produce one or more valid unifications." << endl;
                                 cerr << "See also: `break', `disable', `enable'." << endl;
                             }
-#line 6281 "generated/parser.cpp"
+#line 6287 "generated/parser.cpp"
     break;
 
   case 362: /* help: DBG_HELP DBG_BREAKPOINT  */
-#line 3496 "yacc/parser.yy"
+#line 3500 "yacc/parser.yy"
                             {
                                 cerr << "Command: `break'. Shortcut `b'" << endl << endl;
                                 cerr << "Description: Manages the stablished breakpoints." << endl;
@@ -6290,51 +6296,51 @@ yyreduce:
                                 cerr << "\t`break <predicate>':\tDefines a new breakpoint. <predcate> can be a task definition or a simple predicate." << endl;
                                 cerr << "See also: `watch', `disable', `enable'." << endl;
                             }
-#line 6294 "generated/parser.cpp"
+#line 6300 "generated/parser.cpp"
     break;
 
   case 363: /* help: DBG_HELP DBG_EVAL  */
-#line 3505 "yacc/parser.yy"
+#line 3509 "yacc/parser.yy"
                             {
                                 cerr << "Command: `eval <precondition>'." << endl << endl;
                                 cerr << "Description: Evaluates the given expression and prints the produced unifications." << endl;
                             }
-#line 6303 "generated/parser.cpp"
+#line 6309 "generated/parser.cpp"
     break;
 
   case 364: /* help: DBG_HELP DBG_APPLY  */
-#line 3510 "yacc/parser.yy"
+#line 3514 "yacc/parser.yy"
                             {
                                 cerr << "Command: `apply <effect>'." << endl << endl;
                                 cerr << "Description: Applies the given effect." << endl;
                                 cerr << "Be cautious with this command is dangerous." << endl;
                                 cerr << "See also: `eval'." << endl;
                             }
-#line 6314 "generated/parser.cpp"
+#line 6320 "generated/parser.cpp"
     break;
 
   case 365: /* print: DBG_PRINT DBG_STATE  */
-#line 3519 "yacc/parser.yy"
+#line 3523 "yacc/parser.yy"
                             {
                                 debugger->printState();
                             }
-#line 6322 "generated/parser.cpp"
-    break;
-
-  case 366: /* $@48: %empty  */
-#line 3522 "yacc/parser.yy"
-                                        {inDebugContext=false;context=new LDictionary();}
 #line 6328 "generated/parser.cpp"
     break;
 
-  case 367: /* $@49: %empty  */
-#line 3522 "yacc/parser.yy"
-                                                                                                                   {inDebugContext=true; delete context; context=0;}
+  case 366: /* $@48: %empty  */
+#line 3526 "yacc/parser.yy"
+                                        {inDebugContext=false;context=new LDictionary();}
 #line 6334 "generated/parser.cpp"
     break;
 
+  case 367: /* $@49: %empty  */
+#line 3526 "yacc/parser.yy"
+                                                                                                                   {inDebugContext=true; delete context; context=0;}
+#line 6340 "generated/parser.cpp"
+    break;
+
   case 368: /* print: DBG_PRINT $@48 simple_formula_term_goal $@49  */
-#line 3523 "yacc/parser.yy"
+#line 3527 "yacc/parser.yy"
                             {
                                 LiteralGoal * lg = (LiteralGoal *) (yyvsp[-1].otype);
                                 if((yyvsp[-1].otype)){
@@ -6342,81 +6348,81 @@ yyreduce:
                                 delete lg;
                                 }
                             }
-#line 6346 "generated/parser.cpp"
+#line 6352 "generated/parser.cpp"
     break;
 
   case 369: /* print: DBG_PRINT DBG_AGENDA  */
-#line 3531 "yacc/parser.yy"
+#line 3535 "yacc/parser.yy"
                             {
                                 debugger->printAgenda();
                             }
-#line 6354 "generated/parser.cpp"
+#line 6360 "generated/parser.cpp"
     break;
 
   case 370: /* print: DBG_PRINT DBG_PLAN  */
-#line 3535 "yacc/parser.yy"
+#line 3539 "yacc/parser.yy"
                             {
                                 debugger->printPlan();
                             }
-#line 6362 "generated/parser.cpp"
+#line 6368 "generated/parser.cpp"
     break;
 
   case 371: /* print: DBG_PRINT DBG_OPTIONS  */
-#line 3539 "yacc/parser.yy"
+#line 3543 "yacc/parser.yy"
                             {
                                 debugger->printOptions();
                             }
-#line 6370 "generated/parser.cpp"
+#line 6376 "generated/parser.cpp"
     break;
 
   case 372: /* print: DBG_PRINT DBG_TERMTABLE  */
-#line 3543 "yacc/parser.yy"
+#line 3547 "yacc/parser.yy"
                             {
                                 debugger->printTermtable();
                             }
-#line 6378 "generated/parser.cpp"
+#line 6384 "generated/parser.cpp"
     break;
 
   case 373: /* print: DBG_PRINT DBG_TASKS  */
-#line 3547 "yacc/parser.yy"
+#line 3551 "yacc/parser.yy"
                         {
                                 debugger->printTasks();
                         }
-#line 6386 "generated/parser.cpp"
+#line 6392 "generated/parser.cpp"
     break;
 
   case 374: /* print: DBG_PRINT DBG_PREDICATES  */
-#line 3551 "yacc/parser.yy"
+#line 3555 "yacc/parser.yy"
                         {
                                 debugger->printPredicates();
                         }
-#line 6394 "generated/parser.cpp"
+#line 6400 "generated/parser.cpp"
     break;
 
   case 375: /* display: DBG_DISPLAY DBG_STATE  */
-#line 3557 "yacc/parser.yy"
+#line 3561 "yacc/parser.yy"
                             {
                                 DisplayElement * de = new DisplayElement();
                                 de->name = "state";
                                 debugger->displaySymbol(de);
                             }
-#line 6404 "generated/parser.cpp"
-    break;
-
-  case 376: /* $@50: %empty  */
-#line 3562 "yacc/parser.yy"
-                                          {inDebugContext=false;context= new LDictionary();}
 #line 6410 "generated/parser.cpp"
     break;
 
-  case 377: /* $@51: %empty  */
-#line 3562 "yacc/parser.yy"
-                                                                                                                      {inDebugContext=true; delete context; context=0;}
+  case 376: /* $@50: %empty  */
+#line 3566 "yacc/parser.yy"
+                                          {inDebugContext=false;context= new LDictionary();}
 #line 6416 "generated/parser.cpp"
     break;
 
+  case 377: /* $@51: %empty  */
+#line 3566 "yacc/parser.yy"
+                                                                                                                      {inDebugContext=true; delete context; context=0;}
+#line 6422 "generated/parser.cpp"
+    break;
+
   case 378: /* display: DBG_DISPLAY $@50 simple_formula_term_goal $@51  */
-#line 3563 "yacc/parser.yy"
+#line 3567 "yacc/parser.yy"
                             {
                                 DisplayElement * de = new DisplayElement();
                                 if((yyvsp[-1].otype)){
@@ -6426,212 +6432,212 @@ yyreduce:
                                 else
                                 delete de;
                             }
-#line 6430 "generated/parser.cpp"
+#line 6436 "generated/parser.cpp"
     break;
 
   case 379: /* display: DBG_DISPLAY DBG_AGENDA  */
-#line 3573 "yacc/parser.yy"
+#line 3577 "yacc/parser.yy"
                             {
                                 DisplayElement * de = new DisplayElement();
                                 de->name = "agenda";
                                 debugger->displaySymbol(de);
                             }
-#line 6440 "generated/parser.cpp"
+#line 6446 "generated/parser.cpp"
     break;
 
   case 380: /* display: DBG_DISPLAY DBG_PLAN  */
-#line 3579 "yacc/parser.yy"
+#line 3583 "yacc/parser.yy"
                             {
                                 DisplayElement * de = new DisplayElement();
                                 de->name = "plan";
                                 debugger->displaySymbol(de);
                             }
-#line 6450 "generated/parser.cpp"
+#line 6456 "generated/parser.cpp"
     break;
 
   case 381: /* display: DBG_DISPLAY  */
-#line 3585 "yacc/parser.yy"
+#line 3589 "yacc/parser.yy"
                             {
                                 debugger->printDisplays();
                             }
-#line 6458 "generated/parser.cpp"
+#line 6464 "generated/parser.cpp"
     break;
 
   case 382: /* display: DBG_DISPLAY PDDL_DNUMBER  */
-#line 3589 "yacc/parser.yy"
+#line 3593 "yacc/parser.yy"
                             {
                                 debugger->display((int)(yyvsp[0].type_number));
                             }
-#line 6466 "generated/parser.cpp"
+#line 6472 "generated/parser.cpp"
     break;
 
   case 383: /* display: DBG_DISPLAY DBG_TERMTABLE  */
-#line 3593 "yacc/parser.yy"
+#line 3597 "yacc/parser.yy"
                             {
                                 DisplayElement * de = new DisplayElement();
                                 de->name = "termtable";
                                 debugger->displaySymbol(de);
                             }
-#line 6476 "generated/parser.cpp"
+#line 6482 "generated/parser.cpp"
     break;
 
   case 384: /* plot: DBG_PLOT DBG_PLAN  */
-#line 3601 "yacc/parser.yy"
+#line 3605 "yacc/parser.yy"
                             {
                                 debugger->plotPlan();
                             }
-#line 6484 "generated/parser.cpp"
+#line 6490 "generated/parser.cpp"
     break;
 
   case 385: /* plot: DBG_PLOT DBG_CAUSAL  */
-#line 3605 "yacc/parser.yy"
+#line 3609 "yacc/parser.yy"
                             {
                                 debugger->plotCausal();
                             }
-#line 6492 "generated/parser.cpp"
+#line 6498 "generated/parser.cpp"
     break;
 
   case 386: /* undisplay: DBG_UNDISPLAY PDDL_DNUMBER  */
-#line 3610 "yacc/parser.yy"
+#line 3614 "yacc/parser.yy"
                             {
                                 debugger->undisplay((int)(yyvsp[0].type_number));
                             }
-#line 6500 "generated/parser.cpp"
+#line 6506 "generated/parser.cpp"
     break;
 
   case 387: /* set: DBG_SET DBG_VIEWER  */
-#line 3617 "yacc/parser.yy"
+#line 3621 "yacc/parser.yy"
                             {
                                 cerr << debugger->viewerCommand << endl;
                             }
-#line 6508 "generated/parser.cpp"
+#line 6514 "generated/parser.cpp"
     break;
 
   case 388: /* set: DBG_SET DBG_VIEWER EQUAL DBG_PATH  */
-#line 3621 "yacc/parser.yy"
+#line 3625 "yacc/parser.yy"
                             {
                                 debugger->viewerCommand = (yyvsp[0].type_string);
                             }
-#line 6516 "generated/parser.cpp"
+#line 6522 "generated/parser.cpp"
     break;
 
   case 389: /* set: DBG_SET DBG_TMPDIR  */
-#line 3625 "yacc/parser.yy"
+#line 3629 "yacc/parser.yy"
                             {
                                 cerr << debugger->tmpdir << endl;
                             }
-#line 6524 "generated/parser.cpp"
+#line 6530 "generated/parser.cpp"
     break;
 
   case 390: /* set: DBG_SET DBG_TMPDIR EQUAL DBG_PATH  */
-#line 3629 "yacc/parser.yy"
+#line 3633 "yacc/parser.yy"
                             {
                                 debugger->tmpdir = (yyvsp[0].type_string);
                             }
-#line 6532 "generated/parser.cpp"
+#line 6538 "generated/parser.cpp"
     break;
 
   case 391: /* set: DBG_SET DBG_DOTPATH  */
-#line 3633 "yacc/parser.yy"
+#line 3637 "yacc/parser.yy"
                             {
                                 cerr << debugger->dotPath << endl;
                             }
-#line 6540 "generated/parser.cpp"
+#line 6546 "generated/parser.cpp"
     break;
 
   case 392: /* set: DBG_SET DBG_DOTPATH EQUAL DBG_PATH  */
-#line 3637 "yacc/parser.yy"
+#line 3641 "yacc/parser.yy"
                             {
                                 debugger->dotPath = (yyvsp[0].type_string);
                             }
-#line 6548 "generated/parser.cpp"
+#line 6554 "generated/parser.cpp"
     break;
 
   case 393: /* set: DBG_SET DBG_VERBOSITY  */
-#line 3641 "yacc/parser.yy"
+#line 3645 "yacc/parser.yy"
                         {
-                                cerr << current_plan->FLAG_VERBOSE << endl;
+                                cerr << engine->getCurrentPlan()->FLAG_VERBOSE << endl;
                         }
-#line 6556 "generated/parser.cpp"
+#line 6562 "generated/parser.cpp"
     break;
 
   case 394: /* set: DBG_SET DBG_VERBOSITY EQUAL PDDL_DNUMBER  */
-#line 3645 "yacc/parser.yy"
+#line 3649 "yacc/parser.yy"
                         {
                                 if((yyvsp[0].type_number) >= 0 && (yyvsp[0].type_number) <= 3)
-                                current_plan->FLAG_VERBOSE = (int) (yyvsp[0].type_number);
+                                engine->getCurrentPlan()->FLAG_VERBOSE = (int) (yyvsp[0].type_number);
                         }
-#line 6565 "generated/parser.cpp"
+#line 6571 "generated/parser.cpp"
     break;
 
   case 395: /* breakpoint: DBG_BREAKPOINT  */
-#line 3652 "yacc/parser.yy"
+#line 3656 "yacc/parser.yy"
                             {
                                 debugger->printBreakpoints();
                             }
-#line 6573 "generated/parser.cpp"
-    break;
-
-  case 396: /* $@52: %empty  */
-#line 3655 "yacc/parser.yy"
-                                        {inDebugContext=false;context= new LDictionary();}
 #line 6579 "generated/parser.cpp"
     break;
 
-  case 397: /* $@53: %empty  */
-#line 3655 "yacc/parser.yy"
-                                                                                                    {inDebugContext=true;delete context; context=0;}
+  case 396: /* $@52: %empty  */
+#line 3659 "yacc/parser.yy"
+                                        {inDebugContext=false;context= new LDictionary();}
 #line 6585 "generated/parser.cpp"
     break;
 
+  case 397: /* $@53: %empty  */
+#line 3659 "yacc/parser.yy"
+                                                                                                    {inDebugContext=true;delete context; context=0;}
+#line 6591 "generated/parser.cpp"
+    break;
+
   case 398: /* breakpoint: DBG_WATCH $@52 goal_def $@53  */
-#line 3656 "yacc/parser.yy"
+#line 3660 "yacc/parser.yy"
                             {
                                 DisplayElement * de = new DisplayElement();
                                 de->goal = (Goal *) (yyvsp[-1].otype);
                                 debugger->setBreakpoint(de);
                             }
-#line 6595 "generated/parser.cpp"
+#line 6601 "generated/parser.cpp"
     break;
 
   case 399: /* breakpoint: DBG_BREAKPOINT PDDL_DNUMBER  */
-#line 3662 "yacc/parser.yy"
+#line 3666 "yacc/parser.yy"
                             {
                                 debugger->printBreakpoint((int)(yyvsp[0].type_number));
                             }
-#line 6603 "generated/parser.cpp"
+#line 6609 "generated/parser.cpp"
     break;
 
   case 400: /* breakpoint: DBG_ENABLE PDDL_DNUMBER  */
-#line 3666 "yacc/parser.yy"
+#line 3670 "yacc/parser.yy"
                         {
                                 debugger->enableBreakpoint((int) (yyvsp[0].type_number));
                         }
-#line 6611 "generated/parser.cpp"
+#line 6617 "generated/parser.cpp"
     break;
 
   case 401: /* breakpoint: DBG_DISABLE PDDL_DNUMBER  */
-#line 3670 "yacc/parser.yy"
+#line 3674 "yacc/parser.yy"
                         {
                                 debugger->disableBreakpoint((int) (yyvsp[0].type_number));
                         }
-#line 6619 "generated/parser.cpp"
-    break;
-
-  case 402: /* $@54: %empty  */
-#line 3673 "yacc/parser.yy"
-                                             {inDebugContext=false;context= new LDictionary();}
 #line 6625 "generated/parser.cpp"
     break;
 
-  case 403: /* $@55: %empty  */
-#line 3673 "yacc/parser.yy"
-                                                                                                                                   {inDebugContext=true; delete context; context=0;}
+  case 402: /* $@54: %empty  */
+#line 3677 "yacc/parser.yy"
+                                             {inDebugContext=false;context= new LDictionary();}
 #line 6631 "generated/parser.cpp"
     break;
 
+  case 403: /* $@55: %empty  */
+#line 3677 "yacc/parser.yy"
+                                                                                                                                   {inDebugContext=true; delete context; context=0;}
+#line 6637 "generated/parser.cpp"
+    break;
+
   case 404: /* breakpoint: DBG_BREAKPOINT $@54 simple_formula_term_goal met_name $@55  */
-#line 3674 "yacc/parser.yy"
+#line 3678 "yacc/parser.yy"
                         {
                                 DisplayElement * de = new DisplayElement();
                                 de->goal = (Goal *) (yyvsp[-2].otype);
@@ -6646,83 +6652,83 @@ yyreduce:
                                 delete de;
                                 }
                         }
-#line 6650 "generated/parser.cpp"
+#line 6656 "generated/parser.cpp"
     break;
 
   case 405: /* met_name: %empty  */
-#line 3691 "yacc/parser.yy"
+#line 3695 "yacc/parser.yy"
                         {
                                 (yyval.otype) = 0;
                         }
-#line 6658 "generated/parser.cpp"
+#line 6664 "generated/parser.cpp"
     break;
 
   case 406: /* met_name: PDDL_NAME  */
-#line 3695 "yacc/parser.yy"
+#line 3699 "yacc/parser.yy"
                         {
                                 (yyval.otype) = new string((yyvsp[0].type_string));
                         }
-#line 6666 "generated/parser.cpp"
-    break;
-
-  case 407: /* $@56: %empty  */
-#line 3699 "yacc/parser.yy"
-                                          {inDebugContext=false;context= new LDictionary();}
 #line 6672 "generated/parser.cpp"
     break;
 
-  case 408: /* $@57: %empty  */
-#line 3699 "yacc/parser.yy"
-                                                                                                      {inDebugContext=true;delete context; context=0;}
+  case 407: /* $@56: %empty  */
+#line 3703 "yacc/parser.yy"
+                                          {inDebugContext=false;context= new LDictionary();}
 #line 6678 "generated/parser.cpp"
     break;
 
+  case 408: /* $@57: %empty  */
+#line 3703 "yacc/parser.yy"
+                                                                                                      {inDebugContext=true;delete context; context=0;}
+#line 6684 "generated/parser.cpp"
+    break;
+
   case 409: /* eval: DBG_EVAL $@56 goal_def $@57  */
-#line 3700 "yacc/parser.yy"
+#line 3704 "yacc/parser.yy"
                             {
                                 debugger->eval((Goal *) (yyvsp[-1].otype));
                                 if((yyvsp[-1].otype))
                                 delete (Goal *) (yyvsp[-1].otype);
                             }
-#line 6688 "generated/parser.cpp"
-    break;
-
-  case 410: /* $@58: %empty  */
-#line 3707 "yacc/parser.yy"
-                                            {inDebugContext=false;context= new LDictionary();}
 #line 6694 "generated/parser.cpp"
     break;
 
-  case 411: /* $@59: %empty  */
-#line 3707 "yacc/parser.yy"
-                                                                                                      {inDebugContext=true;delete context; context=0;}
+  case 410: /* $@58: %empty  */
+#line 3711 "yacc/parser.yy"
+                                            {inDebugContext=false;context= new LDictionary();}
 #line 6700 "generated/parser.cpp"
     break;
 
+  case 411: /* $@59: %empty  */
+#line 3711 "yacc/parser.yy"
+                                                                                                      {inDebugContext=true;delete context; context=0;}
+#line 6706 "generated/parser.cpp"
+    break;
+
   case 412: /* apply: DBG_APPLY $@58 effect $@59  */
-#line 3708 "yacc/parser.yy"
+#line 3712 "yacc/parser.yy"
                             {
                                 debugger->apply((Effect *) (yyvsp[-1].otype));
                                 if((yyvsp[-1].otype))
                                 delete (Effect *) (yyvsp[-1].otype);
                             }
-#line 6710 "generated/parser.cpp"
-    break;
-
-  case 413: /* $@60: %empty  */
-#line 3716 "yacc/parser.yy"
-                                         {inDebugContext=false;context = new LDictionary();}
 #line 6716 "generated/parser.cpp"
     break;
 
-  case 414: /* $@61: %empty  */
-#line 3716 "yacc/parser.yy"
-                                                                                                                      {inDebugContext=true; delete context; context=0;}
+  case 413: /* $@60: %empty  */
+#line 3720 "yacc/parser.yy"
+                                         {inDebugContext=false;context = new LDictionary();}
 #line 6722 "generated/parser.cpp"
     break;
 
+  case 414: /* $@61: %empty  */
+#line 3720 "yacc/parser.yy"
+                                                                                                                      {inDebugContext=true; delete context; context=0;}
+#line 6728 "generated/parser.cpp"
+    break;
+
   case 415: /* describe: DBG_DESCRIBE $@60 simple_formula_term_goal $@61  */
-#line 3717 "yacc/parser.yy"
+#line 3721 "yacc/parser.yy"
                             {
 
                                 DisplayElement * de = new DisplayElement();
@@ -6732,41 +6738,41 @@ yyreduce:
                                 }
                                 delete de;
                             }
-#line 6736 "generated/parser.cpp"
+#line 6742 "generated/parser.cpp"
     break;
 
   case 416: /* $@62: %empty  */
-#line 3729 "yacc/parser.yy"
+#line 3733 "yacc/parser.yy"
                         {
                                 string * nameLit = (string *) (yyvsp[0].otype);
                                 LiteralGoal * lit=0;
                                 Meta * mt = 0;
                                 // buscamos si el literal ya est� definido en el diccionario de
                                 // nombres de literales (deber�a estarlo)
-                                ldictionaryit posit = SearchDictionary(&(parser_api->domain->ldictionary),nameLit->c_str());
-                                if(posit != (parser_api->domain->ldictionary).end()) {
-                                lit = new LiteralGoal(posit->second,parser_api->domain->metainfo.size());
-                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                parser_api->domain->metainfo.push_back(mt);
+                                ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),nameLit->c_str());
+                                if(posit != (engine->getDomain()->ldictionary).end()) {
+                                lit = new LiteralGoal(engine, posit->second,engine->getDomain()->metainfo.size());
+                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                engine->getDomain()->metainfo.push_back(mt);
                                 }
                                 else
                                 {
                                 snprintf(parerr,256,"Undefined name: `%s'.",nameLit->c_str());
-                                yyerror(parerr);
-                                lit = new LiteralGoal(idCounter,parser_api->domain->metainfo.size());
-                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),parser_api->fileid);
-                                parser_api->domain->metainfo.push_back(mt);
-                                (parser_api->domain->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
+                                yyerror(engine, papi, parerr);
+                                lit = new LiteralGoal(engine, engine->currentId(),engine->getDomain()->metainfo.size());
+                                mt = new Meta(nameLit->c_str(),lexer->getLineNumber(),papi->fileid);
+                                engine->getDomain()->metainfo.push_back(mt);
+                                (engine->getDomain()->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
                                 }
                                 container = lit;
                                 delete nameLit;
                                 contador = 0;
                                 }
-#line 6766 "generated/parser.cpp"
+#line 6772 "generated/parser.cpp"
     break;
 
   case 417: /* simple_formula_term_goal: LEFTPAR term_name $@62 term_list RIGHTPAR  */
-#line 3755 "yacc/parser.yy"
+#line 3759 "yacc/parser.yy"
                                 {
                                 LiteralGoal * lit= (LiteralGoal *) container;
                                 container = 0;
@@ -6774,45 +6780,45 @@ yyreduce:
                                 // busco en el dominio los literales con el nombre capturado
                                   // y el n�mero de argumentos adecuado
                                   // Esto sirve para poner los tipos seg�n est�n definidos en la tabla de literales.
-                                int id = SearchDictionary(&(parser_api->domain->ldictionary),lit->getName())->second;
-                                  LiteralTableRange r = parser_api->domain->getLiteralRange(id);
+                                int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
+                                  LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                 bool unificacion=false;
                                 vector<Literal *> candidates;
                                   for(literaltablecit i = r.first; i != r.second && !unificacion; i++)
                                   {
                                 candidates.push_back((*i).second);
-                                     if(unify((*i).second->getParameters(),lit->getParameters())){
+                                     if(unify(engine, (*i).second->getParameters(),lit->getParameters())){
                                         unificacion=true;
                                      }
                                   }
-                                  TaskTableRange tr = parser_api->domain->getTaskRange(id);
+                                  TaskTableRange tr = engine->getDomain()->getTaskRange(id);
                                 vector<Task *> candidates2;
                                   for(tasktablecit k = tr.first; k != tr.second && !unificacion; k++)
                                   {
                                 candidates2.push_back((*k).second);
-                                     if(unify((*k).second->getParameters(),lit->getParameters())){
+                                     if(unify(engine, (*k).second->getParameters(),lit->getParameters())){
                                         unificacion=true;
                                      }
                                   }
                                 if(!unificacion){
                                 snprintf(parerr,256,"No matching predicate or action for: `%s'.",lit->toString());
-                                yyerror(parerr);
+                                yyerror(engine, papi, parerr);
                                 if(candidates.size() > 0) {
-                                        *errflow << "Possible candidate predicates:" << endl;
+                                        *engine->err() << "Possible candidate predicates:" << endl;
                                         vector<Literal *>::const_iterator j;
                                         for(j=candidates.begin();j!=candidates.end();j++) {
-                                        SearchLineInfo sli((*j)->getMetaId());
-                                        (*j)->printL(errflow,0);
-                                        *errflow << endl;
+                                        SearchLineInfo sli(papi, (*j)->getMetaId());
+                                        (*j)->printL(engine->err(),0);
+                                        *engine->err() << endl;
                                         }
                                 }
                                 if(candidates2.size() > 0) {
-                                        *errflow << "Possible candidate tasks:" << endl;
+                                        *engine->err() << "Possible candidate tasks:" << endl;
                                         vector<Task *>::const_iterator j;
                                         for(j=candidates2.begin();j!=candidates2.end();j++) {
-                                        SearchLineInfo sli((*j)->getMetaId());
-                                        (*j)->printHead(errflow);
-                                        *errflow << endl;
+                                        SearchLineInfo sli(papi, (*j)->getMetaId());
+                                        (*j)->printHead(engine->err());
+                                        *engine->err() << endl;
                                         }
                                 }
                                 delete lit;
@@ -6820,117 +6826,117 @@ yyreduce:
                                 }
                                 (yyval.otype) = lit;
                                 }
-#line 6824 "generated/parser.cpp"
+#line 6830 "generated/parser.cpp"
     break;
 
   case 423: /* customization_element: LEFTPAR EQUAL TIMEUNIT time_unit RIGHTPAR  */
-#line 3822 "yacc/parser.yy"
+#line 3826 "yacc/parser.yy"
                                 {
-                                parser_api->setFlagTUnit((TimeUnit) (yyvsp[-1].type_number));
+                                papi->setFlagTUnit((TimeUnit) (yyvsp[-1].type_number));
                                 }
-#line 6832 "generated/parser.cpp"
+#line 6838 "generated/parser.cpp"
     break;
 
   case 424: /* customization_element: LEFTPAR EQUAL TIMEFORMAT HTN_TEXT RIGHTPAR  */
-#line 3826 "yacc/parser.yy"
+#line 3830 "yacc/parser.yy"
                                 {
-                                parser_api->setTFormat((yyvsp[-1].type_string));
+                                papi->setTFormat((yyvsp[-1].type_string));
                                 }
-#line 6840 "generated/parser.cpp"
+#line 6846 "generated/parser.cpp"
     break;
 
   case 425: /* customization_element: LEFTPAR EQUAL TIMEHORIZON PDDL_DNUMBER RIGHTPAR  */
-#line 3830 "yacc/parser.yy"
+#line 3834 "yacc/parser.yy"
                                 {
-                                parser_api->setMTHorizon((int) rint((yyvsp[-1].type_number)));
+                                papi->setMTHorizon((int) rint((yyvsp[-1].type_number)));
                                 }
-#line 6848 "generated/parser.cpp"
+#line 6854 "generated/parser.cpp"
     break;
 
   case 426: /* customization_element: LEFTPAR EQUAL RELTIMEHORIZON PDDL_DNUMBER RIGHTPAR  */
-#line 3834 "yacc/parser.yy"
+#line 3838 "yacc/parser.yy"
                                 {
-                                parser_api->setRTHorizon((int) rint((yyvsp[-1].type_number)));
+                                papi->setRTHorizon((int) rint((yyvsp[-1].type_number)));
                                 }
-#line 6856 "generated/parser.cpp"
+#line 6862 "generated/parser.cpp"
     break;
 
   case 427: /* customization_element: LEFTPAR EQUAL TIMESTART PDDL_DNUMBER RIGHTPAR  */
-#line 3838 "yacc/parser.yy"
+#line 3842 "yacc/parser.yy"
                                 {
-                                if(parser_api->getTStart() != 0){
+                                if(papi->getTStart() != 0){
                                         snprintf(parerr,256,":time-start redefinition.");
-                                        yyerror(parerr);
+                                        yyerror(engine, papi, parerr);
                                 }
-                                parser_api->setTStart((time_t) (yyvsp[-1].type_number));
+                                papi->setTStart((time_t) (yyvsp[-1].type_number));
                                 }
-#line 6868 "generated/parser.cpp"
+#line 6874 "generated/parser.cpp"
     break;
 
   case 428: /* python_init: LEFTPAR PYTHON_INIT code RIGHTPAR  */
-#line 3847 "yacc/parser.yy"
+#line 3851 "yacc/parser.yy"
                                 {
 #ifdef PYTHON_FOUND
-                                if(parser_api->wpython.loadStr((yyvsp[-1].type_string))){
-                                        yyerror("While parsing :pyinit.");
+                                if(papi->wpython.loadStr((yyvsp[-1].type_string))){
+                                        yyerror(engine, papi, "While parsing :pyinit.");
                                 }
 #else
-                                yyerror("Parser compiled without Python support. Install python and recompile.");
+                                yyerror(engine, papi, "Parser compiled without Python support. Install python and recompile.");
 #endif
                                 }
-#line 6882 "generated/parser.cpp"
+#line 6888 "generated/parser.cpp"
     break;
 
   case 429: /* time_unit: THOURS  */
-#line 3858 "yacc/parser.yy"
+#line 3862 "yacc/parser.yy"
                                 {
                                 (yyval.type_number) = TU_HOURS;
                                 }
-#line 6890 "generated/parser.cpp"
+#line 6896 "generated/parser.cpp"
     break;
 
   case 430: /* time_unit: TMINUTES  */
-#line 3862 "yacc/parser.yy"
+#line 3866 "yacc/parser.yy"
                                 {
                                 (yyval.type_number) = TU_MINUTES;
                                 }
-#line 6898 "generated/parser.cpp"
+#line 6904 "generated/parser.cpp"
     break;
 
   case 431: /* time_unit: TSECONDS  */
-#line 3866 "yacc/parser.yy"
+#line 3870 "yacc/parser.yy"
                                 {
                                 (yyval.type_number) = TU_SECONDS;
                                 }
-#line 6906 "generated/parser.cpp"
+#line 6912 "generated/parser.cpp"
     break;
 
   case 432: /* time_unit: TDAYS  */
-#line 3870 "yacc/parser.yy"
+#line 3874 "yacc/parser.yy"
                                 {
                                 (yyval.type_number) = TU_DAYS;
                                 }
-#line 6914 "generated/parser.cpp"
+#line 6920 "generated/parser.cpp"
     break;
 
   case 433: /* time_unit: TYEARS  */
-#line 3874 "yacc/parser.yy"
+#line 3878 "yacc/parser.yy"
                                 {
                                 (yyval.type_number) = TU_YEARS;
                                 }
-#line 6922 "generated/parser.cpp"
+#line 6928 "generated/parser.cpp"
     break;
 
   case 434: /* time_unit: TMONTHS  */
-#line 3878 "yacc/parser.yy"
+#line 3882 "yacc/parser.yy"
                                 {
                                 (yyval.type_number) = TU_MONTHS;
                                 }
-#line 6930 "generated/parser.cpp"
+#line 6936 "generated/parser.cpp"
     break;
 
 
-#line 6934 "generated/parser.cpp"
+#line 6940 "generated/parser.cpp"
 
       default: break;
     }
@@ -7004,7 +7010,7 @@ yyerrlab:
                 yysyntax_error_status = YYENOMEM;
               }
           }
-        yyerror (yymsgp);
+        yyerror (engine, papi, yymsgp);
         if (yysyntax_error_status == YYENOMEM)
           YYNOMEM;
       }
@@ -7024,7 +7030,7 @@ yyerrlab:
       else
         {
           yydestruct ("Error: discarding",
-                      yytoken, &yylval);
+                      yytoken, &yylval, engine, papi);
           yychar = YYEMPTY;
         }
     }
@@ -7080,7 +7086,7 @@ yyerrlab1:
 
 
       yydestruct ("Error: popping",
-                  YY_ACCESSING_SYMBOL (yystate), yyvsp);
+                  YY_ACCESSING_SYMBOL (yystate), yyvsp, engine, papi);
       YYPOPSTACK (1);
       yystate = *yyssp;
       YY_STACK_PRINT (yyss, yyssp);
@@ -7118,7 +7124,7 @@ yyabortlab:
 | yyexhaustedlab -- YYNOMEM (memory exhaustion) comes here.  |
 `-----------------------------------------------------------*/
 yyexhaustedlab:
-  yyerror (YY_("memory exhausted"));
+  yyerror (engine, papi, YY_("memory exhausted"));
   yyresult = 2;
   goto yyreturnlab;
 
@@ -7133,7 +7139,7 @@ yyreturnlab:
          user semantic actions for why this is necessary.  */
       yytoken = YYTRANSLATE (yychar);
       yydestruct ("Cleanup: discarding lookahead",
-                  yytoken, &yylval);
+                  yytoken, &yylval, engine, papi);
     }
   /* Do not reclaim the symbols of the rule whose action triggered
      this YYABORT or YYACCEPT.  */
@@ -7142,7 +7148,7 @@ yyreturnlab:
   while (yyssp != yyss)
     {
       yydestruct ("Cleanup: popping",
-                  YY_ACCESSING_SYMBOL (+*yyssp), yyvsp);
+                  YY_ACCESSING_SYMBOL (+*yyssp), yyvsp, engine, papi);
       YYPOPSTACK (1);
     }
 #ifndef yyoverflow
@@ -7154,5 +7160,5 @@ yyreturnlab:
   return yyresult;
 }
 
-#line 3882 "yacc/parser.yy"
+#line 3886 "yacc/parser.yy"
 

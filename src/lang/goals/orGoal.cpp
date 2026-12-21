@@ -4,8 +4,8 @@
 #include "hpdl/lang/goals/goal.hh"
 #include "hpdl/planner/state.hh"
 
-OrGoal::OrGoal(const OrGoal * ag)
-    :ContainerGoal(ag)
+OrGoal::OrGoal(Engine * e, const OrGoal * ag)
+    : SessionObject(e), ContainerGoal(e, ag)
 {
     for_each(ag->goals.begin(),ag->goals.end(),CloneV<Goal>(&goals));
 }
@@ -18,7 +18,7 @@ OrGoal::~OrGoal(void)
 
 Expression * OrGoal::clone(void) const
 {
-    return new OrGoal(this);
+    return new OrGoal(engine, this);
 }
 
 void OrGoal::print(ostream * os, int indent) const
@@ -69,13 +69,6 @@ UnifierTable * OrGoal::getUnifiers(const State * state, const Unifier * context,
     if((!getPolarity() || !inheritPolarity) && (!(!getPolarity() && !inheritPolarity)))
         pol = false;
 
-    /*state->print(errflow);
-    *errflow << "--------------" << endl;*/
-
-    /**errflow << endl << "--------------" << endl;
-    aux->print(errflow);
-    *errflow << endl << "--------------" << endl; */
-
     Protection  p;
     if(time){
 	p.first = time->evalStart(context,state);
@@ -125,7 +118,7 @@ UnifierTable * OrGoal::getUnifiers(const State * state, const Unifier * context,
 	if(context)
 	    ret->addUnifier(context->clone());
 	else
-	    ret->addUnifier(new Unifier());
+	    ret->addUnifier(new Unifier(engine));
 	return ret;
     }
 }

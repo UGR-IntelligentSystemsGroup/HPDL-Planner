@@ -35,7 +35,7 @@ public:
   /*!
    * Constructor por defecto.
    */
-  TaskNetwork(void);
+  explicit TaskNetwork(Engine * e = 0);
 
   /**
    * Construye una red de tareas a partir de un vector
@@ -44,20 +44,20 @@ public:
    \param vt el vector de tareas
    \param parallel construirlas en paralelo o no
    */
-  TaskNetwork(vector<Task *> * vt, bool parallel);
+  TaskNetwork(Engine * e, vector<Task *> * vt, bool parallel);
 
   /*!
    Construye una red de tareas con una sola tarea
    la dada como argumento
    \param t la tarea
    */
-  TaskNetwork(Task * t);
+  TaskNetwork(Engine * e, Task * t);
 
   /*!
    * Constructor de copia.
    * \param other red de tareas a clonar.
    */
-  TaskNetwork(const TaskNetwork * other);
+  TaskNetwork(Engine * e, const TaskNetwork * other);
 
   /**
     @brief A�ade una nueva tarea a la red de tareas.

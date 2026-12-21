@@ -8,13 +8,13 @@
 
 #define eqpair(a,b) ((a).first == (b).first && (a).second == (b).second)
 
-Unifier::Unifier(void){
+Unifier::Unifier(Engine * e) : SessionObject(e) {
     cltable = 0;
     typeSubstitutions = 0;
 };
 
-Unifier::Unifier(const Unifier * other)
-    :substitutions(other->substitutions)
+Unifier::Unifier(Engine * e, const Unifier * other)
+    : SessionObject(e), substitutions(other->substitutions)
 {
     cltable = 0;
     typeSubstitutions = 0;
@@ -54,7 +54,7 @@ Unifier::~Unifier(void){
 };
 
 Unifier * Unifier::clone(void) const{
-    return new Unifier(this);
+    return new Unifier(engine, this);
 };
 
 struct HasKey{
@@ -76,13 +76,14 @@ bool Unifier::getSubstitution(int i, pkey * p) const{
 
 struct HasStr{
     const char * s;
-    HasStr(const char * v){s=v;};
+    Engine * engine;
+    HasStr(const char * v, Engine * e){s=v; engine=e;};
     bool operator()(const pair<int,pair<int,float> > & element)
-    { return strcasecmp(parser_api->termtable->getVariable(element.first)->getName(),s) == 0;};
+    { return strcasecmp(engine->getTermTable()->getVariable(element.first)->getName(),s) == 0;};
 };
 
 bool Unifier::getSubstitution(const char * v, pkey * p) const{
-   subscit j = find_if(substitutions.begin(),substitutions.end(),HasStr(v));
+   subscit j = find_if(substitutions.begin(),substitutions.end(),HasStr(v, engine));
    if(j == substitutions.end())
        return false;
    else {
@@ -123,14 +124,15 @@ void Unifier::addCLTable(Unifier * u)
 struct PrintSub{
     string sindent;
     ostream * os;
+    Engine * engine;
 
-    PrintSub(ostream *o, int in) :sindent(in,' ') {os=o;};
+    PrintSub(ostream *o, int in, Engine * e) :sindent(in,' ') {os=o; engine=e;};
 
     void operator()(const pair<const int,pair<int,float> > & item) {
 	*os << sindent;
-	parser_api->termtable->getVariable(item.first)->print(os,0);
+	engine->getTermTable()->getVariable(item.first)->print(os,0);
 	*os << " <- ";
-	parser_api->termtable->print(item.second,os);
+	engine->getTermTable()->print(item.second,os);
 	*os << endl;
     };
 };
@@ -138,12 +140,13 @@ struct PrintSub{
 struct PrintTSub{
     string sindent;
     ostream * os;
+    Engine * engine;
 
-    PrintTSub(ostream *o, int in) :sindent(in,' ') {os=o;};
+    PrintTSub(ostream *o, int in, Engine * e) :sindent(in,' ') {os=o; engine=e;};
 
     void operator()(pair<int,vector<Type *> * > & item){
 	*os << sindent;
-	parser_api->termtable->getVariable(item.first)->print(os,0);
+	engine->getTermTable()->getVariable(item.first)->print(os,0);
 	*os << " <- ";
 	vector<Type *> * v = item.second;
 	for_each(v->begin(),v->end(),Print<Type>(os,1));
@@ -153,27 +156,28 @@ struct PrintTSub{
 
 void Unifier::print(ostream * os, int indent) const
 {
-    for_each(substitutions.begin(),substitutions.end(),PrintSub(os,indent));
+    for_each(substitutions.begin(),substitutions.end(),PrintSub(os,indent,engine));
     *os << substitutions.size() << " variable subtition(s)." << endl;
     if(typeSubstitutions){
-	for_each(typeSubstitutions->begin(),typeSubstitutions->end(),PrintTSub(os,indent));
+	for_each(typeSubstitutions->begin(),typeSubstitutions->end(),PrintTSub(os,indent,engine));
 	*os << typeSubstitutions->size() << " type subtition(s)." << endl;
     }
 };
 
 void Unifier::printUnifications(ostream * os, int indent) const
 {
-    for_each(substitutions.begin(),substitutions.end(),PrintSub(os,indent));
+    for_each(substitutions.begin(),substitutions.end(),PrintSub(os,indent,engine));
 };
 
 struct ApplyTypeSubstitution{
     VUndo * undo;
-    ApplyTypeSubstitution(VUndo *u) {undo = u;};
+    Engine * engine;
+    ApplyTypeSubstitution(VUndo *u, Engine * e) {undo = u; engine = e;};
     
     void operator()(pair<int,vector<Type *> * > & item){
-	VariableSymbol * var = parser_api->termtable->getVariable(item.first);
+	VariableSymbol * var = engine->getTermTable()->getVariable(item.first);
 	if(undo)
-	    undo->push_back(new UndoChangeType(var,var->getTypes()));
+	    undo->push_back(new UndoChangeType(engine, var,var->getTypes()));
 
 	var->clearTypes();
 	for_each(item.second->begin(),item.second->end(),AddV<Type>(var->getTypes()));
@@ -182,14 +186,14 @@ struct ApplyTypeSubstitution{
 
 bool Unifier::applyTypeSubstitutions(VUndo * undoApply){
     if(typeSubstitutions)
-	for_each(typeSubstitutions->begin(),typeSubstitutions->end(),ApplyTypeSubstitution(undoApply));
+	for_each(typeSubstitutions->begin(),typeSubstitutions->end(),ApplyTypeSubstitution(undoApply, engine));
     return true;
 }
 
-ApplyVarSubstitution::ApplyVarSubstitution(VUndo *u) {undo = u;};
+ApplyVarSubstitution::ApplyVarSubstitution(VUndo *u, Engine * e) {undo = u; engine = e;};
     
 void ApplyVarSubstitution::operator()(const pair<const int,pair<int,float> > & item) {
-	VariableSymbol * v = parser_api->termtable->getVariable(item.first);
+	VariableSymbol * v = engine->getTermTable()->getVariable(item.first);
 	referencesit i, e = v->references.end();
 	for(i=v->references.begin();i!=e;i++) {
 	    (*i)->applySubstitution(item.second);
@@ -206,7 +210,7 @@ void ApplyVarSubstitution::operator()(const pair<const int,pair<int,float> > & i
 
 
 bool Unifier::applyVarSubstitutions(VUndo * undoApply){
-    for_each(substitutions.begin(),substitutions.end(),ApplyVarSubstitution(undoApply));
+    for_each(substitutions.begin(),substitutions.end(),ApplyVarSubstitution(undoApply, engine));
     return true;
 }
 
@@ -268,9 +272,9 @@ bool Unifier::equal(const Unifier * other) const{
     e = other->substitutions.end();
     for(i=other->substitutions.begin();i!=e;i++){
 	je = substitutions.end();
-	n2 = parser_api->termtable->getTerm((*i).first)->getName();
+	n2 = engine->getTermTable()->getTerm((*i).first)->getName();
 	for(j=substitutions.begin();j!=je;j++){
-	    n1 = parser_api->termtable->getTerm((*j).first)->getName();
+	    n1 = engine->getTermTable()->getTerm((*j).first)->getName();
 	    if(strcasecmp(n1,n2) == 0){
 		if(!eqpair((*i).second,(*j).second)){
 		    return false;

@@ -16,16 +16,16 @@ class CompoundTask: public Task
 {
     public: 
 
-	CompoundTask(int id, int mid);
+	CompoundTask(Engine * e, int id, int mid);
 
-	CompoundTask(int id, int mid, const KeyList * v);
+	CompoundTask(Engine * e, int id, int mid, const KeyList * v);
 
 	/**
 	 * El constructor de copia. Crea una copia exacta de la tarea compuesta
 	 * pasada como argumento.
 	 * /param t la tarea a copiar.
 	 */
-	CompoundTask(const CompoundTask * t);
+	CompoundTask(Engine * e, const CompoundTask * t);
 
 	virtual ~CompoundTask(void);
 

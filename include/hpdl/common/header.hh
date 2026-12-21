@@ -11,18 +11,18 @@ class Header :public ParameterContainer
         /**
           @brief Constructor para la clase header
         */
-        Header(int i, int mid)  {id=i;metaid=mid;};
+        Header(Engine * e, int i, int mid) : SessionObject(e), ParameterContainer(e) {id=i;metaid=mid;};
 
-        Header(int i, int mid, const KeyList * v)
-            : ParameterContainer(v) 
+        Header(Engine * e, int i, int mid, const KeyList * v)
+            : SessionObject(e), ParameterContainer(e, v) 
         {
 	    id = i;
 	    metaid = mid;
         };
 
-	Header(void) {id=-1;metaid=-1;};
+	Header(Engine * e) : SessionObject(e) {id=-1;metaid=-1;};
 
-	Header(const Header * h) :ParameterContainer(h) {id= h->getId(); metaid = h->metaid;};
+	Header(Engine * e, const Header * h) : SessionObject(e), ParameterContainer(e, h) {id= h->getId(); metaid = h->metaid;};
 
         virtual ~Header(void) {};
 
@@ -30,7 +30,7 @@ class Header :public ParameterContainer
         {
             //*os << "(" << getName() << " [" << getId() << "]";
             *os << "(" << getName();
-            for_each(parameters.begin(),parameters.end(),PrintKey(os));
+            for_each(parameters.begin(),parameters.end(),PrintKey(os, engine));
             *os << ")";
         };
 

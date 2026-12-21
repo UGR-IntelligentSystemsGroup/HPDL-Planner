@@ -1,13 +1,13 @@
 #include "hpdl/py/pyDefFunction.hh"
 
-PyDefFunction::PyDefFunction(int id, int mid) 
-    :Literal(id,mid) 
+PyDefFunction::PyDefFunction(Engine * e, int id, int mid) 
+    : SessionObject(e), Literal(e, id,mid) 
 {
     code = 0;
 };
 
-PyDefFunction::PyDefFunction(int id, int mid, const KeyList * parameters) 
-    :Literal(id,mid,parameters)
+PyDefFunction::PyDefFunction(Engine * e, int id, int mid, const KeyList * parameters) 
+    : SessionObject(e), Literal(e, id,mid,parameters)
 {
     code = 0;
 };
@@ -44,12 +44,12 @@ void PyDefFunction::toxml(XmlWriter * writer) const
     if(isPython()) {
 	writer->addAttrib("value","python");
     }
-    for_each(parameters.begin(),parameters.end(),ToXMLKey(writer));
+    for_each(parameters.begin(),parameters.end(),ToXMLKey(writer, engine));
     writer->endTag();
 };
 
 bool PyDefFunction::setCode(const char * c) {
-    if(!(code= parser_api->wpython.parse(this,c)))
+    if(!(code= engine->getAPI()->wpython.parse(this,c)))
     {
 	return false;
     }

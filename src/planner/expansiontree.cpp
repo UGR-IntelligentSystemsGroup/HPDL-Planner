@@ -1,7 +1,7 @@
 #include "hpdl/planner/expansiontree.hh"
 #include "hpdl/planner/plan.hh"
 
-ExpansionTree::ExpansionTree(const TPlan * plan, const TaskNetwork * tn){
+ExpansionTree::ExpansionTree(Engine * eng, const TPlan * plan, const TaskNetwork * tn) : SessionObject(eng) {
     TPlan::const_iterator ip, ep = plan->end();
     const Task * t;
 
@@ -51,8 +51,8 @@ ExpansionTree::~ExpansionTree(void){
 };
 
 const NodeTaskTree * ExpansionTree::getNode(int k) const{
-    if(current_plan && current_plan->hasPlan()){
-	const Task * t = current_plan->getTaskNetwork()->getTask(k);
+    if(engine->getCurrentPlan() && engine->getCurrentPlan()->hasPlan()){
+	const Task * t = engine->getCurrentPlan()->getTaskNetwork()->getTask(k);
 	ttdcite i = tree.find((long) t);
 	if( i == tree.end())
 	    return 0;

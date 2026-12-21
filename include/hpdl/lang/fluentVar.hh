@@ -23,28 +23,28 @@ class FluentVar :public Evaluable, public ValueChangeable
     /**
      * Constructor
      */
-        FluentVar(int id) {setId(id);};
+        FluentVar(Engine * e, int id) : SessionObject(e), Evaluable(e) {setId(id);};
 
 
-        FluentVar(const pkey * id) {this->id.first=id->first; this->id.second=id->second;};
+        FluentVar(Engine * e, const pkey * id) : SessionObject(e), Evaluable(e) {this->id.first=id->first; this->id.second=id->second;};
 
     /**
      * Constructor de copia.
      */
-    FluentVar(const FluentVar * other) :Evaluable(other) {id = other->id;};
+    FluentVar(Engine * e, const FluentVar * other) : SessionObject(e), Evaluable(e, other) {id = other->id;};
 
     virtual ~FluentVar(void) 
     {
         // Al eliminar el fluent, eliminar las referencias cruzadas que pueda tener la variable.
         if(id.first < -1)
-    	parser_api->termtable->getVariable(id)->removeReference(this);
+    	engine->getTermTable()->getVariable(id)->removeReference(this);
     };
 
         inline void setId(int v) {id.first = v; id.second = 0;};
 
         inline pkey getId(void) const {return id;};
 
-        virtual Evaluable * cloneEvaluable(void) const {return new FluentVar(this);};
+        virtual Evaluable * cloneEvaluable(void) const {return new FluentVar(engine, this);};
 
     /**
      * Imprime en texto la informaci�n sobre la clase.
@@ -56,7 +56,7 @@ class FluentVar :public Evaluable, public ValueChangeable
         string s(indent,' ');
         if(id.first != -1){
     	 *os << s;
-    	 parser_api->termtable->print(id,os);
+    	 engine->getTermTable()->print(id,os);
         }
         else
     	*os << s << id.second;
@@ -74,13 +74,13 @@ class FluentVar :public Evaluable, public ValueChangeable
      */
     virtual void toxmlEvaluable(XmlWriter * writer) const {
         writer->startTag("fluent")
-    	->addAttrib("value",parser_api->termtable->getTerm(id)->getName())
+    	->addAttrib("value",engine->getTermTable()->getTerm(id)->getName())
     	->endTag();
     };
 
     virtual void vctoxml(XmlWriter * w) const {toxmlEvaluable(w);};
 
-        virtual pkey compGetTermId(const char * name) const {if(id.first < -1 && strcasecmp(name,parser_api->termtable->getTerm(id)->getName()) == 0) return id; else return make_pair(-1,0);};
+        virtual pkey compGetTermId(const char * name) const {if(id.first < -1 && strcasecmp(name,engine->getTermTable()->getTerm(id)->getName()) == 0) return id; else return make_pair(-1,0);};
 
         virtual bool compHasTerm(int i) const {if(id.first==i)return true; else return false;};
 
@@ -103,18 +103,18 @@ class FluentVar :public Evaluable, public ValueChangeable
         if(u->getSubstitution(id.first,&p))
         {
     	if(undo)
-    	    undo->push_back(new UndoChangeValue(this,0,id,p));
+    	    undo->push_back(new UndoChangeValue(engine, this,0,id,p));
     	id = p;
     	if(p.first < -1)
-    	    parser_api->termtable->getVariable(p)->addReference(new UndoChangeValue(this,0,p,p));
+    	    engine->getTermTable()->getVariable(p)->addReference(new UndoChangeValue(engine, this,0,p,p));
         }
         else
         {
     	//se crea una nueva entrada en la tabla de t�rminos
-    	pkey nv = parser_api->termtable->addVariable((VariableSymbol *) parser_api->termtable->getVariable(id)->clone());
+    	pkey nv = engine->getTermTable()->addVariable((VariableSymbol *) engine->getTermTable()->getVariable(id)->clone());
     	if(undo)
-    	    undo->push_back(new UndoChangeValue(this,0,id,nv));
-    	parser_api->termtable->getVariable(nv)->addReference(new UndoChangeValue(this,0,nv,nv));
+    	    undo->push_back(new UndoChangeValue(engine, this,0,id,nv));
+    	engine->getTermTable()->getVariable(nv)->addReference(new UndoChangeValue(engine, this,0,nv,nv));
     	u->addSubstitution(id.first,nv);
     	id = nv; 
         }
@@ -168,9 +168,9 @@ class FluentVar :public Evaluable, public ValueChangeable
     	// o por un n�mero.
     	if(id.first == -1)
     	    return id;
-    	else if(isTimePoint(id)){
+    	else if(isTimePoint(engine, id)){
     	    if(tp->first != -1){
-    		*errflow << "FluentVar:: Error: Two or more time points in the expression are not allowed." << endl;
+    		*errStream() << "FluentVar:: Error: Two or more time points in the expression are not allowed." << endl;
     		exit(-1);
     	    }
     	    *tp = id;
@@ -182,9 +182,9 @@ class FluentVar :public Evaluable, public ValueChangeable
 
         if(context){
     	if(context->getSubstitution(id.first,&result)) {
-    	    if(isTimePoint(result)){
+    	    if(isTimePoint(engine, result)){
     		if(tp->first != -1){
-    		    *errflow << "FluentVar:: Error: Two or more time points in the expression are not allowed." << endl;
+    		    *errStream() << "FluentVar:: Error: Two or more time points in the expression are not allowed." << endl;
     		    exit(-1);
     		}
     		*tp = result;
@@ -219,7 +219,7 @@ class FluentVar :public Evaluable, public ValueChangeable
       */
     virtual const Type * getType(typecit i) const {return (*i);};
 
-    virtual vctype * getTypes(void) {if(id.first != -1) return parser_api->termtable->getTerm(id)->getTypes(); else return 0;};
+    virtual vctype * getTypes(void) {if(id.first != -1) return engine->getTermTable()->getTerm(id)->getTypes(); else return 0;};
 
     /**
       @brief Algo es de tipo object si no tiene tipos asociados.
@@ -241,7 +241,7 @@ class FluentVar :public Evaluable, public ValueChangeable
     virtual void clearTypes(void) {getVarTypes()->clear();};
 
     protected:
-    vctype * getVarTypes(void) const {return parser_api->termtable->getTerm(id)->getTypes();};
+    vctype * getVarTypes(void) const {return engine->getTermTable()->getTerm(id)->getTypes();};
 
         pkey id;
 };
