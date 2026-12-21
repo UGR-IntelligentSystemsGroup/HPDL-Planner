@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Regenera src/hpdl/parser/grammar/generated/{parser.cpp,parser.hh,lexer.cpp}
-# a partir de la gramatica (src/hpdl/parser/grammar/{parser.yy,lexer.ll}).
+# Regenera src/input/grammar/generated/{parser.cpp,parser.hh,lexer.cpp}
+# a partir de la gramatica (src/input/grammar/{parser.yy,lexer.ll}).
 # Solo hace falta ejecutarlo si modificas la gramatica.
 # Requiere: flex y bison  (sudo apt-get install -y flex bison)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-GRAMMAR=src/hpdl/parser/grammar
+GRAMMAR=src/input/grammar
 GEN="$GRAMMAR/generated"
 
 bison -o "$GEN/parser.cpp" --defines="$GEN/parser.hh" "$GRAMMAR/parser.yy"
@@ -17,7 +17,7 @@ rm -f "$GEN/parser.output"
 python3 - <<'PY'
 import hashlib
 h = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()
-g = 'src/hpdl/parser/grammar'
+g = 'src/input/grammar'
 open(g + '/generated/grammar.sha256', 'w').write(
     '%s %s\n' % (h(g + '/parser.yy'), h(g + '/lexer.ll')))
 PY

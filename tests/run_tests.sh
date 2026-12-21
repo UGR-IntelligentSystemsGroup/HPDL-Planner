@@ -260,14 +260,14 @@ t_includes_resueltos() {
     local bad=""
     while IFS= read -r inc; do
         [ -f "$ROOT/src/$inc" ] || bad="$bad $inc"
-    done < <(grep -rhoE '#include "hpdl/[^"]+"' "$ROOT/src" 2>/dev/null \
-             | sed 's/#include "//; s/"$//' | sort -u)
-    if [ -z "$bad" ]; then ok "todos los #include \"hpdl/...\" resuelven bajo src/"
-    else no "todos los #include \"hpdl/...\" resuelven" "huerfanos:$bad"; fi
+    done < <(grep -rhoE '#include "[a-z][^"]+\.hh"' "$ROOT/src" 2>/dev/null \
+             | grep -v '^#include "parser.hh"' | sed 's/#include "//; s/"$//' | sort -u)
+    if [ -z "$bad" ]; then ok "todos los #include \"core|input|output|bindings/...\" resuelven bajo src/"
+    else no "todos los #include por rol resuelven bajo src/" "huerfanos:$bad"; fi
 }
 t_gramatica_sincronizada() {
     local stamp hp hl
-    local g="$ROOT/src/hpdl/parser/grammar"
+    local g="$ROOT/src/input/grammar"
     stamp="$(cat "$g/generated/grammar.sha256" 2>/dev/null | tr -d '\r\n ')"
     hp="$(sha256sum "$g/parser.yy" | cut -d' ' -f1)"
     hl="$(sha256sum "$g/lexer.ll"  | cut -d' ' -f1)"
@@ -281,16 +281,24 @@ t_sin_python2() {
 }
 t_layout() {
     local missing="" d
+    # el nucleo (hexagono): todo lo que el motor necesita, sin I/O
     for d in common lang lang/goals lang/effects htn domain planner constraints unify undo \
-             engine parser parser/hpdl parser/hddl parser/grammar parser/grammar/generated \
-             output bindings/python debug legacy/constraints legacy/planner; do
-        [ -d "$ROOT/src/hpdl/$d" ] || missing="$missing src/hpdl/$d"
+             engine debug legacy/constraints legacy/planner; do
+        [ -d "$ROOT/src/core/$d" ] || missing="$missing src/core/$d"
     done
-    [ -f "$ROOT/src/main.cpp" ] || missing="$missing src/main.cpp"
-    [ -f "$ROOT/src/hpdl/output/xmlwriter.hh" ] || missing="$missing src/hpdl/output/xmlwriter.hh"
-    [ -f "$ROOT/src/hpdl/lang/textTag.hh" ] || missing="$missing src/hpdl/lang/textTag.hh"
-    if [ -z "$missing" ]; then ok "los subsistemas existen bajo src/hpdl/ (cabeceras junto a las fuentes)"
-    else no "los subsistemas existen bajo src/hpdl/ (cabeceras junto a las fuentes)" "faltan:$missing"; fi
+    # puertos y adaptadores: entrada (frontend HPDL/HDDL), salida (PlanWriter) y bindings
+    for d in input input/grammar input/grammar/generated input/hpdl input/hddl output bindings/python; do
+        [ -d "$ROOT/src/$d" ] || missing="$missing src/$d"
+    done
+    for f in main.cpp input/papi.hh input/papi.cpp input/modelloader.hh input/modelloader.cpp \
+             input/grammar/parser.yy input/grammar/lexer.ll \
+             output/planwriter.hh output/planwriter.cpp output/planwriters.hh \
+             output/xmlwriter.hh output/xmlwriter.cpp \
+             core/lang/textTag.hh core/lang/textTag.cpp; do
+        [ -f "$ROOT/src/$f" ] || missing="$missing src/$f"
+    done
+    if [ -z "$missing" ]; then ok "el arbol se divide en core/, input/, output/ y bindings/python/"
+    else no "el arbol se divide en core/, input/, output/ y bindings/python/" "faltan:$missing"; fi
 }
 t_sin_flex_bison_en_cmake() {
     if grep -qE 'find_package\(\s*(FLEX|BISON)' "$ROOT/CMakeLists.txt"; then
@@ -299,24 +307,34 @@ t_sin_flex_bison_en_cmake() {
 }
 t_sin_bridge() {
     local hits
-    if [ -e "$ROOT/src/hpdl/engine/bridge.hh" ]; then
-        no "sin puente de sesion activa" "src/hpdl/engine/bridge.hh existe"; return
+    if [ -e "$ROOT/src/core/engine/bridge.hh" ]; then
+        no "sin puente de sesion activa" "src/core/engine/bridge.hh existe"; return
     fi
     hits="$(grep -rnE 'bridge\.hh|\berrflow\b|\bidCounter\b|\bparser_api\b|\bcurrent_plan\b' \
             "$ROOT/src" 2>/dev/null | sed "s|$ROOT/||" | tr '\n' ' ')"
     eq "sin restos del puente (bridge.hh, errflow, idCounter, parser_api, current_plan)" "$hits" ""
 }
 
-# El arbol anterior (include/, yacc/, generated/ en la raiz) no debe quedar:
-# una copia rezagada enganaria a quien lea el repo.
+# Los arboles anteriores (include/, yacc/, generated/ en la raiz y el arbol
+# intermedio src/hpdl/) no deben quedar: una copia rezagada enganaria a quien
+# lea el repo.
 t_sin_arbol_viejo() {
     local sobra=""
     [ -e "$ROOT/include" ]   && sobra="$sobra include/"
     [ -e "$ROOT/yacc" ]      && sobra="$sobra yacc/"
     [ -e "$ROOT/generated" ] && sobra="$sobra generated/"
     [ -e "$ROOT/src/planner.cpp" ] && sobra="$sobra src/planner.cpp"
-    if [ -z "$sobra" ]; then ok "sin restos del arbol viejo (include/, yacc/, generated/, src/planner.cpp)"
-    else no "sin restos del arbol viejo (include/, yacc/, generated/, src/planner.cpp)" "siguen:$sobra"; fi
+    [ -e "$ROOT/src/hpdl" ]  && sobra="$sobra src/hpdl/"
+    if [ -z "$sobra" ]; then ok "sin restos de los arboles viejos (include/, yacc/, generated/, src/planner.cpp, src/hpdl/)"
+    else no "sin restos de los arboles viejos (include/, yacc/, generated/, src/planner.cpp, src/hpdl/)" "siguen:$sobra"; fi
+}
+# El prefijo de paquete hpdl/ desaparece: los #include van por rol.
+t_sin_hpdl_anidado() {
+    local hits=""
+    hits="$(grep -rnE '#include "hpdl/|hpdl/parser/|hpdl/common/|hpdl/planner/' "$ROOT/src" "$ROOT/tools" "$ROOT/README.md" "$ROOT/tests/README.md" 2>/dev/null |
+            sed "s|$ROOT/||" | tr '\n' ' ')"
+    if [ -n "$hits" ]; then no "sin restos de rutas hpdl/ anidadas" "$hits"
+    else ok "sin restos de rutas hpdl/ anidadas"; fi
 }
 
 # --------------------------------------------------------------------------
@@ -329,7 +347,7 @@ t_parser_reproducible() {
     # Se regenera en una copia con las MISMAS rutas relativas que usa
     # tools/regenerate_parser.sh: bison/flex graban la ruta de salida en las
     # directivas #line, asi que comparar contra otra ruta daria falsos fallos.
-    local g="src/hpdl/parser/grammar"
+    local g="src/input/grammar"
     mkdir -p "$TMP/repo/$g/generated"
     cp -r "$ROOT/$g/parser.yy" "$ROOT/$g/lexer.ll" "$TMP/repo/$g/"
     ( cd "$TMP/repo" \
@@ -349,7 +367,8 @@ TESTS="binario_existe ayuda sin_argumentos parse_blocks parse_move plan_blocks p
 plan_hddl plan_hddl_const plan_goal_hddl plan_iteracion ciclo_sin_avance parse_hddl plan_bloques determinismo rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
 salida_texto salida_xml salida_json arbol format_output format_output_repeat format_output_order
 panda_valida includes_resueltos gramatica_sincronizada
-sin_python2 layout sin_flex_bison_en_cmake parser_reproducible sin_bridge sin_arbol_viejo"
+sin_python2 layout sin_flex_bison_en_cmake parser_reproducible sin_bridge sin_arbol_viejo
+sin_hpdl_anidado"
 
 if [ "$ONLY" = "all" ]; then
     echo "== HPDL-Planner: bateria de tests =="

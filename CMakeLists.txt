@@ -6,15 +6,15 @@ project(hpdl_planner LANGUAGES CXX)
 #
 #   Requisitos: cmake >= 3.16 + un compilador de C++ (g++ / clang++).
 #   NO hacen falta flex, bison ni libfl-dev: parser.cpp/lexer.cpp van ya
-#   generados en src/hpdl/parser/grammar/generated/, y FlexLexer.h esta en
+#   generados en src/input/grammar/generated/, y FlexLexer.h esta en
 #   third_party/flex/.
 #
 #     cmake -S . -B build
 #     cmake --build build -j
 #     ./build/planner --help
 #
-#   Solo si modificas la gramatica (src/hpdl/parser/grammar/parser.yy o
-#   src/hpdl/parser/grammar/lexer.ll) hay que regenerar el parser con flex+bison:
+#   Solo si modificas la gramatica (src/input/grammar/parser.yy o
+#   src/input/grammar/lexer.ll) hay que regenerar el parser con flex+bison:
 #     tools/regenerate_parser.sh
 # ---------------------------------------------------------------------------
 
@@ -26,7 +26,7 @@ set(CMAKE_CXX_STANDARD 14)          # C++17 rompe por ambiguedad de std::data (c
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-set(GRAMMAR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/hpdl/parser/grammar")
+set(GRAMMAR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/input/grammar")
 set(GENERATED_DIR "${GRAMMAR_DIR}/generated")
 
 # --- Comprobar que generated/ corresponde a la gramatica actual -------------
@@ -47,8 +47,8 @@ file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c
 # Variantes alternativas de propagacion temporal: solo se usa la de AC3
 # (USE_AC3, mas abajo). Las PC2/PC2-CL no se compilan nunca.
 list(REMOVE_ITEM SOURCES
-  "${CMAKE_CURRENT_SOURCE_DIR}/src/hpdl/legacy/constraints/tcnm-pc2.cpp"
-  "${CMAKE_CURRENT_SOURCE_DIR}/src/hpdl/legacy/constraints/tcnm-pc2-cl.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/core/legacy/constraints/tcnm-pc2.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/core/legacy/constraints/tcnm-pc2-cl.cpp"
   # el parser generado esta versionado bajo grammar/generated y se anade aparte
   "${GENERATED_DIR}/parser.cpp"
   "${GENERATED_DIR}/lexer.cpp")
@@ -73,13 +73,13 @@ endif()
 # traduccion), asi que esos cuatro no deben compilarse por separado: darian
 # definiciones duplicadas al enlazar.
 list(REMOVE_ITEM SOURCES
-  "${CMAKE_CURRENT_SOURCE_DIR}/src/hpdl/bindings/python/pyAPI.cpp"
-  "${CMAKE_CURRENT_SOURCE_DIR}/src/hpdl/bindings/python/pyLiteral.cpp"
-  "${CMAKE_CURRENT_SOURCE_DIR}/src/hpdl/bindings/python/pyTerm.cpp"
-  "${CMAKE_CURRENT_SOURCE_DIR}/src/hpdl/bindings/python/pyUTable.cpp")
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/bindings/python/pyAPI.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/bindings/python/pyLiteral.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/bindings/python/pyTerm.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/bindings/python/pyUTable.cpp")
 
 if(NOT HAVE_PYTHON)
-  list(REMOVE_ITEM SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/hpdl/bindings/python/pythonWrapper.cpp")
+  list(REMOVE_ITEM SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/bindings/python/pythonWrapper.cpp")
 endif()
 
 add_executable(planner
@@ -88,7 +88,7 @@ add_executable(planner
   ${SOURCES})
 
 target_include_directories(planner PRIVATE
-  "${CMAKE_CURRENT_SOURCE_DIR}/src"              # -> #include "hpdl/<subsistema>/..."
+  "${CMAKE_CURRENT_SOURCE_DIR}/src"              # -> #include "core/...", "input/...", "output/..."
   "${GENERATED_DIR}"                             # -> parser.hh
   "${CMAKE_CURRENT_SOURCE_DIR}/third_party/flex" # -> FlexLexer.h
   )
@@ -121,7 +121,8 @@ if(HPDL_BUILD_TESTS)
     salida_texto salida_xml salida_json arbol format_output format_output_repeat
     format_output_order panda_valida
     includes_resueltos gramatica_sincronizada sin_python2 layout
-    sin_flex_bison_en_cmake parser_reproducible sin_bridge sin_arbol_viejo)
+    sin_flex_bison_en_cmake parser_reproducible sin_bridge sin_arbol_viejo
+    sin_hpdl_anidado)
   foreach(t ${HPDL_TESTS})
     add_test(NAME ${t}
              COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_tests.sh"

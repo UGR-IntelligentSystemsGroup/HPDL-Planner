@@ -4,7 +4,7 @@ build/
 *.a
 
 # generados por flex/bison si se compila in-source (el build normal es out-of-source);
-# el parser versionado vive en src/hpdl/parser/grammar/generated/
+# el parser versionado vive en src/input/grammar/generated/
 /parser.cpp
 /parser.hh
 /parser.output

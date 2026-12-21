@@ -18,7 +18,7 @@ sudo apt-get install -y cmake g++
 ```
 
 > No hacen falta `flex`, `bison` ni `libfl-dev`: el parser y el escaner se entregan ya
-> generados en `src/hpdl/parser/grammar/generated/`, y el `FlexLexer.h` que necesitan esta
+> generados en `src/input/grammar/generated/`, y el `FlexLexer.h` que necesitan esta
 > en `third_party/flex/`.
 > Solo los necesitas si modificas la gramatica (ver *Regenerar la gramatica*).
 
@@ -105,20 +105,20 @@ al anadir un lenguaje:
 ```
         texto                         IR (estructuras internas)      nucleo
   ─────────────────────           ─────────────────────────────   ─────────────
-  HPDL ──[parser/grammar/parser.yy]──┐
+  HPDL ──[input/grammar/parser.yy]──┐
                                      ├──▶ Domain + Problem ────────▶  Plan, agenda,
   HDDL ──[sexp]──[hddl]──────────────┘       (tipos, tareas,          causalidad,
           lexer    builder              metodos, red inicial)         restricciones
 ```
 
-- `parser/hddl/sexp.{hh,cpp}`: lector generico de expresiones S (solo construye el arbol).
-- `parser/hddl/hddl.{hh,cpp}`: frontend HDDL. **Construye `Domain`/`Problem` llamando a
+- `input/hddl/sexp.{hh,cpp}`: lector generico de expresiones S (solo construye el arbol).
+- `input/hddl/hddl.{hh,cpp}`: frontend HDDL. **Construye `Domain`/`Problem` llamando a
   la misma API que la gramatica HPDL** (`Domain::addTask/addLiteral/addType`,
   `CompoundTask`, `Method`, `TaskNetwork`, `TermTable`...). No genera texto
   intermedio ni vuelve a parsear nada.
-- `parser/grammar/parser.yy` + `parser/grammar/lexer.ll`: frontend HPDL (bison/flex),
+- `input/grammar/parser.yy` + `input/grammar/lexer.ll`: frontend HPDL (bison/flex),
   escribe en las mismas estructuras.
-- `PAPI::loadDomain/loadProblem` (`parser/papi.cpp`) es el unico punto que elige
+- `PAPI::loadDomain/loadProblem` (`input/papi.cpp`) es el unico punto que elige
   frontend: lee el fichero, mira su estructura (`hddl::looksLike`) y delega.
 
 Anadir un tercer lenguaje (por ejemplo un JSON de un LLM) seria otro frontend que
@@ -203,14 +203,11 @@ stderr con el prefijo `(hddl)`.
 ## Estructura del codigo
 
 ```
-src/main.cpp                 main (punto de entrada)
-src/hpdl/<subsistema>/       cabeceras junto a sus fuentes (.hh + .cpp)
-src/hpdl/parser/grammar/     gramatica (parser.yy) y escaner (lexer.ll)
-src/hpdl/parser/grammar/generated/   parser.cpp / parser.hh / lexer.cpp YA generados
-src/hpdl/parser/hpdl/        lexer de HPDL (MyLexer)
-src/hpdl/parser/hddl/        frontend HDDL nativo (sexp + hddl)
-src/hpdl/bindings/python/    interprete Python 3 embebido
-src/hpdl/legacy/             codigo muerto, no compilado (pc2, replan)
+src/main.cpp                 main (punto de entrada de la CLI)
+src/core/                    el hexagono: lo que el motor necesita, sin saber de ficheros
+src/input/                   puerto de entrada + adaptadores (frontends HPDL y HDDL)
+src/output/                  puerto de salida + adaptadores (texto, XML, JSON)
+src/bindings/python/         interprete Python 3 embebido (opcional, autodetectado)
 third_party/flex/            FlexLexer.h (evita depender del paquete libfl-dev)
 examples/                    dominios y problemas de ejemplo
 tests/fixtures/{hpdl,hddl}/  fixtures por lenguaje (ipc2020-transport/ aparte)
@@ -218,36 +215,39 @@ tools/                       utilidades (format_output.py, regenerate_parser.sh)
 build/                       generado por CMake (ignorado por git)
 ```
 
-| Subsistema (`src/hpdl/`) | Contenido |
-|---|---|
-| `common/` | base: terminos, tipos, tabla de terminos, simbolos, meta, constantes |
-| `lang/` | lenguaje de dominio: literales, fluentes, funciones, axiomas, `textTag` |
-| `lang/goals/` | tipos de objetivo (`and`, `or`, `forall`, `exists`, `imply`, `sort`, ...) |
-| `lang/effects/` | tipos de efecto (`and`, `forall`, `when`, fluentes, temporales) |
-| `htn/` | tareas, metodos y redes de tareas |
-| `domain/` | dominio y problema |
-| `planner/` | motor: plan, agenda (`stacknode`), causalidad, reglas de control |
-| `constraints/` | red de restricciones temporales (TCNM/AC3) |
-| `unify/` | unificacion de terminos |
-| `undo/` | deshacer cambios de estado |
-| `parser/` | puertos de carga (`papi`, `modelloader`) y frontends |
-| `parser/grammar/` | gramatica bison/flex de HPDL y su salida generada |
-| `parser/hpdl/` | lexer de HPDL (`MyLexer`) |
-| `parser/hddl/` | frontend HDDL nativo (`sexp` + `hddl`) |
-| `output/` | puerto `PlanWriter` y adaptadores (`text`, `xml`, `json`; `xmlwriter`) |
-| `bindings/python/` | interprete Python 3 embebido (opcional, autodetectado) |
-| `engine/` | sesion (`Engine`), estado activo de la planificacion |
-| `legacy/` | codigo muerto que no se compila (`constraints/tcnm-pc2*`, `planner/replan`) |
-| `debug/` | depurador integrado |
+El arbol se organiza por **papel arquitectonico** y no por tipo de fichero: las
+cabeceras viven junto a su implementacion (`.hh` + `.cpp` en la misma carpeta).
 
-Los `#include` son **cualificados** (`#include "hpdl/planner/plan.hh"`) en vez de por
-nombre suelto, asi que basta con anadir `src/` al *include path*.
+| Paquete (`src/`) | Papel | Contenido |
+|---|---|---|
+| `core/common/` | nucleo | base: terminos, tipos, tabla de terminos, simbolos, meta, constantes |
+| `core/lang/` | nucleo | lenguaje de dominio: literales, fluentes, funciones, axiomas, `textTag` |
+| `core/lang/goals/` | nucleo | tipos de objetivo (`and`, `or`, `forall`, `exists`, `imply`, `sort`, ...) |
+| `core/lang/effects/` | nucleo | tipos de efecto (`and`, `forall`, `when`, fluentes, temporales) |
+| `core/htn/` | nucleo | tareas, metodos y redes de tareas |
+| `core/domain/` | nucleo | dominio y problema |
+| `core/planner/` | nucleo | motor: plan, agenda (`stacknode`), causalidad, reglas de control |
+| `core/constraints/` | nucleo | red de restricciones temporales (TCNM/AC3) |
+| `core/unify/` | nucleo | unificacion de terminos |
+| `core/undo/` | nucleo | deshacer cambios de estado |
+| `core/engine/` | nucleo | sesion (`Engine`), estado activo de la planificacion |
+| `core/debug/` | nucleo | depurador integrado |
+| `core/legacy/` | nucleo (muerto) | codigo que no se compila (`constraints/tcnm-pc2*`, `planner/replan`) |
+| `input/` | puerto + adaptadores | `papi` y `modelloader`: la fachada de carga y su registro de frontends |
+| `input/grammar/` | adaptador HPDL | gramatica bison/flex (`parser.yy`, `lexer.ll`) y `generated/` |
+| `input/hpdl/` | adaptador HPDL | lexer de HPDL (`MyLexer`) |
+| `input/hddl/` | adaptador HDDL | frontend HDDL nativo (`sexp` + `hddl`) |
+| `output/` | puerto + adaptadores | `PlanWriter` (texto, XML, JSON), `xmlwriter` |
+
+Los `#include` son **cualificados por rol** (`#include "core/planner/plan.hh"`,
+`#include "input/papi.hh"`, `#include "output/planwriter.hh"`) en vez de por nombre
+suelto, asi que basta con anadir `src/` al *include path*.
 
 ---
 
 ## Tests
 
-Bateria de tests de integracion (35 tests, sin dependencias externas), pensada para
+Bateria de tests de integracion (36 tests, sin dependencias externas), pensada para
 detectar regresiones en el build, el parser, la planificacion y la estructura del repo:
 
 ```bash
@@ -262,9 +262,9 @@ Detalle de lo que cubre (y de sus limitaciones conocidas) en `tests/README.md`.
 
 ## Regenerar la gramatica
 
-`src/hpdl/parser/grammar/generated/` se versiona para que compilar no requiera `flex` ni
+`src/input/grammar/generated/` se versiona para que compilar no requiera `flex` ni
 `bison`. Para que no se compilen parsers desincronizados, el build compara la huella de
-`parser/grammar/parser.yy` y `parser/grammar/lexer.ll` con `grammar/generated/grammar.sha256`
+`input/grammar/parser.yy` y `input/grammar/lexer.ll` con `grammar/generated/grammar.sha256`
 y aborta si no coinciden.
 
 Tras modificar la gramatica:

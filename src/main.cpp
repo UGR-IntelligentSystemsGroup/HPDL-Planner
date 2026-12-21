@@ -3,23 +3,23 @@
  * Last modified: o.garcia vie 31 oct, 2008  01:49
  * ********************************************************************************** */
 
-#include "hpdl/common/constants.hh"
+#include "core/common/constants.hh"
 #include <iostream>
 #include <stdlib.h>
 #include <time.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <getopt.h>
-#include "hpdl/debug/debugger.hh"
-#include "hpdl/common/termTable.hh"
-#include "hpdl/bindings/python/pythonWrapper.hh"
-#include "hpdl/parser/papi.hh"
-#include "hpdl/domain/problem.hh"
-#include "hpdl/planner/controlrules.hh"
-#include "hpdl/planner/selector.hh"
-#include "hpdl/planner/plan.hh"
-#include "hpdl/engine/engine.hh"
-#include "hpdl/output/planwriter.hh"
+#include "core/debug/debugger.hh"
+#include "core/common/termTable.hh"
+#include "bindings/python/pythonWrapper.hh"
+#include "input/papi.hh"
+#include "core/domain/problem.hh"
+#include "core/planner/controlrules.hh"
+#include "core/planner/selector.hh"
+#include "core/planner/plan.hh"
+#include "core/engine/engine.hh"
+#include "output/planwriter.hh"
 
 using namespace std;
 
@@ -27,7 +27,7 @@ using namespace std;
 extern int yydebug;
 
 extern void check_key(void);
-#include "hpdl/parser/papi.hh"
+#include "input/papi.hh"
 
 void sintaxis(string progName)
 {
@@ -290,7 +290,7 @@ int main(int argc, char *argv[]){
             plan->solve();
 
             // Plan output goes through the PlanWriter port (see
-            // hpdl/output/planwriter.hh): each destination picks its adapter and
+            // output/planwriter.hh): each destination picks its adapter and
             // the planner no longer prints by itself.
             PlanStatistics stats = plan->getStatistics();
 
