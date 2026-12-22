@@ -105,7 +105,7 @@ bool WhenEffect::apply(State *sta, VUndo * undo, Unifier * uf)
 	      // aplicar el efecto
 	      ret = effect->apply(sta,undo,uf);
 	      // restaurar a antes de la unificacion
-	      for_each(vu.begin(),vu.end(),mem_fun(&UndoElement::undo));
+	      for_each(vu.begin(),vu.end(),[](UndoElement * u){u->undo();});
 	      // limpiar el vector
 	      vu.clear();
 	  }

@@ -67,8 +67,7 @@ pkey AndEffect::getTermId(const char * name) const
 
 bool AndEffect::hasTerm(int id) const
 {
-    const_mem_fun1_t<bool,Unifiable,int > f(&Unifiable::hasTerm);
-    return find_if(effects.begin(),effects.end(),bind2nd(f,id)) != effects.end();
+    return find_if(effects.begin(),effects.end(),[id](const Effect * e){return e->hasTerm(id);}) != effects.end();
 }
 
 void AndEffect::renameVars(Unifier * u, VUndo * undo)

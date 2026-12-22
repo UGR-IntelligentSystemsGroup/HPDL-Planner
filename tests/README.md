@@ -7,7 +7,7 @@ comportamiento del planificador.
 ## Cómo se ejecuta
 
 ```bash
-# con CTest (40 tests, granulares)
+# con CTest (42 tests, granulares)
 ./build.sh && ctest --test-dir build --output-on-failure
 
 # o compilar y ejecutar de una vez
@@ -34,7 +34,7 @@ fallo).
 | Estrategia de busqueda | `search_dfs_por_defecto`, `search_desconocida` | que `--search dfs` siga siendo el mismo algoritmo que el defecto y que un nombre desconocido se rechace listando las disponibles sin generar plan |
 | Formatos de salida | `salida_texto` (`-o`), `salida_xml` (`-x`), `salida_xml_temporal` (`-x` con dominio temporal), `salida_json` (`-j`), `arbol` (`-t`), `arbol_hddl` (`-t` con HDDL), `format_output`, `format_output_repeat`, `format_output_order`, `panda_valida` | que se rompa la salida en texto, XML o JSON o el árbol de descomposición; `salida_xml` exige el documento completo (`</plan>` y acciones) y `rc=0`; `arbol_hddl` cubre que `-t` imprima el árbol también con dominios HDDL; `panda_valida` valida con `pandaPIparser` los planes formateados (se omite si no está) |
 | Python embebido | `plan_bloques` | que el intérprete embebido deje de funcionar (se omite si se compiló sin `python3-dev`) |
-| Invariantes del repo | `includes_resueltos`, `gramatica_sincronizada`, `sin_python2`, `layout`, `sin_flex_bison_en_cmake`, `parser_reproducible`, `sin_bridge`, `sin_arbol_viejo`, `sin_hpdl_anidado` | regresiones del refactor: includes huérfanos, `grammar/generated/` desincronizado, vuelta a la API de Python 2, pérdida de la división por papel (`src/core`, `src/input`, `src/output`, `src/bindings/python`), vuelta a exigir flex/bison, vuelta del puente de sesión activa (`bridge.hh`), vuelta de los árboles viejos (`include/`, `yacc/`, `generated/`, `src/hpdl/`) o del prefijo de paquete `hpdl/` |
+| Invariantes del repo | `includes_resueltos`, `gramatica_sincronizada`, `sin_python2`, `layout`, `sin_flex_bison_en_cmake`, `parser_reproducible`, `sin_bridge`, `sin_arbol_viejo`, `sin_hpdl_anidado`, `estandar_cpp23`, `sin_idioms_cpp98` | regresiones del refactor: includes huérfanos, `grammar/generated/` desincronizado, vuelta a la API de Python 2, pérdida de la división por papel (`src/core`, `src/input`, `src/output`, `src/bindings/python`), vuelta a exigir flex/bison, vuelta del puente de sesión activa (`bridge.hh`), vuelta de los árboles viejos (`include/`, `yacc/`, `generated/`, `src/hpdl/`), del prefijo de paquete `hpdl/`, vuelta a un estándar anterior a C++23 o de idiomas C++98 obsoletos (`bind1st`, `bind2nd`, `mem_fun`, `unary_function`, `random_shuffle`, `auto_ptr`, `ptr_fun`) |
 
 Los tests de planificación se comparan contra ficheros *golden* en
 `tests/expected/`, generados a partir de ejecuciones verificadas a mano. Si un

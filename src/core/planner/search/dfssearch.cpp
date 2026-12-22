@@ -78,7 +78,7 @@ bool DepthFirstSearch::search(Plan * plan)
             // anterior.
             next = stack.back();
             // For the decomposition tree
-            stack_copy.back();
+            (void)stack_copy.back();
 
             stack.pop_back();
             // For the decomposition tree

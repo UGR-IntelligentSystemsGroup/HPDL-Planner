@@ -63,8 +63,8 @@ class Engine {
         void resetIds(void) { next_id = 0; }
 
         // --- API de lectura/escritura del dominio ----------------------------
-        char * printDomain(void);
-        char * getName(void);
+        const char * printDomain(void);
+        const char * getName(void);
         const char * getTypes(void);
         const char * getRootTypes(void);
         const char * getChildsOfType(int ParentId);
@@ -83,17 +83,17 @@ class Engine {
         bool existsTask(int tid, int mid);
         const char * getTasksNames(void);
         bool isCompoundTask(int id, int metaid);
-        char * getMethodName(int id, int metaid, int m_metaid);
-        char * getMethodsFromCompoundTask(int id, int metaid);
-        char * getPreconditionsFromTask(int id, int metaid);
-        char * getEffectsFromTask(int id, int metaid);
-        char * getTaskListFromMethod(int id, int metaid, int m_metaid);
-        char * getPreconditionsFromMethod(int id, int metaid, int m_metaid);
-        char * domainToPDDL(int ind);
-        char * domainWarnings();
+        const char * getMethodName(int id, int metaid, int m_metaid);
+        const char * getMethodsFromCompoundTask(int id, int metaid);
+        const char * getPreconditionsFromTask(int id, int metaid);
+        const char * getEffectsFromTask(int id, int metaid);
+        const char * getTaskListFromMethod(int id, int metaid, int m_metaid);
+        const char * getPreconditionsFromMethod(int id, int metaid, int m_metaid);
+        const char * domainToPDDL(int ind);
+        const char * domainWarnings();
         void setTaskName(int id, int metaid, const char * n);
         int getNumOfParameters(int id, int metaid);
-        char * getParameter(int id, int metaid, int index);
+        const char * getParameter(int id, int metaid, int index);
 
     private:
         Engine(const Engine &);

@@ -51,11 +51,11 @@ class VariableSymbol: public Term, public TypeChangeable {
 
         inline void addReference(UndoChangeValue * ref) {references.push_back(ref);};
 
-        inline bool hasReference(const ValueChangeable * ptr) {return references.end() != find_if(references.begin(),references.end(),bind2nd(mem_fun(&UndoChangeValue::hasTarget),ptr));}
+        inline bool hasReference(const ValueChangeable * ptr) {return references.end() != find_if(references.begin(),references.end(),[ptr](UndoChangeValue * r){return r->hasTarget(ptr);});}
 
         inline bool hasReference2(UndoChangeValue * ptr) {return references.end() != find(references.begin(),references.end(),ptr);}
 
-        inline void removeReference(const ValueChangeable * ptr) {references.erase(remove_if(references.begin(),references.end(),bind2nd(mem_fun(&UndoChangeValue::hasTarget),ptr)),references.end());};
+        inline void removeReference(const ValueChangeable * ptr) {references.erase(remove_if(references.begin(),references.end(),[ptr](UndoChangeValue * r){return r->hasTarget(ptr);}),references.end());};
 
         void printReferences(ostream * os) const {
             referencescit i, e;

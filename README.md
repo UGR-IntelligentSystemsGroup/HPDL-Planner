@@ -11,7 +11,7 @@ Articulo de referencia: <https://www.aaai.org/Papers/ICAPS/2006/ICAPS06-007.pdf>
 
 ## Compilar y ejecutar
 
-**Requisitos** (los unicos): `cmake` >= 3.16 y un compilador de C++ (`g++` o `clang++`).
+**Requisitos** (los unicos): `cmake` >= 3.20 y un compilador de C++23 (`g++` >= 13 o `clang++` >= 17).
 
 ```bash
 sudo apt-get install -y cmake g++
@@ -296,7 +296,7 @@ suelto, asi que basta con anadir `src/` al *include path*.
 
 ## Tests
 
-Bateria de tests de integracion (40 tests, sin dependencias externas), pensada para
+Bateria de tests de integracion (42 tests, sin dependencias externas), pensada para
 detectar regresiones en el build, el parser, la planificacion y la estructura del repo:
 
 ```bash
@@ -351,8 +351,7 @@ tools/regenerate_parser.sh
 - El interprete embebido se porto de **Python 2.7 (EOL) a Python 3**.
 - **Sin readline**: se elimino el codigo, que ademas estaba muerto (habia un lector de
   linea propio que ya se usaba).
-- Estandar **C++14**, probado con `g++ 13`, Bison 3.8 y Flex 2.6.
-  (C++17 rompe por ambiguedad de `std::data` en `src/core/common/check.cpp`.)
+- Estandar **C++23**, probado con `g++ 14` (y `g++ 13`), Bison 3.8 y Flex 2.6.
 - **`check_key()` (`src/core/common/check.cpp`)**: comprobacion de integridad del
   binario (CRC de una cadena embebida) con caducidad fijada en **2029-12-31 23:00 UTC**.
   Se llama en `main.cpp` justo antes de `solve()`: si el CRC no cuadra o la fecha ya

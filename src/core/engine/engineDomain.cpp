@@ -33,10 +33,10 @@ using namespace std;
 ***************************************************************/
 
 // Devolvemos el nombre del dominio
-char * Engine::getName(void) {
+const char * Engine::getName(void) {
 
     if (domain->loaded)
-        return (char *) domain->getName();
+        return domain->getName();
     else
         return "";
 
@@ -62,8 +62,8 @@ const char * Engine::getTypes(void) {
     // Recorremos todas las tareas
     for(b=domain->getBeginType();b!=e;b++) {
         // Obtenemos los IDs en forma de string
-        //La funcion gcvt convierte un int a un char*
-        gcvt((int)(*b)->getId(), NUM_MAX_TYPES ,id);
+        //Convertimos el id a cadena con snprintf (equivalente a gcvt)
+        snprintf(id, sizeof id, "%.*g", NUM_MAX_TYPES, (double)((int)(*b)->getId()));
 
         scratch = scratch + id;
         scratch = scratch + DELIM; // Separador
@@ -97,8 +97,8 @@ const char * Engine::getRootTypes(void) {
 
         if((*b)->isRoot()) {
             // Obtenemos los IDs en forma de string
-            //La funcion gcvt convierte un int a un char*
-            gcvt((int)(*b)->getId(), NUM_MAX_TYPES ,id);
+            //Convertimos el id a cadena con snprintf (equivalente a gcvt)
+            snprintf(id, sizeof id, "%.*g", NUM_MAX_TYPES, (double)((int)(*b)->getId()));
 
             scratch = scratch + id;
             scratch = scratch + DELIM; // Separador
@@ -141,8 +141,8 @@ const char * Engine::getChildsOfType(int ParentId) {
 
         if(isChild) {
             // Obtenemos los IDs en forma de string
-            //La funcion gcvt convierte un int a un char*
-            gcvt((int)(*b)->getId(), NUM_MAX_TYPES ,id);
+            //Convertimos el id a cadena con snprintf (equivalente a gcvt)
+            snprintf(id, sizeof id, "%.*g", NUM_MAX_TYPES, (double)((int)(*b)->getId()));
 
             scratch = scratch + id;
             scratch = scratch + DELIM; // Separador
@@ -171,8 +171,8 @@ const char * Engine::getConstants(void) {
     // Recorremos todas las tareas
     for(b=termtable->constants.begin();b!=e;b++){
         // Obtenemos los IDs en forma de string
-        //La funcion gcvt convierte un int a un char*
-        gcvt((int)(*b)->getId(), NUM_MAX_TYPES ,id);
+        //Convertimos el id a cadena con snprintf (equivalente a gcvt)
+        snprintf(id, sizeof id, "%.*g", NUM_MAX_TYPES, (double)((int)(*b)->getId()));
         scratch = scratch + id;
         scratch = scratch + DELIM; // Separador
         scratch = scratch + DELIM; // Separador
@@ -274,7 +274,7 @@ const char * Engine::getLiteralArgsList(int pid) {
             for(pb=(*b).second->beginp();pb!=pe;pb++) {
                 //TermTable
                 Term *  tt = termtable->getTerm(*pb);
-                gcvt((int)(tt)->getId(), NUM_MAX_PREDICATES ,id);
+                snprintf(id, sizeof id, "%.*g", NUM_MAX_PREDICATES, (double)((int)(tt)->getId()));
                 if(!first)
                     scratch = scratch + DELIM; // Separador
                 else
@@ -308,8 +308,8 @@ const char * Engine::getLiterals(void) {
     // Recorremos todas las tareas
     for(b=domain->getBeginLiteral();e!=b;b++){
         // Obtenemos los IDs en forma de string
-        //La funcion gcvt convierte un int a un char*
-        gcvt((int)(*b).second->getId(), NUM_MAX_PREDICATES ,id);
+        //Convertimos el id a cadena con snprintf (equivalente a gcvt)
+        snprintf(id, sizeof id, "%.*g", NUM_MAX_PREDICATES, (double)((int)(*b).second->getId()));
         scratch = scratch + id;
         scratch = scratch + DELIM;
         scratch = scratch + DELIM;
@@ -341,8 +341,8 @@ const char * Engine::getPredicates(void) {
 
         if(!(*b).second->isFunction()) {
             // Obtenemos los IDs en forma de string
-            //La funcion gcvt convierte un int a un char*
-            gcvt((int)(*b).second->getId(), NUM_MAX_PREDICATES ,id);
+            //Convertimos el id a cadena con snprintf (equivalente a gcvt)
+            snprintf(id, sizeof id, "%.*g", NUM_MAX_PREDICATES, (double)((int)(*b).second->getId()));
 
             scratch = scratch + id;
             scratch = scratch + DELIM; // Separador
@@ -375,8 +375,8 @@ const char * Engine::getAxioms(void) {
     // Recorremos todas las tareas
     for(b=domain->getBeginAxiom();e!=b;b++){
             // Obtenemos los IDs en forma de string
-            //La funcion gcvt convierte un int a un char*
-            gcvt((int)(*b).second->getId(), NUM_MAX_AXIOMS ,id);
+            //Convertimos el id a cadena con snprintf (equivalente a gcvt)
+            snprintf(id, sizeof id, "%.*g", NUM_MAX_AXIOMS, (double)((int)(*b).second->getId()));
             scratch = scratch + id;
             scratch = scratch + DELIM;
             scratch = scratch + DELIM;
@@ -438,7 +438,7 @@ const char * Engine::getAxiomArgsList(int pid) {
             for(pb=(*b).second->beginp();pb!=pe;pb++) {
                 //TermTable
                 Term *  tt = termtable->getTerm(*pb);
-                gcvt((int)(tt)->getId(), NUM_MAX_PREDICATES ,id);
+                snprintf(id, sizeof id, "%.*g", NUM_MAX_PREDICATES, (double)((int)(tt)->getId()));
                 if(!first)
                     scratch = scratch + DELIM; // Separador
                 else
@@ -472,8 +472,8 @@ const char * Engine::getFunctions(void) {
 
         if((*b).second->isFunction()) {
             // Obtenemos los IDs en forma de string
-            //La funcion gcvt convierte un int a un char*
-            gcvt((int)(*b).second->getId(), NUM_MAX_PREDICATES ,id);
+            //Convertimos el id a cadena con snprintf (equivalente a gcvt)
+            snprintf(id, sizeof id, "%.*g", NUM_MAX_PREDICATES, (double)((int)(*b).second->getId()));
 
             scratch = scratch + id;
             scratch = scratch + DELIM;
@@ -556,9 +556,9 @@ const char * Engine::getTasksNames(void) {
     // Recorremos todas las tareas
     for(b=domain->getBeginTask();b!=e;b++) {
         // Obtenemos los IDs en forma de string
-        //La funcion gcvt convierte un int a un char*
-        gcvt((int)(*b).second->getId(), NUM_MAX_TASK ,id);
-        gcvt((int)(*b).second->getMetaId(), NUM_MAX_TASK ,metaid);
+        //Convertimos el id a cadena con snprintf (equivalente a gcvt)
+        snprintf(id, sizeof id, "%.*g", NUM_MAX_TASK, (double)((int)(*b).second->getId()));
+        snprintf(metaid, sizeof metaid, "%.*g", NUM_MAX_TASK, (double)((int)(*b).second->getMetaId()));
 
         scratch = scratch + id;
         scratch = scratch + DELIM; // Separador
@@ -585,7 +585,7 @@ bool Engine::isCompoundTask(int id, int metaid) {
 }
 
 //Nos da la lista de precondiciones del metodo
-char * Engine::getMethodName(int id, int metaid, int m_metaid) {
+const char * Engine::getMethodName(int id, int metaid, int m_metaid) {
     //Resultado
     scratch = "";
 
@@ -613,12 +613,12 @@ char * Engine::getMethodName(int id, int metaid, int m_metaid) {
         if((*b)->getMetaId() == m_metaid)
             scratch = scratch + (*b)->getName();
     }
-        return (char *) scratch.c_str();
+        return scratch.c_str();
 
 }
 
 //Nos devuelve la lista de metodos asociados a la tarea compuesta
-char * Engine::getMethodsFromCompoundTask(int id, int metaid) {
+const char * Engine::getMethodsFromCompoundTask(int id, int metaid) {
     //Resultado
     scratch = "";
 
@@ -647,12 +647,12 @@ char * Engine::getMethodsFromCompoundTask(int id, int metaid) {
         // Recorremos todos los metodos
         for(b=t->getBeginMethod();b!=e;b++) {
             // Obtenemos los IDs en forma de string
-            //La funcion gcvt convierte un int a un char*
+            //Convertimos el id a cadena con snprintf (equivalente a gcvt)
 
             // metaid
-            gcvt(id, NUM_MAX_TASK ,t_id);
-            gcvt(metaid, NUM_MAX_TASK ,t_metaid);
-            gcvt((*b)->getMetaId(), NUM_MAX_TASK ,m_metaid);
+            snprintf(t_id, sizeof t_id, "%.*g", NUM_MAX_TASK, (double)(id));
+            snprintf(t_metaid, sizeof t_metaid, "%.*g", NUM_MAX_TASK, (double)(metaid));
+            snprintf(m_metaid, sizeof m_metaid, "%.*g", NUM_MAX_TASK, (double)((*b)->getMetaId()));
 
             scratch = scratch + t_id;
             scratch = scratch + DELIM; // Separador
@@ -662,12 +662,12 @@ char * Engine::getMethodsFromCompoundTask(int id, int metaid) {
             scratch = scratch + DELIM + DELIM; // Separador
         }
 
-        return (char *) scratch.c_str();
+        return scratch.c_str();
     }
 }
 
 //Nos devuelve la lista de tareas asociada al metodo
-char * Engine::getTaskListFromMethod(int id, int metaid, int m_metaid) {
+const char * Engine::getTaskListFromMethod(int id, int metaid, int m_metaid) {
     //Resultado
     scratch = "";
 
@@ -712,7 +712,7 @@ char * Engine::getTaskListFromMethod(int id, int metaid, int m_metaid) {
             // Recorremos todas las tareas de la red
             for(tb=tn->getBeginTask();tb!=te;tb++) {
                 // Obtenemos los IDs en forma de string
-                //La funcion gcvt convierte un int a un char*
+                //Convertimos el id a cadena con snprintf (equivalente a gcvt)
 
                     // Obtenemos la cabecera de la tarea de la red de tareas
                     TaskHeader * th = new TaskHeader(this, (const TaskHeader*) *tb);
@@ -729,8 +729,8 @@ char * Engine::getTaskListFromMethod(int id, int metaid, int m_metaid) {
                         t2 = (*tv)[0];
 
                         //Concatenamos a la solucion la tarea obtenida de la forma 'id:metaid:nombretarea'
-                        gcvt((int)(*t2).getId(), NUM_MAX_TASK ,t_id);
-                        gcvt((int)(*t2).getMetaId(), NUM_MAX_TASK ,t_metaid);
+                        snprintf(t_id, sizeof t_id, "%.*g", NUM_MAX_TASK, (double)((int)(*t2).getId()));
+                        snprintf(t_metaid, sizeof t_metaid, "%.*g", NUM_MAX_TASK, (double)((int)(*t2).getMetaId()));
                         scratch = scratch + t_id;
                         scratch = scratch + DELIM; // Separador
                         scratch = scratch + t_metaid;
@@ -744,11 +744,11 @@ char * Engine::getTaskListFromMethod(int id, int metaid, int m_metaid) {
         }
 
     }
-        return (char *) scratch.c_str();
+        return scratch.c_str();
 }
 
 //Nos da la lista de precondiciones de la tarea primitiva
-char * Engine::getPreconditionsFromTask(int id, int metaid) {
+const char * Engine::getPreconditionsFromTask(int id, int metaid) {
     //Resultado
     scratch = "";
 
@@ -770,9 +770,9 @@ char * Engine::getPreconditionsFromTask(int id, int metaid) {
         Goal * g = t->getPrecondition();
 
         // Obtenemos los IDs en forma de string
-        //La funcion gcvt convierte un int a un char*
-        gcvt(id, NUM_MAX_TASK ,cid);
-        gcvt(metaid, NUM_MAX_TASK ,cmetaid);
+        //Convertimos el id a cadena con snprintf (equivalente a gcvt)
+        snprintf(cid, sizeof cid, "%.*g", NUM_MAX_TASK, (double)(id));
+        snprintf(cmetaid, sizeof cmetaid, "%.*g", NUM_MAX_TASK, (double)(metaid));
 
         scratch = scratch + cid;
         scratch = scratch + DELIM; // Separador
@@ -784,14 +784,14 @@ char * Engine::getPreconditionsFromTask(int id, int metaid) {
         else
             scratch = scratch + "sin_precondiciones" + DELIM + DELIM;
 
-        return (char *) scratch.c_str();
+        return scratch.c_str();
 
     }
 
 }
 
 //Nos da la lista de efectos de la tarea primitiva
-char * Engine::getEffectsFromTask(int id, int metaid) {
+const char * Engine::getEffectsFromTask(int id, int metaid) {
     //Resultado
     scratch = "";
 
@@ -813,9 +813,9 @@ char * Engine::getEffectsFromTask(int id, int metaid) {
         const Effect * e = t->getEffect();
 
         // Obtenemos los IDs en forma de string
-        //La funcion gcvt convierte un int a un char*
-        gcvt(id, NUM_MAX_TASK ,cid);
-        gcvt(metaid, NUM_MAX_TASK ,cmetaid);
+        //Convertimos el id a cadena con snprintf (equivalente a gcvt)
+        snprintf(cid, sizeof cid, "%.*g", NUM_MAX_TASK, (double)(id));
+        snprintf(cmetaid, sizeof cmetaid, "%.*g", NUM_MAX_TASK, (double)(metaid));
 
         scratch = scratch + cid;
         scratch = scratch + DELIM; // Separador
@@ -827,14 +827,14 @@ char * Engine::getEffectsFromTask(int id, int metaid) {
         else
             scratch = scratch + "sin_efectos" + DELIM + DELIM;
 
-        return (char *) scratch.c_str();
+        return scratch.c_str();
 
     }
 
 }
 
 //Nos da la lista de precondiciones del metodo
-char * Engine::getPreconditionsFromMethod(int id, int metaid, int m_metaid) {
+const char * Engine::getPreconditionsFromMethod(int id, int metaid, int m_metaid) {
     //Resultado
     scratch = "";
 
@@ -871,10 +871,10 @@ char * Engine::getPreconditionsFromMethod(int id, int metaid, int m_metaid) {
             Goal * g = (*b)->getPrecondition();
 
             // Obtenemos los IDs en forma de string
-            //La funcion gcvt convierte un int a un char*
-            gcvt(id, NUM_MAX_TASK ,t_id);
-            gcvt(metaid, NUM_MAX_TASK ,t_metaid);
-            gcvt(m_metaid, NUM_MAX_TASK ,mm_metaid);
+            //Convertimos el id a cadena con snprintf (equivalente a gcvt)
+            snprintf(t_id, sizeof t_id, "%.*g", NUM_MAX_TASK, (double)(id));
+            snprintf(t_metaid, sizeof t_metaid, "%.*g", NUM_MAX_TASK, (double)(metaid));
+            snprintf(mm_metaid, sizeof mm_metaid, "%.*g", NUM_MAX_TASK, (double)(m_metaid));
 
             scratch = scratch + t_id;
             scratch = scratch + DELIM; // Separador
@@ -893,7 +893,7 @@ char * Engine::getPreconditionsFromMethod(int id, int metaid, int m_metaid) {
         }
 
     }
-        return (char *) scratch.c_str();
+        return scratch.c_str();
 
 }
 
@@ -914,7 +914,7 @@ int Engine::getNumOfParameters(int id, int metaid) {
 }
 
 //Nos da la el n\u00famero de parametros de una tarea primtiiva
-char * Engine::getParameter(int id, int metaid, int index) {
+const char * Engine::getParameter(int id, int metaid, int index) {
     //Resultado
     scratch = "";
 
@@ -936,7 +936,7 @@ char * Engine::getParameter(int id, int metaid, int index) {
 
     }
 
-    return (char *) scratch.c_str();
+    return scratch.c_str();
 
 }
 
@@ -1006,7 +1006,7 @@ void Engine::setTaskName(int id, int metaid, const char *n) {
 ******************* Funciones de Varias  **********************
 ***************************************************************/
 
-char * Engine::printDomain(void) {
+const char * Engine::printDomain(void) {
     //Valor devuelto
     scratch = "";
     //Iteradores
@@ -1029,19 +1029,19 @@ char * Engine::printDomain(void) {
             scratch = scratch + (*b).second->getName() + "\n";
     }
 
-    return (char *) scratch.c_str();
+    return scratch.c_str();
 
 }
 
-char * Engine::domainToPDDL(int ind) {
+const char * Engine::domainToPDDL(int ind) {
     scratch = "";
     domain->print(&pddl_out, ind);
     scratch = pddl_out.str();
     printf("%s\nFIN", scratch.c_str());
-    return (char *) scratch.c_str();
+    return scratch.c_str();
 }
 
-char * Engine::domainWarnings() {
+const char * Engine::domainWarnings() {
     return "Not Implemented";
 
 }

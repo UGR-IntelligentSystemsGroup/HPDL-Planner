@@ -190,7 +190,7 @@ bool Method::provides(const Literal * l) const
     tasklistcit i = tasknetwork->getBeginTask();
     tasklistcit e = tasknetwork->getEndTask();
 
-    while((i=find_if(i,e,mem_fun(&Task::isPrimitiveTask))) != e){
+    while((i=find_if(i,e,[](const Task * t){return t->isPrimitiveTask();})) != e){
 	if(((PrimitiveTask *)(*i))->provides(l))
 	    return true;
 	i++;

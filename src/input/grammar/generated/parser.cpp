@@ -2838,11 +2838,11 @@ yyreduce:
                                 vector<Type *> * types = (vector<Type *> *) (yyvsp[-1].otype);
                                 if(types){
                                         // Definimos el tipo para cada una de las constantes
-                                        for_each(ptr->begin(),ptr->end(),bind2nd(mem_fun1_t<void,Term,const vector<Type *> *>(&Term::addTypes),types));
+                                        for_each(ptr->begin(),ptr->end(),[types](Term * t){t->addTypes(types);});
                                         // Para cada tipo a�adimos referencias inversas a las constantes
                                         // Esto sirve para por ejemplo en un forall obtener todas las constantes
                                         // de un tipo dado.
-                                        for_each(types->begin(),types->end(),bind2nd(mem_fun1_t<void,Type,const vector<ConstantSymbol *> *>(&Type::addRefsBy),ptr));
+                                        for_each(types->begin(),types->end(),[ptr](Type * t){t->addRefsBy(ptr);});
                                         delete types;
                                 }
                                 delete ptr;
@@ -6085,7 +6085,7 @@ yyreduce:
   case 344: /* command: DBG_MEM  */
 #line 3366 "src/input/grammar/parser.yy"
                             {
-                                struct mallinfo myinfo=mallinfo();
+                                struct mallinfo2 myinfo=mallinfo2();
                                 cerr << "Memory allocated (bytes): " << myinfo.hblkhd << " Memory chunks occupied: " << myinfo.uordblks << endl;
                             }
 #line 6092 "src/input/grammar/generated/parser.cpp"

@@ -1,10 +1,10 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.20)
 project(hpdl_planner LANGUAGES CXX)
 
 # ---------------------------------------------------------------------------
 # HPDL-Planner -- build minimo.
 #
-#   Requisitos: cmake >= 3.16 + un compilador de C++ (g++ / clang++).
+#   Requisitos: cmake >= 3.20 + un compilador de C++23 (g++ >= 13 / clang++ >= 17).
 #   NO hacen falta flex, bison ni libfl-dev: parser.cpp/lexer.cpp van ya
 #   generados en src/input/grammar/generated/, y FlexLexer.h esta en
 #   third_party/flex/.
@@ -22,7 +22,7 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
 
-set(CMAKE_CXX_STANDARD 14)          # C++17 rompe por ambiguedad de std::data (check.cpp)
+set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
@@ -126,7 +126,7 @@ if(HPDL_BUILD_TESTS)
     format_output_order panda_valida search_dfs_por_defecto search_desconocida
     includes_resueltos gramatica_sincronizada sin_python2 layout
     sin_flex_bison_en_cmake parser_reproducible sin_bridge sin_arbol_viejo
-    sin_hpdl_anidado)
+    sin_hpdl_anidado estandar_cpp23 sin_idioms_cpp98)
   foreach(t ${HPDL_TESTS})
     add_test(NAME ${t}
              COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_tests.sh"

@@ -3,7 +3,9 @@
 #include <iostream>
 #include <math.h>
 #include <algorithm>
+#include <cstdlib>
 #include <cstring>
+#include <random>
 #include "core/domain/problem.hh"
 #include "core/domain/domain.hh"
 #include "core/planner/causalTable.hh"
@@ -33,9 +35,18 @@ using namespace std;
 
 extern int TU_Transform[6];
 
+// URBG for std::shuffle backed by rand(): srand(seed) in main.cpp keeps
+// controlling the method order of :random compound tasks.
+struct RandURBG {
+    using result_type = unsigned int;
+    static constexpr result_type min() { return 0; }
+    static constexpr result_type max() { return RAND_MAX; }
+    result_type operator()() { return (result_type)rand(); }
+};
+
 // Excepci�n lanzada al incurrir en error en la red de restricciones temporales
 class Temporal_Exception: public exception {
-    virtual const char* what() const throw() {
+    virtual const char* what() const noexcept {
         return "STN Exception";
     }
 } TException;
@@ -935,7 +946,7 @@ bool Plan::selectUnification(StackNode * context) {
                 }
                 if (ct->isRandom()) {
                     // reordenar los metodos de forma aleatoria
-                    random_shuffle(context->methods->begin(),context->methods->end());
+                    std::shuffle(context->methods->begin(),context->methods->end(),RandURBG());
                 }
             } else
                 context->methods->erase(context->methods->begin()

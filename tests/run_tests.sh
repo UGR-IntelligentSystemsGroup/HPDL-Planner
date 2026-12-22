@@ -448,12 +448,33 @@ t_parser_reproducible() {
 }
 
 # --------------------------------------------------------------------------
+# 23  estandar C++23 y sin idiomas C++98 obsoletos
+# --------------------------------------------------------------------------
+t_estandar_cpp23() {
+    local std req
+    std="$(grep -E '^[[:space:]]*set\(CMAKE_CXX_STANDARD[[:space:]]+23\)' "$ROOT/CMakeLists.txt" || true)"
+    req="$(grep -E '^[[:space:]]*set\(CMAKE_CXX_STANDARD_REQUIRED[[:space:]]+ON\)' "$ROOT/CMakeLists.txt" || true)"
+    if [ -n "$std" ] && [ -n "$req" ]; then
+        ok "CMakeLists.txt fija CMAKE_CXX_STANDARD 23 con CMAKE_CXX_STANDARD_REQUIRED ON"
+    else
+        no "CMakeLists.txt fija CMAKE_CXX_STANDARD 23 con CMAKE_CXX_STANDARD_REQUIRED ON" \
+           "std=<<$std>> required=<<$req>>"
+    fi
+}
+t_sin_idioms_cpp98() {
+    local hits
+    hits="$(grep -rnE 'bind1st|bind2nd|mem_fun|unary_function|binary_function|random_shuffle|auto_ptr|ptr_fun' \
+            "$ROOT/src" 2>/dev/null | sed "s|$ROOT/||" | tr '\n' ' ')"
+    eq "sin idiomas C++98 obsoletos en src/ (incluido el parser generado)" "$hits" ""
+}
+
+# --------------------------------------------------------------------------
 TESTS="binario_existe ayuda sin_argumentos parse_blocks parse_move plan_blocks plan_move
 plan_hddl plan_hddl_const plan_goal_hddl plan_iteracion ciclo_sin_avance parse_hddl plan_bloques determinismo rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
 salida_texto salida_xml salida_xml_temporal salida_json arbol arbol_hddl format_output format_output_repeat format_output_order
 panda_valida search_dfs_por_defecto search_desconocida includes_resueltos gramatica_sincronizada
 sin_python2 layout sin_flex_bison_en_cmake parser_reproducible sin_bridge sin_arbol_viejo
-sin_hpdl_anidado"
+sin_hpdl_anidado estandar_cpp23 sin_idioms_cpp98"
 
 if [ "$ONLY" = "all" ]; then
     echo "== HPDL-Planner: bateria de tests =="

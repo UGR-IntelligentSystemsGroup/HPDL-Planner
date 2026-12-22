@@ -81,7 +81,7 @@ class Type {
 
     void addReferencedBy(const ConstantSymbol * cs);
 
-    void addRefsBy(const vector<ConstantSymbol *> * cs) {for_each(cs->begin(),cs->end(),bind1st(mem_fun1_t<void,Type,const ConstantSymbol *>(&Type::addReferencedBy),this));};
+    void addRefsBy(const vector<ConstantSymbol *> * cs) {for_each(cs->begin(),cs->end(),[this](const ConstantSymbol * c){addReferencedBy(c);});};
 
     inline vconstants::const_iterator getReferencedBegin(void) const  {return referencedBy.begin();};
 

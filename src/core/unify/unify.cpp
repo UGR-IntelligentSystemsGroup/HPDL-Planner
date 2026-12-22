@@ -433,7 +433,8 @@ struct EqualTerm4
                     i = t1->begin();
                     ee = t1->end();
                     while(i != ee){
-                        if(find_if(ti,te,bind2nd(mem_fun(&Type::equal),(*i))) == te)
+                        const Type * target = *i;
+                        if(find_if(ti,te,[target](const Type * t){return t->equal(target);}) == te)
                             break;
                         i++;
                     }

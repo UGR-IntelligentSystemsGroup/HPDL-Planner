@@ -213,8 +213,7 @@ pkey CompoundTask::getTermId(const char * name) const
 
 bool CompoundTask::hasTerm(int id) const
 {
-    const_mem_fun1_t<bool,Unifiable,int > f(&Unifiable::hasTerm);
-    return find_if(methods.begin(),methods.end(),bind2nd(f,id)) != methods.end();
+    return find_if(methods.begin(),methods.end(),[id](const Method * m){return m->hasTerm(id);}) != methods.end();
 }
 
 void CompoundTask::renameVars(Unifier * u, VUndo * undo)
@@ -242,7 +241,7 @@ bool CompoundTask::isReachable(ostream * err) const
 
 bool CompoundTask::provides(const Literal * l) const
 {
-    if(find_if(methods.begin(),methods.end(),bind2nd(const_mem_fun1_t<bool,Method,const Literal *> (&Method::provides),l)) !=  methods.end())
+    if(find_if(methods.begin(),methods.end(),[l](const Method * m){return m->provides(l);}) !=  methods.end())
 	return true;
     else
 	return false;

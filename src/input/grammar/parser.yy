@@ -699,11 +699,11 @@ constant_list:                  /* empty */
                                 vector<Type *> * types = (vector<Type *> *) $3;
                                 if(types){
                                         // Definimos el tipo para cada una de las constantes
-                                        for_each(ptr->begin(),ptr->end(),bind2nd(mem_fun1_t<void,Term,const vector<Type *> *>(&Term::addTypes),types));
+                                        for_each(ptr->begin(),ptr->end(),[types](Term * t){t->addTypes(types);});
                                         // Para cada tipo a�adimos referencias inversas a las constantes
                                         // Esto sirve para por ejemplo en un forall obtener todas las constantes
                                         // de un tipo dado.
-                                        for_each(types->begin(),types->end(),bind2nd(mem_fun1_t<void,Type,const vector<ConstantSymbol *> *>(&Type::addRefsBy),ptr));
+                                        for_each(types->begin(),types->end(),[ptr](Type * t){t->addRefsBy(ptr);});
                                         delete types;
                                 }
                                 delete ptr;
@@ -3364,7 +3364,7 @@ command:                    DBG_QUIT
                             }
                             | DBG_MEM
                             {
-                                struct mallinfo myinfo=mallinfo();
+                                struct mallinfo2 myinfo=mallinfo2();
                                 cerr << "Memory allocated (bytes): " << myinfo.hblkhd << " Memory chunks occupied: " << myinfo.uordblks << endl;
                             }
                             | DBG_SELECT PDDL_DNUMBER

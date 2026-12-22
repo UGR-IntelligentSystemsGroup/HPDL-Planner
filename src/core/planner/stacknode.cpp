@@ -96,7 +96,7 @@ void StackNode::undoEffects(void) {
     if(engine->getCurrentPlan()->FLAG_VERBOSE == 3){
         for_each(stateChanges.begin(),stateChanges.end(),PrintUndoElementln2(errStream()));
     }
-    for_each(stateChanges.begin(),stateChanges.end(),mem_fun(&UndoElement::undo));
+    for_each(stateChanges.begin(),stateChanges.end(),[](UndoElement * u){u->undo();});
 };
 
 void StackNode::undoApplyUnification(void)
@@ -118,7 +118,7 @@ void StackNode::undoApplyUnification(void)
 //	causalTable.eraseCausalLinks(t);
 //    }
 
-    for_each(undoApply.begin(),undoApply.end(),mem_fun(&UndoElement::undo));
+    for_each(undoApply.begin(),undoApply.end(),[](UndoElement * u){u->undo();});
     undoApply.clear();
 };
 
@@ -132,7 +132,7 @@ void StackNode::undoCLchanges(void) {
         *errStream() << "(uuu) Undoing causal links." << endl;
     }
 
-    for_each(undoCL.begin(),undoCL.end(),mem_fun(&UndoElement::undo));
+    for_each(undoCL.begin(),undoCL.end(),[](UndoElement * u){u->undo();});
     undoCL.clear();
 };
 
@@ -273,7 +273,7 @@ void StackNode::clearUndoTask(void)
 
 void StackNode::undoTaskSelection(int task) {
     if(!undoTask.empty() && undoTask[task]){
-        for_each(undoTask[task]->begin(),undoTask[task]->end(),mem_fun(&UndoElement::undo));
+        for_each(undoTask[task]->begin(),undoTask[task]->end(),[](UndoElement * u){u->undo();});
     }
 };
 

@@ -130,8 +130,7 @@ pkey AndGoal::getTermId(const char * name) const
 
 bool AndGoal::hasTerm(int id) const
 {
-    const_mem_fun1_t<bool,Unifiable,int > f(&Unifiable::hasTerm);
-    if(find_if(goals.begin(),goals.end(),bind2nd(f,id)) != goals.end())
+    if(find_if(goals.begin(),goals.end(),[id](const Goal * g){return g->hasTerm(id);}) != goals.end())
 	return true;
     if(isTimed())
 	return time->hasTerm(id);

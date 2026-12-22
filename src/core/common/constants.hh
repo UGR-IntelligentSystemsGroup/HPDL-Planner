@@ -72,7 +72,6 @@ inline bool icasestrcmp(const T1 & input, const T2 & test) {
 };
 
 struct icaseDJBHash
-        : std::unary_function<std::string, std::size_t>
     {
         icaseDJBHash() {}
 
