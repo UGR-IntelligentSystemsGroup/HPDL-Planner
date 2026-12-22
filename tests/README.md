@@ -1,0 +1,69 @@
+# Test battery
+
+Verifies that the project changes (modernised build, reorganisation into
+subsystems, removal of dependencies, Python 3 port) have not altered the
+planner's behaviour.
+
+## How it is run
+
+```bash
+# with CTest (43 tests, granular)
+./build.sh && ctest --test-dir build --output-on-failure
+
+# or build and run in one go
+make check
+
+# or directly, without cmake
+tests/run_tests.sh build/planner            # the whole battery
+tests/run_tests.sh build/planner plan_blocks  # a single test
+```
+
+`run_tests.sh` exits with 0 if everything passes, 1 if something fails and 77 if the
+test cannot be run in this environment (CTest marks it as *skipped* instead of as a
+failure).
+
+## What it covers
+
+| Group | Tests | Protects against |
+|---|---|---|
+| Startup and CLI | `binario_existe`, `ayuda`, `sin_argumentos` | the binary not starting or the command-line interface changing |
+| Parser | `parse_blocks`, `parse_move`, `parse_hddl` | a valid domain no longer parsing |
+| Planning (golden) | `plan_blocks`, `plan_move`, `plan_hddl`, `plan_hddl_const`, `plan_goal_hddl`, `plan_bloques`, `determinismo` | the engine returning **another plan** unintentionally (`determinismo` uses `-s 7` and additionally requires that the option is not rejected and that the plan is not empty) |
+| Recursion and cycles | `plan_iteracion`, `ciclo_sin_avance` | cycle pruning killing legitimate recursion (a task repeating with progress) or no longer cutting a loop that makes no progress |
+| Invalid inputs | `rechaza_goal_plano`, `rechaza_sintaxis`, `rechaza_dominio_incorrecto` | malformed domains/problems being accepted or a plan being produced with them |
+| Search strategy | `search_dfs_por_defecto`, `search_desconocida` | `--search dfs` no longer being the same algorithm as the default and an unknown name being rejected listing the available ones without producing a plan |
+| Output formats | `salida_texto` (`-o`), `salida_xml` (`-x`), `salida_xml_temporal` (`-x` with a temporal domain), `salida_json` (`-j`), `arbol` (`-t`), `arbol_hddl` (`-t` with HDDL), `format_output`, `format_output_repeat`, `format_output_order`, `panda_valida` | text, XML or JSON output or the decomposition tree breaking; `salida_xml` requires the complete document (`</plan>` and actions) and `rc=0`; `arbol_hddl` covers that `-t` prints the tree with HDDL domains too; `panda_valida` validates the formatted plans with `pandaPIparser` (skipped if it is not installed) |
+| Embedded Python | `plan_bloques` | the embedded interpreter no longer working (skipped if built without `python3-dev`) |
+| Repo invariants | `includes_resueltos`, `gramatica_sincronizada`, `sin_python2`, `layout`, `sin_flex_bison_en_cmake`, `parser_reproducible`, `sin_bridge`, `sin_arbol_viejo`, `sin_hpdl_anidado`, `estandar_cpp23`, `sin_idioms_cpp98`, `sin_check_key` | refactor regressions: orphan includes, `grammar/generated/` out of sync, a return to the Python 2 API, loss of the split by role (`src/core`, `src/input`, `src/output`, `src/bindings/python`), a return to requiring flex/bison, the return of the active-session bridge (`bridge.hh`), the return of the old trees (`include/`, `yacc/`, `generated/`, `src/hpdl/`), of the `hpdl/` package prefix, a return to a standard older than C++23 or to obsolete C++98 idioms (`bind1st`, `bind2nd`, `mem_fun`, `unary_function`, `random_shuffle`, `auto_ptr`, `ptr_fun`), the return of the `check_key()` integrity check (`src/core/common/check.cpp`) |
+
+The planning tests are compared against *golden* files in `tests/expected/`, generated
+from manually verified runs. If a change alters a plan deliberately, the golden must be
+updated.
+
+## Adding a test
+
+1. Add the fixture in `tests/fixtures/hpdl/` or `tests/fixtures/hddl/` according to its language.
+2. Write the `t_mi_test()` function in `tests/run_tests.sh` (use the helpers
+   `ok`, `no`, `skip`, `eq`, `has`, `lack`).
+3. Add the name to the `TESTS` list of the script and to `HPDL_TESTS` in
+   `CMakeLists.txt`.
+
+## Known limitations
+
+- **Flat `:goal` with an HPDL domain.** The HDDL frontend compiles the `:goal` into a
+  task network, but it needs the action preconditions, which it only knows if the
+  domain has been read in HDDL. With an HPDL domain an error is emitted explaining that
+  there the goal is written with `(:tasks-goal ...)` (previously the parser died with a
+  segfault). The `rechaza_goal_plano` test covers that case.
+- **The planner's exit code is 0 even when there are parse errors** (its `main` decides
+  so). That is why the rejection tests check the error text instead of the return code.
+- **The two streams of `-t`**: the decomposition tree (`Root:`, `===`, `###`) and the
+  warnings go to stderr, and the `:action` lines of the plan to stdout. A
+  `planner -t … > plan.txt` without `2>&1` produces an empty file; the tests use the
+  `run` helper, which merges the two streams. `-t` emits the tree with HDDL domains too
+  (`arbol_hddl`).
+- **The `-x` output of a temporal domain is not deterministic**: `start-date` and each
+  primitive's `start`/`end` are computed from the current time, so
+  `salida_xml_temporal` checks the structure (`<plan>`, `<tcnm>`, actions and
+  `</plan>`) and not the file byte by byte; `salida_xml` covers the non-temporal case.
+- The planner is POSIX: the battery is meant for Linux/WSL.

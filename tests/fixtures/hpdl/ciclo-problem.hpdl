@@ -1,0 +1,5 @@
+(define (problem iter5-1)
+  (:domain iter5)
+  (:objects c)
+  (:init (en1 c))
+  (:tasks-goal :tasks (iterar c)))

@@ -1,0 +1,33 @@
+; Dominio HDDL con una CONSTANTE en (:constants) que solo aparece ligada a
+; traves de las guardas de tipo. Si el frontend olvida los hechos
+; (type_member_loc home), el metodo m-go no puede instanciar ?from y el
+; problema se queda sin plan aunque sea trivialmente resoluble.
+(define (domain const-hddl)
+  (:requirements :typing :hierarchy :negative-preconditions)
+  (:types loc - object)
+  (:constants home - loc)
+
+  (:predicates
+    (at ?l - loc)
+    (visited ?l - loc))
+
+  (:task go :parameters (?to - loc))
+
+  (:method m-go
+    :parameters (?from - loc ?to - loc)
+    :task (go ?to)
+    :precondition (at ?from)
+    :subtasks (and
+      (t1 (walk ?from ?to))
+      (t2 (arrive ?to))))
+
+  (:action walk
+    :parameters (?a - loc ?b - loc)
+    :precondition (and (at ?a) (not (= ?a ?b)))
+    :effect (and (not (at ?a)) (at ?b)))
+
+  (:action arrive
+    :parameters (?l - loc)
+    :precondition (at ?l)
+    :effect (visited ?l))
+)

@@ -1,0 +1,5 @@
+(define (problem repeat-1)
+  (:domain repeat)
+  (:objects a)
+  (:init (ready a))
+  (:tasks-goal :tasks (main a)))

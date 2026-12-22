@@ -1,0 +1,15 @@
+(define (domain iter5)
+  (:requirements :typing :htn-expansion)
+  (:predicates (en1 ?x) (fin ?x))
+  (:task iterar
+     :parameters (?x)
+     (:method m-loop
+        :precondition (and (en1 ?x))
+        :tasks ((hacer ?x) (iterar ?x)))
+     (:method m-fin
+        :precondition (and (fin ?x))
+        :tasks ()))
+  (:action hacer
+     :parameters (?x)
+     :precondition (and (en1 ?x))
+     :effect (and (en1 ?x))))

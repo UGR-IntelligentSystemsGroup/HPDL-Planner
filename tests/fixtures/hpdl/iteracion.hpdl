@@ -1,0 +1,28 @@
+(define (domain iter)
+  (:requirements :typing :htn-expansion)
+  (:predicates (en1 ?x) (en2 ?x) (en3 ?x) (hecho ?x))
+
+  (:task iterar
+     :parameters (?x)
+     (:method m-1
+        :precondition (and (en1 ?x))
+        :tasks ((a1 ?x) (iterar ?x)))
+     (:method m-2
+        :precondition (and (en2 ?x))
+        :tasks ((a2 ?x) (iterar ?x)))
+     (:method m-3
+        :precondition (and (en3 ?x))
+        :tasks ((fin ?x))))
+
+  (:action fin
+     :parameters (?x)
+     :precondition (and (en3 ?x))
+     :effect (and (hecho ?x)))
+  (:action a1
+     :parameters (?x)
+     :precondition (and (en1 ?x))
+     :effect (and (not (en1 ?x)) (en2 ?x)))
+  (:action a2
+     :parameters (?x)
+     :precondition (and (en2 ?x))
+     :effect (and (not (en2 ?x)) (en3 ?x))))

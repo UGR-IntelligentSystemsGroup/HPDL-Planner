@@ -1,0 +1,4 @@
+(define (problem temporal-problem)
+  (:domain temporal-test)
+  (:init (at a))
+  (:tasks-goal :tasks (ir)))
