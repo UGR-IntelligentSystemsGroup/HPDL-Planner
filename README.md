@@ -63,12 +63,15 @@ planner --help
 | `-t` | imprime el arbol de descomposicion del plan |
 | `-g` | depurador integrado |
 | `-o <fichero>` | escribe el plan en texto plano |
-| `-x <fichero>` | escribe el plan en XML |
+| `-x <fichero>` | escribe el plan en XML (plan y red temporal si el dominio es temporal) |
+| `-j <fichero>` | escribe el plan en JSON (acciones y estadisticas) |
 | `--time_limit <s>` / `--depth_limit <n>` / `--expansions_limit <n>` | limites |
-| `-s <n>` | semilla aleatoria |
+| `-s <n>` / `--seed <n>` | semilla aleatoria |
 | `--search <nombre>` | estrategia de busqueda (`dfs` por defecto; `--search list` lista las disponibles) |
 
-El problema debe expresar su objetivo como red de tareas HTN (no admite *goals* PDDL planos):
+En los dominios **HPDL** el problema expresa su objetivo como red de tareas HTN
+(`(:tasks-goal ...)`); en los dominios **HDDL** el `(:goal ...)` PDDL se compila a una red
+de tareas (ver [HDDL](#hddl)):
 
 ```
 (:tasks-goal
@@ -79,9 +82,13 @@ El problema debe expresar su objetivo como red de tareas HTN (no admite *goals* 
 formato del validador de pandaPIparser:
 
 ```bash
-./build/planner -t -d examples/blocks.hpdl -p examples/blocks-problem.hpdl > plan.txt
+# el arbol de -t va por stderr: hay que unir los dos flujos con 2>&1
+./build/planner -t -d examples/blocks.hpdl -p examples/blocks-problem.hpdl > plan.txt 2>&1
 python3 tools/format_output.py plan.txt
 ```
+
+`-t` imprime el arbol tanto con dominios HPDL como HDDL (el arbol va por stderr y las
+lineas `:action` del plan por stdout).
 
 Los dominios/problemas de ejemplo estan en `examples/` (ver `examples/README.md`).
 
@@ -99,9 +106,9 @@ basta pasarle el dominio y el problema tal como vienen de la competicion (o de
 
 ### Arquitectura de entrada
 
-La entrada esta separada en capas; el **nucleo de planificacion** (`planner/`,
-`constraints/`, `unify/`, `undo/`) solo conoce `Domain` y `Problem` y no cambia
-al anadir un lenguaje:
+La entrada esta separada en capas; el **nucleo de planificacion** (`core/planner/`,
+`core/constraints/`, `core/unify/`, `core/undo/`) solo conoce `Domain` y `Problem` y no
+cambia al anadir un lenguaje:
 
 ```
         texto                         IR (estructuras internas)      nucleo
@@ -119,8 +126,13 @@ al anadir un lenguaje:
   intermedio ni vuelve a parsear nada.
 - `input/grammar/parser.yy` + `input/grammar/lexer.ll`: frontend HPDL (bison/flex),
   escribe en las mismas estructuras.
-- `PAPI::loadDomain/loadProblem` (`input/papi.cpp`) es el unico punto que elige
-  frontend: lee el fichero, mira su estructura (`hddl::looksLike`) y delega.
+- **Puerto `ModelLoader`** (`input/modelloader.hh`): cada lenguaje es un adaptador con
+  `accepts(texto)` y `loadDomain`/`loadProblem`. `ModelLoaderRegistry::select` recorre
+  el registro en orden y elige el primero que acepta el texto. Adaptadores:
+  `HddlLoader` (`accepts` usa `hddl::looksLike`) y `HpdlLoader` (la gramatica
+  bison/flex, que acepta siempre como caso por defecto). `PAPI::loadDomain/loadProblem`
+  (`input/papi.cpp`) lee el fichero y delega en el registro; ya no decide el frontend
+  por su cuenta.
 
 Anadir un tercer lenguaje (por ejemplo un JSON de un LLM) seria otro frontend que
 rellene `Domain`/`Problem`; nada del nucleo cambia.
@@ -234,7 +246,7 @@ cabeceras viven junto a su implementacion (`.hh` + `.cpp` en la misma carpeta).
 | `core/undo/` | nucleo | deshacer cambios de estado |
 | `core/engine/` | nucleo | sesion (`Engine`), estado activo de la planificacion |
 | `core/debug/` | nucleo | depurador integrado |
-| `core/legacy/` | nucleo (muerto) | codigo que no se compila (`constraints/tcnm-pc2*`, `planner/replan`) |
+| `core/legacy/` | nucleo (muerto) | codigo que no se compila (excluido en `CMakeLists.txt`: `constraints/tcnm-pc2*`, `planner/replan`, `planner/oldDecision`) |
 | `input/` | puerto + adaptadores | `papi` y `modelloader`: la fachada de carga y su registro de frontends |
 | `input/grammar/` | adaptador HPDL | gramatica bison/flex (`parser.yy`, `lexer.ll`) y `generated/` |
 | `input/hpdl/` | adaptador HPDL | lexer de HPDL (`MyLexer`) |
@@ -284,7 +296,7 @@ suelto, asi que basta con anadir `src/` al *include path*.
 
 ## Tests
 
-Bateria de tests de integracion (38 tests, sin dependencias externas), pensada para
+Bateria de tests de integracion (40 tests, sin dependencias externas), pensada para
 detectar regresiones en el build, el parser, la planificacion y la estructura del repo:
 
 ```bash
@@ -294,6 +306,17 @@ tests/run_tests.sh build/planner                           # sin cmake
 ```
 
 Detalle de lo que cubre (y de sus limitaciones conocidas) en `tests/README.md`.
+
+---
+
+## Limitaciones conocidas
+
+- **Codigo de salida 0 aunque haya errores de parseo** (o el fichero de dominio no
+  exista): el `main` termina con `EXIT_SUCCESS` y, si el parseo fallo, no hay plan. Hay
+  que mirar los mensajes de error o el fichero de plan, no el codigo de retorno.
+- **La comprobacion de integridad `check_key()` caduca el 2029-12-31 23:00 UTC**: desde
+  esa fecha el planificador sale con codigo 0 sin planificar (ver *Notas de
+  mantenimiento*).
 
 ---
 
@@ -329,7 +352,12 @@ tools/regenerate_parser.sh
 - **Sin readline**: se elimino el codigo, que ademas estaba muerto (habia un lector de
   linea propio que ya se usaba).
 - Estandar **C++14**, probado con `g++ 13`, Bison 3.8 y Flex 2.6.
-  (C++17 rompe por ambiguedad de `std::data` en `src/common/check.cpp`.)
+  (C++17 rompe por ambiguedad de `std::data` en `src/core/common/check.cpp`.)
+- **`check_key()` (`src/core/common/check.cpp`)**: comprobacion de integridad del
+  binario (CRC de una cadena embebida) con caducidad fijada en **2029-12-31 23:00 UTC**.
+  Se llama en `main.cpp` justo antes de `solve()`: si el CRC no cuadra o la fecha ya
+  paso, termina con `exit(0)` sin plan y sin mensaje. Viene del codigo original y se
+  mantiene tal cual; no hay opcion para desactivarla.
 - Build *out-of-source*: no deja `parser.cpp` / `lexer.cpp` dentro del arbol de fuentes.
 
 ---
