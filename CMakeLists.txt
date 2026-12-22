@@ -49,6 +49,9 @@ file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c
 list(REMOVE_ITEM SOURCES
   "${CMAKE_CURRENT_SOURCE_DIR}/src/core/legacy/constraints/tcnm-pc2.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/core/legacy/constraints/tcnm-pc2-cl.cpp"
+  # legacy planner helpers (RePlan/OldDecision): no caller in the live code
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/core/legacy/planner/replan.cpp"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/core/legacy/planner/oldDecision.cpp"
   # el parser generado esta versionado bajo grammar/generated y se anade aparte
   "${GENERATED_DIR}/parser.cpp"
   "${GENERATED_DIR}/lexer.cpp")

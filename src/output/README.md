@@ -22,9 +22,11 @@ format with `-o` (text), `-x` (XML) or `-j` (JSON).
   keeps their output byte-identical to the historical binary; JSON is new.
 - `createPlanWriter(name)` returns `0` for an unknown name and the caller owns
   the returned writer.
-- XML note: `-x` on a non-temporal domain dumps no temporal network because `stp`
-  is only allocated for timed domains (a known pre-existing quirk), so the XML
-  file can be short/truncated there.
+- XML note: `-x` writes the temporal network (`<tcnm>`) only when the domain is
+  timed (`stp` is allocated in `Plan::solve` for timed domains only); on a
+  non-temporal domain the document is `<plan>` + `<tasks>` + `</plan>`. Until
+  this guard, `Plan::toxml` dereferenced the null `stp` and the process died
+  with SIGSEGV after writing only the opening `<plan ...>` tag.
 
 ## Adding a format
 

@@ -20,8 +20,9 @@ in the build uses it, no live path calls it.
   by `core/lang/effects/timeLineLitEffect.cpp`, `core/planner/plan.cpp` and
   `stacknode.cpp` only for the `STP` type/guards, but the active propagation
   network is the AC3 one in `core/constraints/` (`USE_AC3`).
-- `planner/oldDecision.cpp` and `replan.cpp` compile (they are not on the
-  exclusion list) but have **no caller**: `RePlan` is not wired into the search.
+- `planner/oldDecision.cpp` and `replan.cpp` are **explicitly excluded** from the
+  CMake sources as well: they had no caller (`RePlan` was never wired into the
+  search), so the binary carries none of their symbols.
 
 ## Adding here
 
