@@ -1,0 +1,19 @@
+(define (domain temporal-test)
+  (:requirements :typing :durative-actions :htn-expansion)
+  (:types loc - object)
+  (:constants a b c - loc)
+  (:predicates (at ?l - loc) (scanned ?l - loc))
+  (:durative-action move
+     :parameters (?a ?b - loc)
+     :duration (= ?duration 10)
+     :condition (at ?a)
+     :effect (and (at ?b) (not (at ?a))))
+  (:durative-action scan
+     :parameters (?l - loc)
+     :duration (= ?duration 4)
+     :condition (at ?l)
+     :effect (scanned ?l))
+  (:task ir
+     :parameters ()
+     (:method m1 :tasks ( (move a b) (scan b) )))
+)

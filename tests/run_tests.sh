@@ -190,16 +190,46 @@ t_salida_json() {
     fi
 }
 t_salida_xml() {
-    run -x "$TMP/plan.xml" -d "$ROOT/examples/blocks.hpdl" -p "$ROOT/examples/blocks-problem.hpdl" >/dev/null
+    local rc=0
+    { $TMO "$BIN" --seed 1 -x "$TMP/plan.xml" -d "$ROOT/examples/blocks.hpdl" -p "$ROOT/examples/blocks-problem.hpdl" >/dev/null 2>&1; } 2>/dev/null || rc=$?
     if [ ! -f "$TMP/plan.xml" ]; then no "salida -x: se crea el fichero" "no existe $TMP/plan.xml"; return; fi
     local out; out="$(cat "$TMP/plan.xml")"
     has "salida -x: es XML" "$out" "<plan "
     has "salida -x: refleja las 2 acciones del plan" "$out" 'primitives="2"'
+    # El fichero tiene que estar completo: antes se truncaba tras <plan ...> y
+    # el proceso moria con SIGSEGV (rc=139) al serializar un stp nulo.
+    has "salida -x: cierra el documento </plan>" "$out" "</plan>"
+    has "salida -x: incluye la accion pick-up" "$out" '<primitive name="pick-up"'
+    has "salida -x: incluye la accion stack" "$out" '<primitive name="stack"'
+    eq "salida -x: el planificador termina sin senal (rc=0)" "$rc" "0"
+}
+# -x en un dominio temporal: el documento incluye la red temporal <tcnm>, las
+# acciones y el cierre. La hora de inicio es la actual, asi que se comprueba la
+# estructura y no el fichero entero.
+t_salida_xml_temporal() {
+    local rc=0
+    { $TMO "$BIN" --seed 1 -x "$TMP/temporal.xml" -d "$FIX_HPDL/temporal.hpdl" -p "$FIX_HPDL/temporal-problem.hpdl" >/dev/null 2>&1; } 2>/dev/null || rc=$?
+    if [ ! -f "$TMP/temporal.xml" ]; then no "salida -x temporal: se crea el fichero" "no existe $TMP/temporal.xml"; return; fi
+    local out; out="$(cat "$TMP/temporal.xml")"
+    has "salida -x temporal: es XML" "$out" "<plan "
+    has "salida -x temporal: incluye la red temporal tcnm" "$out" "<tcnm "
+    has "salida -x temporal: incluye la accion move" "$out" '<primitive name="move"'
+    has "salida -x temporal: incluye la accion scan" "$out" '<primitive name="scan"'
+    has "salida -x temporal: cierra el documento </plan>" "$out" "</plan>"
+    eq "salida -x temporal: el planificador termina sin senal (rc=0)" "$rc" "0"
 }
 t_arbol() {
     local out; out="$(run -t -d "$ROOT/examples/blocks.hpdl" -p "$ROOT/examples/blocks-problem.hpdl")"
     has "arbol -t: cabecera Root" "$out" "Root:"
     has "arbol -t: separador para format_output.py" "$out" "###"
+}
+# -t tambien imprime el arbol de descomposicion con dominios HDDL (el arbol va
+# por stderr: hay que unir los dos flujos, como hace run).
+t_arbol_hddl() {
+    local out; out="$(run -t -d "$FIX_HDDL/blocks-hddl.hddl" -p "$FIX_HDDL/blocks-hddl-problem.hddl")"
+    has "arbol -t HDDL: cabecera Root" "$out" "Root:"
+    has "arbol -t HDDL: separador para format_output.py" "$out" "###"
+    has "arbol -t HDDL: lista de tareas" "$out" "Lista de tareas:"
 }
 
 # --------------------------------------------------------------------------
@@ -420,7 +450,7 @@ t_parser_reproducible() {
 # --------------------------------------------------------------------------
 TESTS="binario_existe ayuda sin_argumentos parse_blocks parse_move plan_blocks plan_move
 plan_hddl plan_hddl_const plan_goal_hddl plan_iteracion ciclo_sin_avance parse_hddl plan_bloques determinismo rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
-salida_texto salida_xml salida_json arbol format_output format_output_repeat format_output_order
+salida_texto salida_xml salida_xml_temporal salida_json arbol arbol_hddl format_output format_output_repeat format_output_order
 panda_valida search_dfs_por_defecto search_desconocida includes_resueltos gramatica_sincronizada
 sin_python2 layout sin_flex_bison_en_cmake parser_reproducible sin_bridge sin_arbol_viejo
 sin_hpdl_anidado"

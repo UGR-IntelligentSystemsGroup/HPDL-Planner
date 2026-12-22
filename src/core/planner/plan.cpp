@@ -3105,7 +3105,9 @@ void Plan::toxml(XmlWriter * writer, bool primitives, bool types, bool tcnm,
         if (types)
             domain->typeHierarchyToxml(writer);
 
-        if (tcnm) {
+        // stp is only built for timed domains (see Plan::solve): a
+        // non-temporal problem has no temporal network to dump.
+        if (tcnm && stp) {
             stp->toxml(writer);
         }
         tasknetwork->toxml(writer, primitives, compound, inlines);
