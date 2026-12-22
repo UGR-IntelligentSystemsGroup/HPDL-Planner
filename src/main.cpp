@@ -96,7 +96,7 @@ int main(int argc, char *argv[]){
     int siguiente_opcion;
 
     // Una cadena que lista las opciones cortas v�lidas 
-    const char* const op_cortas = "hv::gd:p:o:x:j:t" ;
+    const char* const op_cortas = "hv::gd:p:o:x:j:s:t" ;
 
     // El indice a la opcion
     int option_index;

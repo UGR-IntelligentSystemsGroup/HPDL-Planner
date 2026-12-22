@@ -133,9 +133,18 @@ t_plan_bloques() {
 # 9  determinismo con semilla fija
 # --------------------------------------------------------------------------
 t_determinismo() {
-    local a b
-    a="$(plan -s 7 -d "$ROOT/examples/blocks.hpdl" -p "$ROOT/examples/blocks-problem.hpdl")"
+    local a b out
+    out="$(run -s 7 -d "$ROOT/examples/blocks.hpdl" -p "$ROOT/examples/blocks-problem.hpdl")"
+    # -s tiene que ser una opcion corta valida (op_cortas en main.cpp): si getopt
+    # la rechaza el plan sale vacio y "" == "" pasaria el test sin planificar.
+    lack "determinismo: -s <n> no se rechaza como opcion invalida" "$out" "invalid option"
+    a="$(printf '%s\n' "$out" | grep -E '^:action ' || true)"
     b="$(plan -s 7 -d "$ROOT/examples/blocks.hpdl" -p "$ROOT/examples/blocks-problem.hpdl")"
+    if [ -n "$a" ]; then
+        ok "determinismo: misma semilla produce un plan (no vacio)"
+    else
+        no "determinismo: misma semilla produce un plan (no vacio)" "el plan esta vacio"
+    fi
     eq "misma semilla -> mismo plan" "$a" "$b"
 }
 
