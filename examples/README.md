@@ -1,13 +1,13 @@
-# Ejemplos
+# Examples
 
-| Dominio | Problema | Descripcion | Con el build por defecto |
+| Domain | Problem | Description | With the default build |
 |---|---|---|---|
-| `blocks.hpdl` | `blocks-problem.hpdl` | Blocksworld HTN minimo. Plan: `(pick-up a)`, `(stack a b)`. | **Si** |
-| `bloques.hpdl` | `bloques-problem.hpdl` | Ejemplo original del proyecto (bloques, en espanol), con `:fluents`, `:derived-predicates` y una funcion definida en Python. | **Si, si se detecta Python 3** |
+| `blocks.hpdl` | `blocks-problem.hpdl` | Minimal HTN Blocksworld. Plan: `(pick-up a)`, `(stack a b)`. | **Yes** |
+| `bloques.hpdl` | `bloques-problem.hpdl` | Original project example (blocks, in Spanish), with `:fluents`, `:derived-predicates` and a function defined in Python. | **Yes, if Python 3 is detected** |
 
-## `bloques.hpdl` y el interprete Python
+## `bloques.hpdl` and the Python interpreter
 
-Usa la funcion
+It uses the function
 
 ```
 (:functions
@@ -15,21 +15,21 @@ Usa la funcion
 )
 ```
 
-que se evalua con el interprete Python embebido. HPDL no tiene un objetivo de igualdad
-entre terminos (el token `=` de la gramatica es solo comparacion numerica), asi que este
-dominio no se puede escribir sin Python.
+which is evaluated with the embedded Python interpreter. HPDL has no equality goal
+between terms (the `=` token in the grammar is only numeric comparison), so this domain
+cannot be written without Python.
 
-El soporte se **autodetecta**: con las cabeceras de Python 3 presentes se compila, y si no
-se desactiva. Para asegurarte:
+The support is **auto-detected**: with the Python 3 headers present it is compiled, and
+if not it is disabled. To be sure:
 
 ```bash
 sudo apt-get install python3-dev
-cmake -S . -B build -DHPDL_PYTHON=ON     # ON | AUTO (por defecto) | OFF
+cmake -S . -B build -DHPDL_PYTHON=ON     # ON | AUTO (default) | OFF
 cmake --build build -j
 ./build/planner -d examples/bloques.hpdl -p examples/bloques-problem.hpdl
 ```
 
-Plan que produce (6 acciones):
+Plan it produces (6 actions):
 
 ```
 :action (desapilar C B)
@@ -40,22 +40,22 @@ Plan que produce (6 acciones):
 :action (apilar A C)
 ```
 
-Si compilas sin Python, `bloques.hpdl` falla con
+If you build without Python, `bloques.hpdl` fails with
 `Parser compiled without Python support. Install python and recompile.`
 
-## Uso
+## Usage
 
 ```bash
-# ejemplo minimo
+# minimal example
 ./build/planner -d examples/blocks.hpdl -p examples/blocks-problem.hpdl
 
-# arbol de descomposicion (formato del validador de pandaPIparser)
+# decomposition tree (pandaPIparser validator format)
 ./build/planner -t -d examples/blocks.hpdl -p examples/blocks-problem.hpdl > plan.txt
 python3 tools/format_output.py plan.txt
 
-# volcado del plan a XML
+# dump the plan to XML
 ./build/planner -x plan.xml -d examples/blocks.hpdl -p examples/blocks-problem.hpdl
 ```
 
-> Recuerda: el objetivo del problema va como red de tareas
-> (`(:tasks-goal :tasks (...))`), no como *goal* PDDL plano.
+> Remember: the problem's goal goes as a task network
+> (`(:tasks-goal :tasks (...))`), not as a flat PDDL *goal*.

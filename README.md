@@ -1,26 +1,26 @@
 # HPDL-Planner
 
-Planificador/optimizador **HTN** (Hierarchical Task Network) con tareas compuestas de
-orden parcial, planificacion temporal y numerica. El lenguaje de entrada es **HPDL**,
-pero tambien lee **HDDL** (el de las competiciones IPC) directamente, sin traduccion
-previa: ver [HDDL](#hddl).
+**HTN** (Hierarchical Task Network) planner/optimizer with partial-order compound
+tasks, temporal and numeric planning. The input language is **HPDL**, but it also
+reads **HDDL** (the IPC competition one) directly, with no prior translation:
+see [HDDL](#hddl).
 
-Articulo de referencia: <https://www.aaai.org/Papers/ICAPS/2006/ICAPS06-007.pdf>
+Reference paper: <https://www.aaai.org/Papers/ICAPS/2006/ICAPS06-007.pdf>
 
 ---
 
-## Compilar y ejecutar
+## Building and running
 
-**Requisitos** (los unicos): `cmake` >= 3.20 y un compilador de C++23 (`g++` >= 13 o `clang++` >= 17).
+**Requirements** (the only ones): `cmake` >= 3.20 and a C++23 compiler (`g++` >= 13 or `clang++` >= 17).
 
 ```bash
 sudo apt-get install -y cmake g++
 ```
 
-> No hacen falta `flex`, `bison` ni `libfl-dev`: el parser y el escaner se entregan ya
-> generados en `src/input/grammar/generated/`, y el `FlexLexer.h` que necesitan esta
-> en `third_party/flex/`.
-> Solo los necesitas si modificas la gramatica (ver *Regenerar la gramatica*).
+> `flex`, `bison` and `libfl-dev` are not needed: the parser and scanner are shipped
+> already generated in `src/input/grammar/generated/`, and the `FlexLexer.h` they need
+> is in `third_party/flex/`.
+> You only need them if you modify the grammar (see *Regenerating the grammar*).
 
 ### Linux / WSL
 
@@ -29,19 +29,19 @@ sudo apt-get install -y cmake g++
 ./build/planner -d examples/blocks.hpdl -p examples/blocks-problem.hpdl
 ```
 
-O con `make`:
+Or with `make`:
 
 ```bash
-make                 # compila -> build/planner
-make example         # compila y resuelve el ejemplo minimo
+make                 # builds -> build/planner
+make example         # builds and solves the minimal example
 make run ARGS="-d mi_dominio.hpdl -p mi_problema.hpdl"
-make distclean       # borra build/
+make distclean       # removes build/
 ```
 
 ### Windows
 
-El codigo usa APIs POSIX (`getopt.h`, `pthread.h`), asi que se compila dentro de **WSL**
-(recomendado) o de cualquier Linux/contenedor:
+The code uses POSIX APIs (`getopt.h`, `pthread.h`), so it is built inside **WSL**
+(recommended) or any Linux/container:
 
 ```powershell
 wsl -e bash -lc "cd /mnt/c/ruta/al/HPDL-Planner && ./build.sh"
@@ -50,281 +50,279 @@ wsl -e bash -lc "cd /mnt/c/ruta/al/HPDL-Planner && ./build/planner -d examples/b
 
 ---
 
-## Uso
+## Usage
 
 ```
-planner [opciones] --domain_file (-d) <dominio.hpdl> --problem_file (-p) <problema.hpdl>
+planner [options] --domain_file (-d) <domain.hpdl> --problem_file (-p) <problem.hpdl>
 planner --help
 ```
 
-| Opcion | Efecto |
+| Option | Effect |
 |---|---|
-| `-v[1-3]` | nivel de detalle por pantalla |
-| `-t` | imprime el arbol de descomposicion del plan |
-| `-g` | depurador integrado |
-| `-o <fichero>` | escribe el plan en texto plano |
-| `-x <fichero>` | escribe el plan en XML (plan y red temporal si el dominio es temporal) |
-| `-j <fichero>` | escribe el plan en JSON (acciones y estadisticas) |
-| `--time_limit <s>` / `--depth_limit <n>` / `--expansions_limit <n>` | limites |
-| `-s <n>` / `--seed <n>` | semilla aleatoria |
-| `--search <nombre>` | estrategia de busqueda (`dfs` por defecto; `--search list` lista las disponibles) |
+| `-v[1-3]` | verbosity level on screen |
+| `-t` | prints the plan's decomposition tree |
+| `-g` | built-in debugger |
+| `-o <file>` | writes the plan as plain text |
+| `-x <file>` | writes the plan as XML (plan and temporal network if the domain is temporal) |
+| `-j <file>` | writes the plan as JSON (actions and statistics) |
+| `--time_limit <s>` / `--depth_limit <n>` / `--expansions_limit <n>` | limits |
+| `-s <n>` / `--seed <n>` | random seed |
+| `--search <name>` | search strategy (`dfs` by default; `--search list` lists the available ones) |
 
-En los dominios **HPDL** el problema expresa su objetivo como red de tareas HTN
-(`(:tasks-goal ...)`); en los dominios **HDDL** el `(:goal ...)` PDDL se compila a una red
-de tareas (ver [HDDL](#hddl)):
+In **HPDL** domains the problem states its goal as an HTN task network
+(`(:tasks-goal ...)`); in **HDDL** domains the PDDL `(:goal ...)` is compiled into a task
+network (see [HDDL](#hddl)):
 
 ```
 (:tasks-goal
    :tasks (make-on a b))
 ```
 
-`tools/format_output.py` convierte la salida de `-t` al arbol de descomposicion en el
-formato del validador de pandaPIparser:
+`tools/format_output.py` converts the output of `-t` into the decomposition tree in the
+pandaPIparser validator format:
 
 ```bash
-# el arbol de -t va por stderr: hay que unir los dos flujos con 2>&1
+# the -t tree goes to stderr: both streams must be merged with 2>&1
 ./build/planner -t -d examples/blocks.hpdl -p examples/blocks-problem.hpdl > plan.txt 2>&1
 python3 tools/format_output.py plan.txt
 ```
 
-`-t` imprime el arbol tanto con dominios HPDL como HDDL (el arbol va por stderr y las
-lineas `:action` del plan por stdout).
+`-t` prints the tree for both HPDL and HDDL domains (the tree goes to stderr and the
+`:action` lines of the plan to stdout).
 
-Los dominios/problemas de ejemplo estan en `examples/` (ver `examples/README.md`).
+The example domains/problems are in `examples/` (see `examples/README.md`).
 
 ---
 
 ## HDDL
 
-El planificador reconoce el formato HDDL por la estructura del fichero, asi que
-basta pasarle el dominio y el problema tal como vienen de la competicion (o de
-`unified_planning`): no hace falta `pandaPIparser` ni ninguna bandera.
+The planner recognises the HDDL format by the structure of the file, so it is enough
+to pass it the domain and the problem exactly as they come from the competition (or from
+`unified_planning`): neither `pandaPIparser` nor any flag is needed.
 
 ```bash
 ./build/planner -d domain.hddl -p instance.1.pb.hddl -o plan.txt
 ```
 
-### Arquitectura de entrada
+### Input architecture
 
-La entrada esta separada en capas; el **nucleo de planificacion** (`core/planner/`,
-`core/constraints/`, `core/unify/`, `core/undo/`) solo conoce `Domain` y `Problem` y no
-cambia al anadir un lenguaje:
+The input is split into layers; the **planning core** (`core/planner/`,
+`core/constraints/`, `core/unify/`, `core/undo/`) only knows `Domain` and `Problem` and
+does not change when a language is added:
 
 ```
-        texto                         IR (estructuras internas)      nucleo
+        text                          IR (internal structures)      core
   ─────────────────────           ─────────────────────────────   ─────────────
   HPDL ──[input/grammar/parser.yy]──┐
                                      ├──▶ Domain + Problem ────────▶  Plan, agenda,
-  HDDL ──[sexp]──[hddl]──────────────┘       (tipos, tareas,          causalidad,
-          lexer    builder              metodos, red inicial)         restricciones
+  HDDL ──[sexp]──[hddl]──────────────┘       (types, tasks,           causality,
+          lexer    builder              methods, initial network)    constraints
 ```
 
-- `input/hddl/sexp.{hh,cpp}`: lector generico de expresiones S (solo construye el arbol).
-- `input/hddl/hddl.{hh,cpp}`: frontend HDDL. **Construye `Domain`/`Problem` llamando a
-  la misma API que la gramatica HPDL** (`Domain::addTask/addLiteral/addType`,
-  `CompoundTask`, `Method`, `TaskNetwork`, `TermTable`...). No genera texto
-  intermedio ni vuelve a parsear nada.
-- `input/grammar/parser.yy` + `input/grammar/lexer.ll`: frontend HPDL (bison/flex),
-  escribe en las mismas estructuras.
-- **Puerto `ModelLoader`** (`input/modelloader.hh`): cada lenguaje es un adaptador con
-  `accepts(texto)` y `loadDomain`/`loadProblem`. `ModelLoaderRegistry::select` recorre
-  el registro en orden y elige el primero que acepta el texto. Adaptadores:
-  `HddlLoader` (`accepts` usa `hddl::looksLike`) y `HpdlLoader` (la gramatica
-  bison/flex, que acepta siempre como caso por defecto). `PAPI::loadDomain/loadProblem`
-  (`input/papi.cpp`) lee el fichero y delega en el registro; ya no decide el frontend
-  por su cuenta.
+- `input/hddl/sexp.{hh,cpp}`: generic S-expression reader (only builds the tree).
+- `input/hddl/hddl.{hh,cpp}`: HDDL frontend. **Builds `Domain`/`Problem` by calling the
+  same API as the HPDL grammar** (`Domain::addTask/addLiteral/addType`,
+  `CompoundTask`, `Method`, `TaskNetwork`, `TermTable`...). It generates no
+  intermediate text and does not re-parse anything.
+- `input/grammar/parser.yy` + `input/grammar/lexer.ll`: HPDL frontend (bison/flex),
+  writes into the same structures.
+- **`ModelLoader` port** (`input/modelloader.hh`): each language is an adapter with
+  `accepts(text)` and `loadDomain`/`loadProblem`. `ModelLoaderRegistry::select` walks
+  the registry in order and picks the first one that accepts the text. Adapters:
+  `HddlLoader` (`accepts` uses `hddl::looksLike`) and `HpdlLoader` (the bison/flex
+  grammar, which always accepts as the default case). `PAPI::loadDomain/loadProblem`
+  (`input/papi.cpp`) reads the file and delegates to the registry; it no longer decides
+  the frontend on its own.
 
-Anadir un tercer lenguaje (por ejemplo un JSON de un LLM) seria otro frontend que
-rellene `Domain`/`Problem`; nada del nucleo cambia.
+Adding a third language (for example JSON from an LLM) would be another frontend that
+fills `Domain`/`Problem`; nothing in the core changes.
 
-### Equivalencias y decisiones
+### Equivalences and decisions
 
-| HDDL | Estructura interna |
+| HDDL | Internal structure |
 |---|---|
-| `(:task t :parameters (...))` + `(:method ...)` en la raiz | `CompoundTask` + sus `Method` |
-| `:task (t ?a ?b)` de un metodo | los argumentos se mapean a los parametros de la tarea |
-| `:ordered-subtasks` | red secuencial (`TaskNetwork::link` en cadena) |
-| `:subtasks` + `:ordering` | red de orden parcial (`link` por cada `<`) |
-| `:subtasks` sin orden | red en paralelo |
-| `(:htn :tasks ...)` en el problema | red de tareas objetivo |
-| `(:goal (and ...))` en el problema | red de tareas compilada (ver abajo) |
-| tipado de objetos | tipos reales del motor, sin aplanar |
-| metodo sin subtareas (`:ordered-subtasks (and)`) | accion vacia `noop-empty` (inline) |
+| `(:task t :parameters (...))` + `(:method ...)` at the root | `CompoundTask` + its `Method`s |
+| `:task (t ?a ?b)` of a method | the arguments are mapped to the task's parameters |
+| `:ordered-subtasks` | sequential network (`TaskNetwork::link` in a chain) |
+| `:subtasks` + `:ordering` | partial-order network (`link` for each `<`) |
+| `:subtasks` with no ordering | parallel network |
+| `(:htn :tasks ...)` in the problem | goal task network |
+| `(:goal (and ...))` in the problem | compiled task network (see below) |
+| object typing | real engine types, not flattened |
+| method with no subtasks (`:ordered-subtasks (and)`) | empty action `noop-empty` (inline) |
 
-Dos cosas que **no** son traduccion de sintaxis sino necesidades del motor:
+Two things are **not** syntax translation but engine requirements:
 
-- **Guardas de tipo.** `Plan` no renombra las variables locales de un metodo al
-  expandirlo: solo quedan ligadas las que aparecen en un literal **positivo** de su
-  precondicion. Para las demas se sintetiza `(type_member_<tipo> ?v)` en la
-  precondicion y sus hechos en `:init` (lo mismo que hace `pandaPIparser`, y por el
-  mismo motivo). Las guardas van primero, que es el orden con el que el motor
-  aprovecha la restriccion de tipos.
-- **`same`.** HPDL no expresa igualdad entre objetos, asi que `(= ?a ?b)` se
-  convierte en `(same ?a ?b)` con `(same x x)` en `:init`.
+- **Type guards.** `Plan` does not rename a method's local variables when expanding
+  it: only those appearing in a **positive** literal of its precondition end up bound.
+  For the rest, `(type_member_<type> ?v)` is synthesised in the precondition and its
+  facts in `:init` (the same thing `pandaPIparser` does, and for the same reason). The
+  guards go first, which is the order in which the engine takes advantage of the type
+  constraint.
+- **`same`.** HPDL cannot express equality between objects, so `(= ?a ?b)` becomes
+  `(same ?a ?b)` with `(same x x)` in `:init`.
 
-Se ignoran con aviso: `:constraints` (HPDL no las expresa).
+Ignored with a warning: `:constraints` (HPDL cannot express them).
 
-### `:goal` PDDL
+### PDDL `:goal`
 
-Si el problema trae `(:goal ...)` en vez de `(:htn ...)`, el frontend lo **compila a
-una red de tareas** por regresion, que es lo unico que el motor sabe planificar:
+If the problem carries `(:goal ...)` instead of `(:htn ...)`, the frontend **compiles it
+into a task network** by regression, which is the only thing the engine knows how to
+plan:
 
-- por cada literal del objetivo se crea `__goal_<k>_<predicado>`;
-- cada tarea tiene un metodo `already` (su precondicion es el propio literal, red
-  vacia) y un metodo por cada accion que produce ese literal;
-- el metodo de una accion exige como **subtareas** sus precondiciones positivas
-  (que se compilan igual, recursivamente) y despues la accion;
-- las precondiciones negativas no se pueden "lograr": quedan como condicion.
+- for each literal of the goal, `__goal_<k>_<predicate>` is created;
+- each task has an `already` method (its precondition is the literal itself, empty
+  network) and one method per action that produces that literal;
+- an action's method requires as **subtasks** its positive preconditions (which are
+  compiled the same way, recursively) and then the action;
+- negative preconditions cannot be "achieved": they remain as a condition.
 
-Un `chain` de literales en curso corta los ciclos y la recursion se acota a 6
-niveles (lo que no se puede compilar se deja como condicion normal). Solo se
-compilan **conjunciones de literales positivos con argumentos constantes**: `not`,
-`or`, `forall`, `exists` e `imply` se omiten con aviso.
+A `chain` of literals in progress cuts cycles and recursion is bounded to 6 levels
+(what cannot be compiled is left as a normal condition). Only **conjunctions of positive
+literals with constant arguments** are compiled: `not`, `or`, `forall`, `exists` and
+`imply` are skipped with a warning.
 
-La compilacion necesita las precondiciones de las acciones, asi que **solo esta
-disponible con dominios leidos en HDDL**; con un dominio HPDL se emite un error
-explicando que ahi el objetivo se escribe con `(:tasks-goal ...)`.
+The compilation needs the action preconditions, so it is **only available with domains
+read in HDDL**; with an HPDL domain an error is emitted explaining that there the goal
+is written with `(:tasks-goal ...)`.
 
 ```bash
-# dominio y problema en PDDL/HDDL clasico: solo :goal, sin :htn
+# domain and problem in classic PDDL/HDDL: only :goal, no :htn
 ./build/planner -d blocks.hddl -p problema.hddl -o plan.txt
 ```
 
-### Estado con los benchmarks IPC de `unified_planning`
+### Status with the `unified_planning` IPC benchmarks
 
-28 instancias HDDL pasadas tal cual (tope 30 s): **18 resueltas** (17 con acciones y
-`2020-to-Robot`, cuyo plan es vacio: su HTN ya no requiere nada) y 10 sin plan. La
-misma bateria traducida a HPDL con el script de apoyo da el mismo veredicto.
+28 HDDL instances passed as they are (30 s cap): **18 solved** (17 with actions and
+`2020-to-Robot`, whose plan is empty: its HTN no longer requires anything) and 10
+without a plan. The same battery translated to HPDL with the support script gives the
+same verdict.
 
-Los que quedan sin plan no fallan por lectura: en los casos revisados (Snake,
-Factories-simple, Woodworking) la traza del frontend nativo coincide con la del
-`.hpdl` equivalente. El problema es de busqueda: en `2020-to-Factories-simple` la
-recursion (`m_get_resource` -> `construct_factory` -> `m_get_resource`) agota la
-pila; en los `*-Learned` y `GTOHP` el objetivo real esta en el `:goal` plano, que
-esos problemas acompanan de un `:htn` (y entonces manda el `:htn`).
+Those left without a plan do not fail on reading: in the cases reviewed (Snake,
+Factories-simple, Woodworking) the native frontend trace matches that of the equivalent
+`.hpdl`. The problem is search: in `2020-to-Factories-simple` the recursion
+(`m_get_resource` -> `construct_factory` -> `m_get_resource`) exhausts the stack; in the
+`*-Learned` and `GTOHP` ones the real goal is in the flat `:goal`, which those problems
+accompany with an `:htn` (and then the `:htn` wins).
 
-El orden de las guardas influye en la busqueda (es un heuristico, no semantica):
-con las guardas al final Childsnack y Entertainment no encuentran plan; con ellas
-al principio, Snake lo pierde. Se deja al principio, como pandaPIparser.
+The order of the guards influences the search (it is a heuristic, not semantics): with
+the guards at the end Childsnack and Entertainment find no plan; with them at the
+beginning, Snake loses it. It is left at the beginning, as in pandaPIparser.
 
-Para desactivar el frontend HDDL esta `PAPI::setHddlInput(false)`; desde la linea
-de ordenes no hay opcion porque la deteccion es automatica. Los avisos salen por
-stderr con el prefijo `(hddl)`.
+To disable the HDDL frontend there is `PAPI::setHddlInput(false)`; from the command line
+there is no option because detection is automatic. Warnings go to stderr with the
+`(hddl)` prefix.
 
 ---
 
-## Estructura del codigo
+## Code structure
 
 ```
-src/main.cpp                 main (punto de entrada de la CLI)
-src/core/                    el hexagono: lo que el motor necesita, sin saber de ficheros
-src/input/                   puerto de entrada + adaptadores (frontends HPDL y HDDL)
-src/output/                  puerto de salida + adaptadores (texto, XML, JSON)
-src/bindings/python/         interprete Python 3 embebido (opcional, autodetectado)
-third_party/flex/            FlexLexer.h (evita depender del paquete libfl-dev)
-examples/                    dominios y problemas de ejemplo
-tests/fixtures/{hpdl,hddl}/  fixtures por lenguaje (ipc2020-transport/ aparte)
-tools/                       utilidades (format_output.py, regenerate_parser.sh)
-build/                       generado por CMake (ignorado por git)
+src/main.cpp                 main (CLI entry point)
+src/core/                    the hexagon: what the engine needs, without knowing about files
+src/input/                   input port + adapters (HPDL and HDDL frontends)
+src/output/                  output port + adapters (text, XML, JSON)
+src/bindings/python/         embedded Python 3 interpreter (optional, auto-detected)
+third_party/flex/            FlexLexer.h (avoids depending on the libfl-dev package)
+examples/                    example domains and problems
+tests/fixtures/{hpdl,hddl}/  fixtures per language (ipc2020-transport/ separate)
+tools/                       utilities (format_output.py, regenerate_parser.sh)
+build/                       generated by CMake (ignored by git)
 ```
 
-El arbol se organiza por **papel arquitectonico** y no por tipo de fichero: las
-cabeceras viven junto a su implementacion (`.hh` + `.cpp` en la misma carpeta).
+The tree is organised by **architectural role**, not by file type: headers live next to
+their implementation (`.hh` + `.cpp` in the same folder).
 
-| Paquete (`src/`) | Papel | Contenido |
+| Package (`src/`) | Role | Contents |
 |---|---|---|
-| `core/common/` | nucleo | base: terminos, tipos, tabla de terminos, simbolos, meta, constantes |
-| `core/lang/` | nucleo | lenguaje de dominio: literales, fluentes, funciones, axiomas, `textTag` |
-| `core/lang/goals/` | nucleo | tipos de objetivo (`and`, `or`, `forall`, `exists`, `imply`, `sort`, ...) |
-| `core/lang/effects/` | nucleo | tipos de efecto (`and`, `forall`, `when`, fluentes, temporales) |
-| `core/htn/` | nucleo | tareas, metodos y redes de tareas |
-| `core/domain/` | nucleo | dominio y problema |
-| `core/planner/` | nucleo | motor: plan, agenda (`stacknode`), causalidad, reglas de control |
-| `core/planner/search/` | nucleo (puertos) | estrategia de busqueda (`SearchStrategy` + `DepthFirstSearch`), lista abierta (`Frontier`: `LifoFrontier`, `FifoFrontier`), heuristica (`Heuristic` + `ZeroHeuristic`) y `SearchConfig` |
-| `core/constraints/` | nucleo | red de restricciones temporales (TCNM/AC3) |
-| `core/unify/` | nucleo | unificacion de terminos |
-| `core/undo/` | nucleo | deshacer cambios de estado |
-| `core/engine/` | nucleo | sesion (`Engine`), estado activo de la planificacion |
-| `core/debug/` | nucleo | depurador integrado |
-| `core/legacy/` | nucleo (muerto) | codigo que no se compila (excluido en `CMakeLists.txt`: `constraints/tcnm-pc2*`, `planner/replan`, `planner/oldDecision`) |
-| `input/` | puerto + adaptadores | `papi` y `modelloader`: la fachada de carga y su registro de frontends |
-| `input/grammar/` | adaptador HPDL | gramatica bison/flex (`parser.yy`, `lexer.ll`) y `generated/` |
-| `input/hpdl/` | adaptador HPDL | lexer de HPDL (`MyLexer`) |
-| `input/hddl/` | adaptador HDDL | frontend HDDL nativo (`sexp` + `hddl`) |
-| `output/` | puerto + adaptadores | `PlanWriter` (texto, XML, JSON), `xmlwriter` |
+| `core/common/` | core | base: terms, types, term table, symbols, meta, constants |
+| `core/lang/` | core | domain language: literals, fluents, functions, axioms, `textTag` |
+| `core/lang/goals/` | core | goal types (`and`, `or`, `forall`, `exists`, `imply`, `sort`, ...) |
+| `core/lang/effects/` | core | effect types (`and`, `forall`, `when`, fluents, temporal) |
+| `core/htn/` | core | tasks, methods and task networks |
+| `core/domain/` | core | domain and problem |
+| `core/planner/` | core | engine: plan, agenda (`stacknode`), causality, control rules |
+| `core/planner/search/` | core (ports) | search strategy (`SearchStrategy` + `DepthFirstSearch`), open list (`Frontier`: `LifoFrontier`, `FifoFrontier`), heuristic (`Heuristic` + `ZeroHeuristic`) and `SearchConfig` |
+| `core/constraints/` | core | temporal constraint network (TCNM/AC3) |
+| `core/unify/` | core | term unification |
+| `core/undo/` | core | undo state changes |
+| `core/engine/` | core | session (`Engine`), active planning state |
+| `core/debug/` | core | built-in debugger |
+| `core/legacy/` | core (dead) | code that is not compiled (excluded in `CMakeLists.txt`: `constraints/tcnm-pc2*`, `planner/replan`, `planner/oldDecision`) |
+| `input/` | port + adapters | `papi` and `modelloader`: the loading facade and its frontend registry |
+| `input/grammar/` | HPDL adapter | bison/flex grammar (`parser.yy`, `lexer.ll`) and `generated/` |
+| `input/hpdl/` | HPDL adapter | HPDL lexer (`MyLexer`) |
+| `input/hddl/` | HDDL adapter | native HDDL frontend (`sexp` + `hddl`) |
+| `output/` | port + adapters | `PlanWriter` (text, XML, JSON), `xmlwriter` |
 
-### Estrategia de busqueda
+### Search strategy
 
-El algoritmo de busqueda es un puerto (`core/planner/search/searchstrategy.hh`):
+The search algorithm is a port (`core/planner/search/searchstrategy.hh`):
 
-- **`SearchStrategy`** (`searchstrategy.hh`): `search(Plan *)` corre la busqueda
-  completa sobre un plan ya inicializado. El registro `SearchStrategies` lo
-  resuelve por nombre (`create`, `names`). Adaptador por defecto:
-  **`DepthFirstSearch`** (`dfssearch.hh/.cpp`), la DFS historica de SIADEX
-  (el antiguo `Plan::mainLoop`), byte a byte igual que antes del puerto.
-- **`Frontier`** (`frontier.hh`): contrato de lista abierta con los adaptadores
-  `LifoFrontier` (por defecto, orden DFS) y `FifoFrontier` (orden BFS), y su
-  registro `Frontiers`. La DFS actual sigue usando `Plan::stack` como lista
-  abierta: es tambien la cadena de contextos que leen `getContext()` /
-  `getCurrentAgenda()`, asi que el puerto queda listo para las estrategias que
-  lo necesiten sin tocar el comportamiento por defecto.
-- **`Heuristic`** (`heuristic.hh`): evaluacion de un contexto (`evaluate`, 0 =
-  sin guia) para futuros best-first / IDA*. Adaptador por defecto:
-  **`ZeroHeuristic`**.
-- **`SearchConfig`** (`searchconfig.hh`): nombre de estrategia, lista abierta y
-  heuristica, mas los limites y flags de siempre. `Plan::configureSearch(cfg)`
-  resuelve los nombres contra los registros, inyecta los objetos y copia los
-  limites. `Plan` es dueno de los objetos inyectados (los libera en su
-  destructor o al sustituirlos); `setSearchStrategy` / `setFrontier` /
-  `setHeuristic` aceptan 0 para liberarlos.
+- **`SearchStrategy`** (`searchstrategy.hh`): `search(Plan *)` runs the whole search
+  over an already initialised plan. The `SearchStrategies` registry resolves it by name
+  (`create`, `names`). Default adapter: **`DepthFirstSearch`** (`dfssearch.hh/.cpp`),
+  SIADEX's historical DFS (the old `Plan::mainLoop`), byte for byte the same as before
+  the port.
+- **`Frontier`** (`frontier.hh`): open-list contract with the adapters `LifoFrontier`
+  (default, DFS order) and `FifoFrontier` (BFS order), and its `Frontiers` registry. The
+  current DFS still uses `Plan::stack` as its open list: it is also the context chain
+  read by `getContext()` / `getCurrentAgenda()`, so the port is ready for the strategies
+  that need it without touching the default behaviour.
+- **`Heuristic`** (`heuristic.hh`): evaluation of a context (`evaluate`, 0 = no
+  guidance) for future best-first / IDA*. Default adapter: **`ZeroHeuristic`**.
+- **`SearchConfig`** (`searchconfig.hh`): strategy name, open list and heuristic, plus
+  the usual limits and flags. `Plan::configureSearch(cfg)` resolves the names against
+  the registries, injects the objects and copies the limits. `Plan` owns the injected
+  objects (it frees them in its destructor or when replacing them);
+  `setSearchStrategy` / `setFrontier` / `setHeuristic` accept 0 to free them.
 
-Para anadir un algoritmo nuevo basta con implementar `SearchStrategy`,
-registrarlo en `SearchStrategies` (y su nombre en `names()`) y usar los puertos
-`Frontier` / `Heuristic` si los necesita. `--search <nombre>` elige la
-estrategia en la linea de ordenes; `--search list` las lista y un nombre
-desconocido se rechaza con la lista de disponibles (codigo de salida 1, sin
-plan). El adaptador DFS accede a los internos de `Plan` que necesita el bucle
-(`stack`, `stack_copy`, `tasknetwork`, `domain`, `stp`, `nodeCounter`,
-`TSTART` y `solve(StackNode *)`) solo a traves de `PlanSearchAccess`
-(`planaccess.hh`), que es el unico `friend` de `Plan`.
+To add a new algorithm it is enough to implement `SearchStrategy`, register it in
+`SearchStrategies` (and its name in `names()`) and use the `Frontier` / `Heuristic`
+ports if it needs them. `--search <name>` chooses the strategy on the command line;
+`--search list` lists them and an unknown name is rejected with the list of available
+ones (exit code 1, no plan). The DFS adapter accesses the `Plan` internals the loop
+needs (`stack`, `stack_copy`, `tasknetwork`, `domain`, `stp`, `nodeCounter`, `TSTART`
+and `solve(StackNode *)`) only through `PlanSearchAccess` (`planaccess.hh`), which is
+`Plan`'s only `friend`.
 
-Los `#include` son **cualificados por rol** (`#include "core/planner/plan.hh"`,
-`#include "input/papi.hh"`, `#include "output/planwriter.hh"`) en vez de por nombre
-suelto, asi que basta con anadir `src/` al *include path*.
+The `#include`s are **qualified by role** (`#include "core/planner/plan.hh"`,
+`#include "input/papi.hh"`, `#include "output/planwriter.hh"`) instead of by bare name,
+so it is enough to add `src/` to the *include path*.
 
 ---
 
 ## Tests
 
-Bateria de tests de integracion (43 tests, sin dependencias externas), pensada para
-detectar regresiones en el build, el parser, la planificacion y la estructura del repo:
+Integration test battery (43 tests, no external dependencies), meant to detect
+regressions in the build, the parser, the planning and the repo structure:
 
 ```bash
-./build.sh && ctest --test-dir build --output-on-failure   # con CTest
-make check                                                 # compila y ejecuta todo
-tests/run_tests.sh build/planner                           # sin cmake
+./build.sh && ctest --test-dir build --output-on-failure   # with CTest
+make check                                                 # builds and runs everything
+tests/run_tests.sh build/planner                           # without cmake
 ```
 
-Detalle de lo que cubre (y de sus limitaciones conocidas) en `tests/README.md`.
+Details of what it covers (and of its known limitations) in `tests/README.md`.
 
 ---
 
-## Limitaciones conocidas
+## Known limitations
 
-- **Codigo de salida 0 aunque haya errores de parseo** (o el fichero de dominio no
-  exista): el `main` termina con `EXIT_SUCCESS` y, si el parseo fallo, no hay plan. Hay
-  que mirar los mensajes de error o el fichero de plan, no el codigo de retorno.
+- **Exit code 0 even when there are parse errors** (or the domain file does not
+  exist): `main` ends with `EXIT_SUCCESS` and, if parsing failed, there is no plan. You
+  have to look at the error messages or the plan file, not the return code.
 
 ---
 
-## Regenerar la gramatica
+## Regenerating the grammar
 
-`src/input/grammar/generated/` se versiona para que compilar no requiera `flex` ni
-`bison`. Para que no se compilen parsers desincronizados, el build compara la huella de
-`input/grammar/parser.yy` y `input/grammar/lexer.ll` con `grammar/generated/grammar.sha256`
-y aborta si no coinciden.
+`src/input/grammar/generated/` is versioned so that building does not require `flex` or
+`bison`. So that out-of-sync parsers are not compiled, the build compares the
+fingerprint of `input/grammar/parser.yy` and `input/grammar/lexer.ll` with
+`grammar/generated/grammar.sha256` and aborts if they do not match.
 
-Tras modificar la gramatica:
+After modifying the grammar:
 
 ```bash
 sudo apt-get install -y flex bison
@@ -333,27 +331,27 @@ tools/regenerate_parser.sh
 
 ---
 
-## Notas de mantenimiento
+## Maintenance notes
 
-- **Compilar no requiere dependencias extra**: cmake + compilador, y nada mas.
-- **Interprete Python embebido (opcional, autodetectado).** Lo necesita
-  `examples/bloques.hpdl` (su funcion `(igual ?x ?y)`). Si estan las cabeceras de
-  Python 3 se compila; si no, se desactiva sin romper el build. Se controla con
-  `-DHPDL_PYTHON=AUTO|ON|OFF` (por defecto `AUTO`):
+- **Building requires no extra dependencies**: cmake + compiler, and nothing else.
+- **Embedded Python interpreter (optional, auto-detected).** Needed by
+  `examples/bloques.hpdl` (its `(igual ?x ?y)` function). If the Python 3 headers are
+  present it is compiled; if not, it is disabled without breaking the build. It is
+  controlled with `-DHPDL_PYTHON=AUTO|ON|OFF` (default `AUTO`):
 
   ```bash
-  sudo apt-get install python3-dev          # habilita el soporte
-  cmake -S . -B build -DHPDL_PYTHON=ON      # o forzarlo / desactivarlo con OFF
+  sudo apt-get install python3-dev          # enables the support
+  cmake -S . -B build -DHPDL_PYTHON=ON      # or force it / disable it with OFF
   ```
-- El interprete embebido se porto de **Python 2.7 (EOL) a Python 3**.
-- **Sin readline**: se elimino el codigo, que ademas estaba muerto (habia un lector de
-  linea propio que ya se usaba).
-- Estandar **C++23**, probado con `g++ 14` (y `g++ 13`), Bison 3.8 y Flex 2.6.
-- Build *out-of-source*: no deja `parser.cpp` / `lexer.cpp` dentro del arbol de fuentes.
+- The embedded interpreter was ported from **Python 2.7 (EOL) to Python 3**.
+- **No readline**: the code was removed, and it was dead anyway (there was a
+  home-grown line reader that was already in use).
+- **C++23** standard, tested with `g++ 14` (and `g++ 13`), Bison 3.8 and Flex 2.6.
+- *Out-of-source* build: it leaves no `parser.cpp` / `lexer.cpp` inside the source tree.
 
 ---
 
-## Cita
+## Citation
 
 ```bibtex
 @inproceedings{fdez2006bringing,
