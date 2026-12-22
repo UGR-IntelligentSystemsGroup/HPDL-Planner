@@ -296,7 +296,7 @@ suelto, asi que basta con anadir `src/` al *include path*.
 
 ## Tests
 
-Bateria de tests de integracion (42 tests, sin dependencias externas), pensada para
+Bateria de tests de integracion (43 tests, sin dependencias externas), pensada para
 detectar regresiones en el build, el parser, la planificacion y la estructura del repo:
 
 ```bash
@@ -314,9 +314,6 @@ Detalle de lo que cubre (y de sus limitaciones conocidas) en `tests/README.md`.
 - **Codigo de salida 0 aunque haya errores de parseo** (o el fichero de dominio no
   exista): el `main` termina con `EXIT_SUCCESS` y, si el parseo fallo, no hay plan. Hay
   que mirar los mensajes de error o el fichero de plan, no el codigo de retorno.
-- **La comprobacion de integridad `check_key()` caduca el 2029-12-31 23:00 UTC**: desde
-  esa fecha el planificador sale con codigo 0 sin planificar (ver *Notas de
-  mantenimiento*).
 
 ---
 
@@ -352,11 +349,6 @@ tools/regenerate_parser.sh
 - **Sin readline**: se elimino el codigo, que ademas estaba muerto (habia un lector de
   linea propio que ya se usaba).
 - Estandar **C++23**, probado con `g++ 14` (y `g++ 13`), Bison 3.8 y Flex 2.6.
-- **`check_key()` (`src/core/common/check.cpp`)**: comprobacion de integridad del
-  binario (CRC de una cadena embebida) con caducidad fijada en **2029-12-31 23:00 UTC**.
-  Se llama en `main.cpp` justo antes de `solve()`: si el CRC no cuadra o la fecha ya
-  paso, termina con `exit(0)` sin plan y sin mensaje. Viene del codigo original y se
-  mantiene tal cual; no hay opcion para desactivarla.
 - Build *out-of-source*: no deja `parser.cpp` / `lexer.cpp` dentro del arbol de fuentes.
 
 ---

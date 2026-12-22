@@ -20,7 +20,6 @@ unified or compared.
 | `tag.hh`, `meta.hh` | `Tag` and `Meta`/`MetaTH`: meta-properties attached to model elements. |
 | `constants.hh` | Shared header: common `#include`s, `icaseDJBHash`/`ieqstr` hash functors, print functors, forward declarations. |
 | `clock.hh/.cpp` | `Pocima::Chronometer` family: real-time / CPU-time chronometers used for the time limit and statistics. |
-| `check.cpp` | `check_crc()`, `extract_date()`, `check_key()`: legacy licence/expiry check on an embedded blob (called by `main.cpp` at startup). |
 | `displayElement.hh` | `DisplayElement`: named/polarity/goal wrapper shown by the debugger. |
 | `evaluable.hh` | `Evaluable`: interface of values usable in numeric/comparison expressions (`eval`, `evaltp`, clone). |
 | `expression.hh` | `Expression`: base of goals and effects (`isGoal`, `isEffect`, `print`, `toxml`). |

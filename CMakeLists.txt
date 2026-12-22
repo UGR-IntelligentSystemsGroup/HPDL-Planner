@@ -126,7 +126,7 @@ if(HPDL_BUILD_TESTS)
     format_output_order panda_valida search_dfs_por_defecto search_desconocida
     includes_resueltos gramatica_sincronizada sin_python2 layout
     sin_flex_bison_en_cmake parser_reproducible sin_bridge sin_arbol_viejo
-    sin_hpdl_anidado estandar_cpp23 sin_idioms_cpp98)
+    sin_hpdl_anidado estandar_cpp23 sin_idioms_cpp98 sin_check_key)
   foreach(t ${HPDL_TESTS})
     add_test(NAME ${t}
              COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_tests.sh"

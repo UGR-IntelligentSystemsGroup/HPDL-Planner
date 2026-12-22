@@ -7,7 +7,7 @@ comportamiento del planificador.
 ## Cómo se ejecuta
 
 ```bash
-# con CTest (42 tests, granulares)
+# con CTest (43 tests, granulares)
 ./build.sh && ctest --test-dir build --output-on-failure
 
 # o compilar y ejecutar de una vez
@@ -34,7 +34,7 @@ fallo).
 | Estrategia de busqueda | `search_dfs_por_defecto`, `search_desconocida` | que `--search dfs` siga siendo el mismo algoritmo que el defecto y que un nombre desconocido se rechace listando las disponibles sin generar plan |
 | Formatos de salida | `salida_texto` (`-o`), `salida_xml` (`-x`), `salida_xml_temporal` (`-x` con dominio temporal), `salida_json` (`-j`), `arbol` (`-t`), `arbol_hddl` (`-t` con HDDL), `format_output`, `format_output_repeat`, `format_output_order`, `panda_valida` | que se rompa la salida en texto, XML o JSON o el árbol de descomposición; `salida_xml` exige el documento completo (`</plan>` y acciones) y `rc=0`; `arbol_hddl` cubre que `-t` imprima el árbol también con dominios HDDL; `panda_valida` valida con `pandaPIparser` los planes formateados (se omite si no está) |
 | Python embebido | `plan_bloques` | que el intérprete embebido deje de funcionar (se omite si se compiló sin `python3-dev`) |
-| Invariantes del repo | `includes_resueltos`, `gramatica_sincronizada`, `sin_python2`, `layout`, `sin_flex_bison_en_cmake`, `parser_reproducible`, `sin_bridge`, `sin_arbol_viejo`, `sin_hpdl_anidado`, `estandar_cpp23`, `sin_idioms_cpp98` | regresiones del refactor: includes huérfanos, `grammar/generated/` desincronizado, vuelta a la API de Python 2, pérdida de la división por papel (`src/core`, `src/input`, `src/output`, `src/bindings/python`), vuelta a exigir flex/bison, vuelta del puente de sesión activa (`bridge.hh`), vuelta de los árboles viejos (`include/`, `yacc/`, `generated/`, `src/hpdl/`), del prefijo de paquete `hpdl/`, vuelta a un estándar anterior a C++23 o de idiomas C++98 obsoletos (`bind1st`, `bind2nd`, `mem_fun`, `unary_function`, `random_shuffle`, `auto_ptr`, `ptr_fun`) |
+| Invariantes del repo | `includes_resueltos`, `gramatica_sincronizada`, `sin_python2`, `layout`, `sin_flex_bison_en_cmake`, `parser_reproducible`, `sin_bridge`, `sin_arbol_viejo`, `sin_hpdl_anidado`, `estandar_cpp23`, `sin_idioms_cpp98`, `sin_check_key` | regresiones del refactor: includes huérfanos, `grammar/generated/` desincronizado, vuelta a la API de Python 2, pérdida de la división por papel (`src/core`, `src/input`, `src/output`, `src/bindings/python`), vuelta a exigir flex/bison, vuelta del puente de sesión activa (`bridge.hh`), vuelta de los árboles viejos (`include/`, `yacc/`, `generated/`, `src/hpdl/`), del prefijo de paquete `hpdl/`, vuelta a un estándar anterior a C++23 o de idiomas C++98 obsoletos (`bind1st`, `bind2nd`, `mem_fun`, `unary_function`, `random_shuffle`, `auto_ptr`, `ptr_fun`), vuelta de la comprobación de integridad `check_key()` (`src/core/common/check.cpp`) |
 
 Los tests de planificación se comparan contra ficheros *golden* en
 `tests/expected/`, generados a partir de ejecuciones verificadas a mano. Si un
@@ -58,11 +58,6 @@ cambio altera un plan de forma deliberada, hay que actualizar el golden.
 - **El código de salida del planificador es 0 aunque haya errores de parseo**
   (lo decide así su `main`). Por eso los tests de rechazo comprueban el texto de
   error en lugar del código de retorno.
-- **`check_key()` (`src/core/common/check.cpp`)**: comprobación de integridad del
-  binario (CRC de una cadena embebida) con caducidad fijada en el **2029-12-31 23:00 UTC**.
-  Si el CRC falla o la fecha ya pasó, el planificador termina con `exit(0)` sin plan y
-  sin mensaje. Viene del código original y se mantiene tal cual; ningún test lo puede
-  detectar mientras la fecha no venza.
 - **Los dos flujos de `-t`**: el árbol de descomposición (`Root:`, `===`, `###`) y los
   avisos van por stderr, y las líneas `:action` del plan por stdout. Un
   `planner -t … > plan.txt` sin `2>&1` produce un fichero vacío; los tests usan el

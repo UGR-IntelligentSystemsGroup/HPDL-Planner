@@ -468,13 +468,25 @@ t_sin_idioms_cpp98() {
     eq "sin idiomas C++98 obsoletos en src/ (incluido el parser generado)" "$hits" ""
 }
 
+# La comprobacion de integridad check_key() era codigo heredado con caducidad
+# (2029-12-31 23:00 UTC): no debe volver ni el fichero ni sus funciones.
+t_sin_check_key() {
+    local hits
+    if [ -e "$ROOT/src/core/common/check.cpp" ]; then
+        no "sin la comprobacion de integridad check_key()" "src/core/common/check.cpp existe"; return
+    fi
+    hits="$(grep -rnE '\b(check_key|check_crc|extract_date)\b' "$ROOT/src" 2>/dev/null \
+            | sed "s|$ROOT/||" | tr '\n' ' ')"
+    eq "sin restos de check_key/check_crc/extract_date en src/" "$hits" ""
+}
+
 # --------------------------------------------------------------------------
 TESTS="binario_existe ayuda sin_argumentos parse_blocks parse_move plan_blocks plan_move
 plan_hddl plan_hddl_const plan_goal_hddl plan_iteracion ciclo_sin_avance parse_hddl plan_bloques determinismo rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
 salida_texto salida_xml salida_xml_temporal salida_json arbol arbol_hddl format_output format_output_repeat format_output_order
 panda_valida search_dfs_por_defecto search_desconocida includes_resueltos gramatica_sincronizada
 sin_python2 layout sin_flex_bison_en_cmake parser_reproducible sin_bridge sin_arbol_viejo
-sin_hpdl_anidado estandar_cpp23 sin_idioms_cpp98"
+sin_hpdl_anidado estandar_cpp23 sin_idioms_cpp98 sin_check_key"
 
 if [ "$ONLY" = "all" ]; then
     echo "== HPDL-Planner: bateria de tests =="

@@ -30,7 +30,6 @@ using namespace std;
 // variable que activa o desactiva el modo de depuracion del parser
 extern int yydebug;
 
-extern void check_key(void);
 #include "input/papi.hh"
 
 void sintaxis(string progName)
@@ -328,7 +327,6 @@ int main(int argc, char *argv[]){
             cfg.verbose = verbosity;
             cfg.tree = FLAG_TREE;
             plan->configureSearch(cfg);
-            check_key();
             plan->solve();
 
             // Plan output goes through the PlanWriter port (see
