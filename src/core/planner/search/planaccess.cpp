@@ -38,10 +38,6 @@ TPlan & PlanSearchAccess::currentPlan(Plan * plan)
     return plan->plan;
 }
 
-void PlanSearchAccess::clearPlan(Plan * plan)
-{
-    plan->plan.clear();
-}
 
 StackNode * PlanSearchAccess::expand(Plan * plan, StackNode * context)
 {

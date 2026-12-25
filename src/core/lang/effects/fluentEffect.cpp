@@ -6,7 +6,6 @@
 #include "core/common/constants.hh"
 
 //Variable to control the printing
-extern bool PRINTING_COMPARABLE;
 extern bool PRINT_NUMBERTYPE;
 extern bool PRINT_OBJECTTYPE;
 extern bool PRINT_DEFINEDTYPES;
@@ -149,15 +148,12 @@ void FluentEffect::print(ostream * out, int indent) const
 	    }
 	}
 	if(!printed){
-	    PRINTING_COMPARABLE = true;	    
 	    *out << "at ";
 	    time->printEvaluable(out,0);
 	    *out << " ";
-		PRINTING_COMPARABLE = true;
 	}
     }
     
-	PRINTING_COMPARABLE = true;
 	*out  << "(" << printOperation();
     
 	//Save the old values
@@ -179,7 +175,6 @@ void FluentEffect::print(ostream * out, int indent) const
 	PRINT_DEFINEDTYPES = PRINT_DEFINEDTYPES2;
 	PRINT_NUMBERTYPE = PRINT_NUMBERTYPE2;
 	
-	PRINTING_COMPARABLE = true;
 	
 	if(isTimed()){
 		*out << ")";

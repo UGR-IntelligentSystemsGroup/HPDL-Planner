@@ -50,7 +50,6 @@ class Domain : public SessionObject
 	  */
 	Domain(Engine * e, const char * n);
 
-	virtual void print(ostream * out, int nindent=0) const;
 
 	virtual void toxml(ostream * out) const;
 
@@ -74,12 +73,6 @@ class Domain : public SessionObject
 	 */
 	void addTask(Task * task);
 	/**
-	 * @brief Counts the number of tasks with the given name.
-	 * @param name, the identifier of the tasks to count.
-	 * @author oscar
-	 */
-	int countTaskElements(int id) const;
-	/**
 	 * @brief Returns the iterators needed to traverse the tasks with
 	 * a given name (key).
 	 * @description There may be several tasks with the same name but with a different
@@ -102,25 +95,6 @@ class Domain : public SessionObject
 
 	inline tasktablecit getEndRangeTask(TaskTableRange range) const {return range.second;};
 
-	/**
-	 * @brief Returns an iterator with the content of the i-th task.
-	 * @param range The range returned by the getTaskRange function
-	 * @param it, the iterator returned by a previous call to getFirstTask or
-	 * a getNextElement
-	 * @see getTask
-	 * @see getFirstTask
-	 * @see getTaskRange
-	 * @return an iterator
-	 * @author oscar
-	 */
-	tasktablecit getNextTask(TaskTableRange range,tasktablecit it) const;
-	/**
-	 * @brief Deletes the element pointed to by the iterator.
-	 * @param it The iterator
-	 * @author oscar
-	 * @return true on failure, false otherwise
-	 */
-	bool deleteTask(tasktablecit it);
 
 	/**
 	  @brief Returns an iterator to the first element of the task table
@@ -146,7 +120,6 @@ class Domain : public SessionObject
 	// Operations on the literal table.
 	void addLiteral(Literal * l);
 
-	int countLiteralElements(int id) const;
 
 	LiteralTableRange getLiteralRange(int id) const {return literaltable.equal_range(id);};
 
@@ -154,9 +127,7 @@ class Domain : public SessionObject
 
 	inline literaltablecit getEndRangeLiteral(LiteralTableRange range) const {return range.second;};
 
-	literaltablecit getNextLiteral(LiteralTableRange range,literaltablecit it) const;
 
-	bool deleteLiteral(literaltablecit it);
 
 	inline literaltablecit getBeginLiteral(void) const {return literaltable.begin();};
 
@@ -167,7 +138,6 @@ class Domain : public SessionObject
 	// Operations on the axiom table.
 	void addAxiom(Axiom * a);
 
-	int countAxiomElements(int id) const;
 
 	AxiomTableRange getAxiomRange(int id) const {return axiomtable.equal_range(id);};
 
@@ -175,9 +145,7 @@ class Domain : public SessionObject
 
 	inline axiomtablecit getEndRangeAxiom(AxiomTableRange range) const {return range.second;};
 
-	axiomtablecit getNextAxiom(AxiomTableRange range,axiomtablecit it) const;
 
-	bool deleteAxiom(axiomtablecit it);
 
 	inline axiomtablecit getBeginAxiom(void) const {return axiomtable.begin();};
 
@@ -212,13 +180,6 @@ class Domain : public SessionObject
 
 	inline Type * getModificableType(int id) {return typetable[id];};
 
-	/**
-	  @brief Checks whether the type is defined
-	  in the type table
-	  @param t the name of the type
-	  @return true if found, false otherwise
-	  */
-	bool isDefined(const char * t);
 
 	/**
 	  @brief supertype becomes the supertype of base
@@ -321,12 +282,6 @@ class Domain : public SessionObject
 	 */
 	inline bool isSubType(int i, int j) {return typerelations[i*ntypes+j];};
 
-	/**
-	 * Prints the relations table.
-	 * May be useful for debugging.
-	 * @param os stream to write to.
-	 */
-	void printTypeRelations(ostream * os) const;
 
 	/**
 	 * Returns true if the domain is timed

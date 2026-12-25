@@ -8,8 +8,6 @@
 #include "core/planner/plan.hh"
 
 //Variable to control the printing
-extern bool PRINTING_COMPARATIONGOAL;
-extern bool PRINTING_COMPARABLE;
 
 extern bool PRINT_NUMBERTYPE;
 extern bool PRINT_OBJECTTYPE;
@@ -50,7 +48,6 @@ void ComparationGoal::print(ostream * os, int indent) const
 {
     bool PRINT_NUMBERTYPE2, PRINT_OBJECTTYPE2, PRINT_DEFINEDTYPES2;
 
-    PRINTING_COMPARATIONGOAL = true;
     string s(indent,' ');
     *os << s;
 
@@ -64,7 +61,6 @@ void ComparationGoal::print(ostream * os, int indent) const
 
     *os << "(" << printComp(getComparator());
 
-    PRINTING_COMPARABLE = true;
 
 
         //Save the old values
@@ -86,14 +82,12 @@ void ComparationGoal::print(ostream * os, int indent) const
     PRINT_DEFINEDTYPES = PRINT_DEFINEDTYPES2;
 
 
-    PRINTING_COMPARABLE = false;
 
     *os << ")";
     if(!getPolarity())
         *os << ")";
     if(isTimed())
         *os <<  ")";
-    PRINTING_COMPARATIONGOAL = false;
 }
 
 void ComparationGoal::toxml(XmlWriter * writer) const {

@@ -6,21 +6,7 @@
 #include "core/domain/domain.hh"
 #include "core/common/constants.hh"
 
-int VAR_COUNTER=0;
-
 // Variable to control printing
-extern bool PRINTING_BINDS;
-extern bool PRINTING_COMPARATIONGOAL;
-extern bool PRINTING_TASKSNETWORK;
-extern bool PRINTING_SORTGOAL;
-extern bool PRINTING_DURATIONS;
-extern bool PRINTING_PRECONDITIONS;
-extern bool PRINTING_CONDITIONS;
-extern bool PRINTING_FORALLPARAMETERS;
-extern bool PRINTING_PREDICATELIST;
-extern bool PRINTING_HEADER_FUNCTION;
-extern bool PRINTING_PARAMETERS;
-extern bool PRINTING_TYPELIST;
 extern bool PRINT_OBJECTTYPE;
 extern bool PRINT_DEFINEDTYPES;
 extern bool PRINT_NUMBERTYPE;

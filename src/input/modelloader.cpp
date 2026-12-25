@@ -29,7 +29,6 @@ void HddlLoader::loadDomain(PAPI * papi, const string & text,
     papi->recordFile(origin);
     Domain * domain = new Domain(papi->engine);
     papi->setDomain(domain);
-    papi->setHddlDomain(true);
     hddl::Diagnostics diag(papi->errStream());
     hddl::loadDomain(text, origin, domain, &diag, &papi->getHddlInfo());
     papi->setDomainCounters(diag.errors, diag.warnings);

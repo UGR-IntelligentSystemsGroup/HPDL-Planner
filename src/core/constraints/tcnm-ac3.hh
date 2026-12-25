@@ -77,13 +77,6 @@ class STP{
    */
   bool IsConsistent();
 
-  /**
-     @author Luis
-     @brief Resets the network after an inconsistency has been detected.
-     Sets all ub and lb to NIL, lower to 0 and upper to POS_INF,
-     Then it will be necessary to call STP::Closure()
-   */
-  void Reset();
 
   void Backup();
   void Restore();
@@ -144,19 +137,7 @@ class STP{
   size_t getUndoLevels(void);
 
 
-  /**
-    @author Luis
-    @brief Prints the metric constraint network to the stream passed as argument (assumed to be text).
-    @param co The output stream the printing goes to
-    */
-  void PrintValues(ostream &co);
 
-  /**
-    @author Palao
-    @brief Returns an XML description of the network
-    @param co The output stream the printing goes to
-    */
-  void toxml(ostream &co) const;
 
   void toxml(XmlWriter * writer) const;
 

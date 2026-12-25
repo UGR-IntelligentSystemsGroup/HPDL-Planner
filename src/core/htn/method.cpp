@@ -6,7 +6,6 @@
 #include "core/common/constants.hh"
 
 //Variable to control the printing
-extern bool PRINTING_PRECONDITIONS;
 
 Method::Method(Engine * e, int mid, const CompoundTask *t, TaskNetwork * tn)
     : SessionObject(e), ParameterContainer(e, t)
@@ -14,7 +13,6 @@ Method::Method(Engine * e, int mid, const CompoundTask *t, TaskNetwork * tn)
     Unifier u(e);
     // references are added in the variable table for the parameters 
     // taken from the task to which the method is associated.
-    compoundtask = t;
     tasknetwork = tn;
     precondition = 0;
     metaid = mid;
@@ -25,7 +23,6 @@ Method::Method(Engine * e, const CompoundTask * ct,const Method * other )
     : SessionObject(e), ParameterContainer(e, other)
 {
     Unifier u(e);
-    compoundtask = ct;
     precondition = 0;
     tasknetwork = 0;
     metaid = other->getMetaId();
@@ -54,7 +51,6 @@ void Method::print(ostream * os, int indent) const
     string s(indent,' ');
 
     *os << s << "(" <<  ":method " << getName() << endl;
-    PRINTING_PRECONDITIONS = true;
 	
 	
 	//Save the old values
@@ -78,7 +74,6 @@ void Method::print(ostream * os, int indent) const
 	PRINT_OBJECTTYPE = PRINT_OBJECTTYPE2;
 	PRINT_DEFINEDTYPES = PRINT_DEFINEDTYPES2;	
 	
-	PRINTING_PRECONDITIONS = false;
 
     if(tasknetwork)
 	tasknetwork->print(os,indent);
@@ -86,12 +81,6 @@ void Method::print(ostream * os, int indent) const
 	*os << s << ")";
 }
 
-void Method::toxml(ostream * os) const{
-    XmlWriter * writer = new XmlWriter(os);
-    toxml(writer);
-    writer->flush();
-    delete writer;
-};
 
 void Method::toxml(XmlWriter * writer) const{
     writer->startTag("method")

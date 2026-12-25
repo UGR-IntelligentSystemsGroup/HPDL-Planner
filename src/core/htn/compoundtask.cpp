@@ -5,12 +5,10 @@
 #include "core/common/constants.hh"
 #include "core/lang/textTag.hh"
 
-extern bool PRINTING_PARAMETERS;
 extern bool PRINT_NUMBERTYPE;
 extern bool PRINT_OBJECTTYPE;
 extern bool PRINT_DEFINEDTYPES;
 
-extern bool PRINTING_PARAMETERS;
 extern bool PRINT_NUMBERTYPE;
 extern bool PRINT_OBJECTTYPE;
 extern bool PRINT_DEFINEDTYPES;
@@ -63,7 +61,6 @@ void CompoundTask::print(ostream * os, int indent) const
 
 	*os << s << "(:task " << getName() << endl;
 	
-	PRINTING_PARAMETERS = true;
 	
 	//Save the old values
 	PRINT_NUMBERTYPE2 = PRINT_NUMBERTYPE;
@@ -84,7 +81,6 @@ void CompoundTask::print(ostream * os, int indent) const
 	PRINT_DEFINEDTYPES = PRINT_DEFINEDTYPES2;
 	PRINT_NUMBERTYPE = PRINT_NUMBERTYPE2;
 	
-	PRINTING_PARAMETERS = false;
 
 	
 	if(isFirst())

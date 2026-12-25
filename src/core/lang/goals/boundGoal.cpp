@@ -2,7 +2,6 @@
 #include "core/common/constants.hh"
 
 //Variable to control the printing
-extern bool PRINTING_BINDS;
 extern bool PRINT_NUMBERTYPE;
 extern bool PRINT_OBJECTTYPE;
 extern bool PRINT_DEFINEDTYPES;
@@ -106,7 +105,6 @@ void BoundGoal::print(ostream* os, int nindent) const
 	string s(nindent,' ');
 
 
-	PRINTING_BINDS = true;
 	*os << s << "(bind ";
     
 	//Save the old values
@@ -130,7 +128,6 @@ void BoundGoal::print(ostream* os, int nindent) const
 	PRINT_NUMBERTYPE = PRINT_NUMBERTYPE2;
 		
 	*os << ")" << endl;
-	PRINTING_BINDS = false;
 };
 
 void BoundGoal::toxml(XmlWriter * writer) const {

@@ -179,13 +179,3 @@ void JsonPlanWriter::write(Plan * plan, const PlanStatistics & stats, ostream * 
     *os << out.str();
 }
 
-PlanWriter * createPlanWriter(const string & format)
-{
-    if (format == "text")
-        return new TextPlanWriter();
-    if (format == "xml")
-        return new XmlPlanWriter();
-    if (format == "json")
-        return new JsonPlanWriter();
-    return 0;
-}

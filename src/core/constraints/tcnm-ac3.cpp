@@ -8,20 +8,6 @@
 
 using namespace std;
 
-void PintaCola(string message, queue<size_t> q);
-
-
-string DPrint(int i){
-    ostringstream os;
-        if(i >= POS_INF){
-            return "inf";
-    }
-        if(i <= NEG_INF){
-            return "-inf";
-    }
-    os << i;
-    return os.str();
-};
 
 
 STP::STP() {
@@ -38,17 +24,6 @@ STP::~STP() {
    TimePoints.clear();
 }
 
-void STP::Reset() {
-  for (size_t i=0; i<Size(); i++) {
-    TimePoints[i].lower=0;
-    TimePoints[i].upper= (i==0 ? 0 : POS_INF);
-    TimePoints[i].lb = TimePoints[i].ub = NIL;
-  }
-  for (size_t i=0; i<Constraints.size(); i++)
-    Constraints[i].lb = Constraints[i].ub = NIL;
-  constraints_processed=0;
-  consistent = true;
-}
 
 void STP::Backup() {
   for (size_t i=0; i<Size(); i++) {
@@ -544,36 +519,7 @@ void STP::UpdateSubNetwork(queue <size_t> & q) {
 }
 
 
-void STP::PrintValues(ostream &co) {
 
-  co << "Time Points (" << Size() << ")" << endl;
-  for (size_t i=0; i<Size(); i++)
-    co << "   (" << i << ")  [" << TimePoints[i].lower << "," << TimePoints[i].upper << "]  <" <<
-      TimePoints[i].lb << "> <" << TimePoints[i].ub << ">" << endl;
-
-
-  co << "Constraints (" << Constraints.size() << ")" << endl;
-  for (size_t i=0; i<Constraints.size(); i++) {
-    if (i < constraints_processed)
-      co << "   (P)";
-    else
-      co << "   ---";
-    co << " (" << i << ")  (" << Constraints[i].i << ", " << Constraints[i].j << ")   [" <<
-      Constraints[i].lower << "," <<  Constraints[i].upper << "]  <" <<
-       Constraints[i].lb << "> <" <<  Constraints[i].ub << ">" << endl;
-  }
-  co << "Levels (" << history.size() << ")" << endl;
-  for (size_t i=0; i<history.size(); i++) {
-    co << " (" << i << ")  [-" << history[i].first << "-" << history[i].second << "-]" << endl;
-  }
-}
-
-void STP::toxml(ostream &co) const {
-    XmlWriter * writer = new XmlWriter(&co);
-    toxml(writer);
-    writer->flush();
-    delete writer;
-}
 
 void STP::toxml(XmlWriter * writer) const{
     // Mark the start of the XML description of the network
@@ -596,13 +542,3 @@ void STP::toxml(XmlWriter * writer) const{
     writer->endTag();
 }
 
-void PintaCola(string message, queue<size_t> q) {
-  queue <size_t> copy(q);
-
-  cerr << endl << message;
-  while (!copy.empty()) {
-    cerr << copy.front() << " - " ;
-    copy.pop();
-  }
-  cerr << endl;
-}

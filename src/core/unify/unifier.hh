@@ -108,12 +108,6 @@ class Unifier : public SessionObject
 	 */
 	void addTSubstitution2(int i, const vector<Type *> * p);
 
-	/**
-	 * This function adds to this the unifiers contained in u.
-	 * It can alter the content of u.
-	 * @param u The unifier from which we want to extract the information.
-	 */
-	void merge(Unifier * u);
 
 	/** 
 	 * Reserves memory for the causal links table. If the
@@ -217,10 +211,6 @@ class Unifier : public SessionObject
 	 */
 	inline subsit end(void)  {return substitutions.end();};
 
-	/**
-	 * Checks whether the unifier is equal to another given one.
-	 */
-	bool equal(const Unifier * other) const;
 
 	/** Structure to store the variable-by-term substitutions */
 	vSubstitutions substitutions;

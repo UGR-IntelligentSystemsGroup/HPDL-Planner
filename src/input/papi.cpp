@@ -35,19 +35,16 @@ PAPI::PAPI(TermTable * shared_termtable)
     this->errors = false;
     fileid=-1;
     srand((unsigned int)time(0));
-    ostr = 0;
     n_problem_errors=0;
     n_problem_warnings=0;
     n_domain_errors=0;
     n_domain_warnings=0;
     hddlInput=true;
-    hddlDomain=false;
     loaders = ModelLoaders::create(hddlInput);
 };
 
 bool PAPI::parse(const char * domainfile, const char * problemfile, bool fast)
 {
-    setFastMode(fast);
     domain=loadDomain(domainfile);
     if(domain && !this->errors){
     problem=loadProblem(problemfile);
@@ -65,48 +62,8 @@ bool PAPI::parse(const char * domainfile, const char * problemfile, bool fast)
     return false;
 };
 
-bool PAPI::parse_domain(const char * domainfile, bool fast)
-{
-    setFastMode(fast);
-    domain=loadDomain(domainfile);
-    if(domain && !this->errors)
-    return true;
-    else
-    return false;
-};
 
-bool PAPI::parse_problem(const char * problemfile, bool fast)
-{
-    setFastMode(fast);
-    if(domain){
-    problem=loadProblem(problemfile);
-    }
-    if(domain && problem && !this->errors)
-    return true;
-    else
-    return false;
-};
 
-bool PAPI::parse(istream * domainfile, istream * problemfile, bool fast)
-{
-    setFastMode(fast);
-    domain=loadDomain(domainfile,"domain");
-    if(domain && !this->errors){
-    problem =loadProblem(problemfile,"problem");
-    }
-    if(domain && problem && !this->errors)
-    {
-    if(!fast) {
-        *errStream() << "( ----- ) Performing reachability test." << endl;
-        tasktablecit i, e = domain->getEndTask();
-        for(i = domain->getBeginTask(); i != e; i++)
-        (*i).second->isReachable(errStream());
-        *errStream() << "( ----- )" << endl;
-    }
-    return true;
-    }
-    else return false;
-}
 
 PAPI::~PAPI(void)
 {
@@ -121,8 +78,6 @@ PAPI::~PAPI(void)
         if(termtable)
         delete termtable;
     }
-    if(ostr)
-    delete ostr;
     ModelLoaders::destroy(loaders);
     loaders = 0;
 };
@@ -285,19 +240,7 @@ const char * PAPI::version(void)
     return ver_str;
 };
 
-void PAPI::resetOutStream(void){
-    if(ostr)
-    delete ostr;
-    ostr = new ostringstream();
-    if(engine)
-        engine->setErrorStream(ostr);
-};
 
-const char * PAPI::readOutStream(void){
-    if(ostr)
-    return ostr->str().c_str();
-    else return 0;
-};
 
 const char * PAPI::getTFormat(void)const {
     if(problem)

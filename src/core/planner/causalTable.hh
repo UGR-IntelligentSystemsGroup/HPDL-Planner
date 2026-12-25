@@ -90,25 +90,8 @@ class CausalTable{
 	 */
 	const CLTable * getConsumedLinks(const Task * p) const;
 
-	/**
-	 * Prints the causal structure on screen
-	 * @param os An output stream.
-	 */
-	void print(ostream * os) const;
 
-	/**
-	 * Prints the links consumed by a given task
-	 * to a stream. 
-	 * @param os An output stream.
-	 */
-	void printConsumed(ostream * os, const Task * t) const;
 
-	/**
-	 * Prints the links produced by a given task
-	 * to a stream. 
-	 * @param os An output stream.
-	 */
-	void printProduced(ostream * os, const Task * t) const;
 
 	/**
 	 * Writes the causal structure in a format interpretable
@@ -117,21 +100,12 @@ class CausalTable{
 	 */
 	void plot(ostream * os) const;
 
-	/**
-	 * Determines whether there is a causal relation between two tasks.
-	 */
-	bool hasCausalLinks(const Task * a, const Task * b) const;
 
 	/**
 	 * Returns the list of links that use a given literal.
 	 */
 	const CLTable * getLinks(const LiteralEffect * e) const;
 
-        /**
-         * Tests the consistency of the causal structure, useful
-         * for debugging, it is a slow process
-         **/
-        void checkConsistency(void) const;
 
     protected:
 

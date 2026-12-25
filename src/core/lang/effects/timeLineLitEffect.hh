@@ -118,10 +118,6 @@ class TimeLineLiteralEffect : public LiteralEffect
 	 */
 	void generateNIntervals(int min,int max);
 
-	/**
-	 * Generate intervals from min to max, within a time interval. 
-	 */
-	void generateTIntervals(int min,int max);
 
 	VIntervals intervals;
 

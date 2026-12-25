@@ -10,7 +10,6 @@
 #include "core/constraints/tcnm.hh"
 #include "core/planner/stacknode.hh"
 #include "core/common/clock.hh"
-#include "core/planner/expansiontree.hh"
 #include "output/planwriter.hh"
 
 using namespace std;
@@ -111,10 +110,6 @@ class Plan : public SessionObject {
     */
     const TPlan * getPlan(void) const {return &plan;};
 
-    /**
-    * Returns the temporal constraint network.
-    */
-    const STP * getSTP(void) const {return stp;};
 
     /**
     * Returns the current state.
@@ -127,10 +122,6 @@ class Plan : public SessionObject {
     **/
     State * getModificableState(void) {return state;};
 
-    /**
-    * Returns the current state.
-    */
-    const State * getCurrentState(void) const {return state;};
 
     /**
     * Sets the selection algorithms.
@@ -145,20 +136,17 @@ class Plan : public SessionObject {
     * historical search).
     */
     void setSearchStrategy(SearchStrategy * s);
-    SearchStrategy * getSearchStrategy(void) const;
 
     /**
     * Injects the open list (Frontier port). Ownership: as with the strategy.
     * Reserved for future strategies; the default DFS uses Plan::stack.
     */
     void setFrontier(Frontier * f);
-    Frontier * getFrontier(void) const;
 
     /**
     * Injects the heuristic (Heuristic port). Ownership: as with the strategy.
     */
     void setHeuristic(Heuristic * h);
-    Heuristic * getHeuristic(void) const;
 
     /**
     * Applies a SearchConfig: resolves the names with the registries of
@@ -168,10 +156,6 @@ class Plan : public SessionObject {
     */
     bool configureSearch(const SearchConfig & cfg);
 
-    /**
-    * Returns the initial context.
-    **/
-    inline const StackNode * getInitialContext(void) const {return stack.front();};
 
     /**
     * Returns the plan in its current state.
@@ -207,11 +191,6 @@ class Plan : public SessionObject {
     **/
     inline const VAgenda * getCurrentAgenda(void) const {if(stack.empty()) return 0; else return &(stack.back()->agenda);};
 
-    /**
-    * Prints the statistics about planning time and so on into the
-    * stream passed as an argument.
-    */
-    void printStatistics(ostream * flow) const;
 
     /**
     * Returns the stage the planner is at.
@@ -223,20 +202,8 @@ class Plan : public SessionObject {
     **/
     inline bool hasPlan(void) const {return hasplan;};
 
-    /**
-    * Returns the number of roots of the expansion tree.
-    */
-    int getNumberOfRoots(void);
 
-    /**
-    * Returns the i-th root of the expansion tree.
-    */
-    const Task * getRoot(int i);
 
-    /**
-    * Returns a node given a key.
-    */
-    const NodeTaskTree * getNode(int k);
 
     /**
     * Returns the number of primitive actions of the obtained plan.
@@ -353,11 +320,6 @@ class Plan : public SessionObject {
     ChronometerUsedTime c2;
     ChronometerSystemTime c3;
 
-    /** Counters to collect statistics */
-    int cortados;
-    int CL;
-    int directos;
-
     /**
     * The stage the planner is in.
     */
@@ -372,11 +334,6 @@ class Plan : public SessionObject {
     * Flag indicating whether a plan was found.
     **/
     bool hasplan;
-
-    /**
-    * This structure encodes the expansion tree.
-    */
-    ExpansionTree * etree;
 
     /** Bounded access of the DFS adapter to the search internals (search/planaccess.hh). */
     friend class PlanSearchAccess;
@@ -462,10 +419,6 @@ class Plan : public SessionObject {
     */
     vector<pair<time_t,time_t> > * ScaleTime(vector<pair<int,int> > & solution, time_t start_time, TimeUnit tu=TU_HOURS);
 
-    /**
-    * Generates the structure that encodes the expansion tree.
-    */
-    void generateETree(void);
 };
 
 

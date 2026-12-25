@@ -5,7 +5,6 @@
 #include "core/common/constants.hh"
 
 //Variables to control the printing
-extern bool PRINTING_FORALLPARAMETERS;
 extern bool PRINT_NUMBERTYPE;
 extern bool PRINT_OBJECTTYPE;
 extern bool PRINT_DEFINEDTYPES;
@@ -57,7 +56,6 @@ void ForallGoal::print(ostream * os, int indent) const
         *os << " ";
     }
 
-    PRINTING_FORALLPARAMETERS = true;
     //Save the old values
     PRINT_NUMBERTYPE2 = PRINT_NUMBERTYPE;
     PRINT_OBJECTTYPE2 = PRINT_OBJECTTYPE;
@@ -76,7 +74,6 @@ void ForallGoal::print(ostream * os, int indent) const
     PRINT_OBJECTTYPE = PRINT_OBJECTTYPE2;
     PRINT_DEFINEDTYPES = PRINT_DEFINEDTYPES2;
     PRINT_NUMBERTYPE = PRINT_NUMBERTYPE2;
-    PRINTING_FORALLPARAMETERS = false;
 
     goal->print(os,indent + NINDENT);
     *os << s << ")";

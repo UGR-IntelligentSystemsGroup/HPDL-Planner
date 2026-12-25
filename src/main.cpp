@@ -15,7 +15,6 @@
 #include "bindings/python/pythonWrapper.hh"
 #include "input/papi.hh"
 #include "core/domain/problem.hh"
-#include "core/planner/controlrules.hh"
 #include "core/planner/selector.hh"
 #include "core/planner/plan.hh"
 #include "core/engine/engine.hh"
@@ -366,11 +365,6 @@ int main(int argc, char *argv[]){
     }
     catch(...) {
         cerr << "Exception caught!: ??" << endl;
-    }
-
-
-    if(!errors && plan){
-        plan->printStatistics(session->err());
     }
 
 

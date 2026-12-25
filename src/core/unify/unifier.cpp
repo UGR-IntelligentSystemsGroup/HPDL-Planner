@@ -233,14 +233,6 @@ bool Unifier::apply(VUndo * undoApply){
     return true;
 };
 
-void Unifier::merge(Unifier * u){
-    substitutions.merge(u->substitutions);
-    if(u->typeSubstitutions){
-	if(!typeSubstitutions)
-	    typeSubstitutions = new vTSubstitutions;
-	typeSubstitutions->insert(typeSubstitutions->end(),u->typeSubstitutions->begin(),u->typeSubstitutions->end());
-    }
-};
 
 void Unifier::erase(int n){
     for(int i=0;i<n;i++)
@@ -265,29 +257,4 @@ void Unifier::setCLConsumer(const Task * consumer){
 	for_each(cltable->begin(),cltable->end(),SetConsumer(consumer));
 };
 
-bool Unifier::equal(const Unifier * other) const{
-    subscit i, e;
-    subscit j, je;
-    const char * n1, * n2;
-    e = other->substitutions.end();
-    for(i=other->substitutions.begin();i!=e;i++){
-	je = substitutions.end();
-	n2 = engine->getTermTable()->getTerm((*i).first)->getName();
-	for(j=substitutions.begin();j!=je;j++){
-	    n1 = engine->getTermTable()->getTerm((*j).first)->getName();
-	    if(strcasecmp(n1,n2) == 0){
-		if(!eqpair((*i).second,(*j).second)){
-		    return false;
-		}
-		else
-		    break;
-	    }
-	}
-	if(j == substitutions.end()){
-	    return false;
-	}
-    }
-
-    return true;
-};
 

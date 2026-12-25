@@ -160,11 +160,6 @@ class StackNode : public SessionObject
 
 	void undo(TaskNetwork * tasknetwork, TPlan * plan, STP * stp);
 
-	/**
-	 * Restores all the decision points as if no
-	 * selection had been made yet.
-	 */
-	void restoreAllDP(void);
 
 	/**
 	 * Undoes the changes caused on the temporal constraint network
@@ -212,8 +207,6 @@ class StackNode : public SessionObject
 	/// remove the i-th task because it has already been explored
 	void removeTask(int index);
 
-	/// make a copy of the agenda
-        void copyAgenda(const VAgenda * other) {if(other) agenda.insert(agenda.end(),other->begin(),other->end());};
 
 
 };

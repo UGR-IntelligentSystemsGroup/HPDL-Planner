@@ -143,15 +143,7 @@ public:
   */
   inline bool inmediatelyBefore(int taskA, int taskB) const {intvcit e = pred[taskB]->end(); for(intvcit i = pred[taskB]->begin();i != e; i++) if((*i) == taskA) return true; return false;};
 
-  /**
-    @brief Returns true if task A is performed immediately after task B, inline tasks are ignored
-  */
-  bool iAfter(int taskA, int taskB) const;
 
-  /**
-    @brief Returns true if task A is performed immediately before task B
-  */
-  bool iBefore(int taskA, int taskB) const;
 
   /**
     @brief Links tasks A and B (A before B)
@@ -205,27 +197,21 @@ public:
 
   void print(ostream * out, int tid, int nindent);
 
-  void print(ostream * out, int id_root, int id_limit, int nindent) const;
 
   bool hasThisSuccesor(int id_root, int s) const;
 
   vector <int> getConvergenceNodes(int id_root, int id_limit) const;
 
-  int getLastConvergenceNode(int id_root, int id_limit) const;
 
-  bool isFirstSuccesor(int i, vector<int> convergence_nodes) const;
 
   bool allFathersPrinted(int tid) const;
 
   void printArc(ostream *out, int origin, int destiny, int nindent);
 
-  void toxml(ostream * os, bool primitives = true, bool compound=false, bool inlines=false) const;
 
   void toxml(XmlWriter * writer, bool primitives= true, bool compound=false, bool inlines=false) const;
 
-  void printConstraints(int nindent, ostream * out) const;
 
-  void printUnifyTask(const char * name, const vector<Term *> * args, ostream * out) const;
 
   void printAgenda(ostream * out, int nindent, const vector<pair<int,bool> > * agenda) const;
 
@@ -262,7 +248,6 @@ public:
 
   inline intvrcit getSuccREnd(int pos) const {return succ[pos]->rend();};
 
-  tasklistcit searchLabel(const char * l, tasklistcit b, tasklistcit e) const;
 
   /** checks whether all the taskheaders contained in the task network are
    reachable, that is, there is at least one action that allows performing them.
@@ -406,11 +391,6 @@ private:
   bool * rightKey;
   bool * leftKey;
 
-  /**
-   * This function is used to detect possible errors in the structure of predecessors
-   * and successors, it is only used for debugging purposes.
-   */
-  void comprobarEstructura(void);
 
 };
 

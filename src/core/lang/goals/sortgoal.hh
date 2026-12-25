@@ -6,7 +6,6 @@
 #include "core/unify/unifier.hh"
 
 //Variable to control the printing
-extern bool PRINTING_SORTGOAL;
 extern bool PRINT_NUMBERTYPE;
 extern bool PRINT_OBJECTTYPE;
 extern bool PRINT_DEFINEDTYPES;
@@ -179,7 +178,6 @@ class SortGoal: public Goal, public ParameterContainer
 	{
 	    bool PRINT_NUMBERTYPE2, PRINT_OBJECTTYPE2, PRINT_DEFINEDTYPES2;
 
-	    PRINTING_SORTGOAL = true;
 	    string s(ind,' ');
 	    *out << s << "(:sortby" << endl;
 
@@ -212,7 +210,6 @@ class SortGoal: public Goal, public ParameterContainer
 
 	    goal->print(out,ind+NINDENT);
 	    *out << endl << s <<  ")";
-	    PRINTING_SORTGOAL = false;
 	};
 
 	virtual void vcprint(ostream * os, int indent=0) const {print(os,indent);};

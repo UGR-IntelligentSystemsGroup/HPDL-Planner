@@ -123,9 +123,6 @@ extern int FLAG_VERBOSE;
 class Debugger;
 extern Debugger * debugger;
 
-class Controlrules;
-extern Controlrules * controlrules;
-
 template<class T>
 struct Delete
 {

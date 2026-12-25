@@ -90,12 +90,6 @@ XmlWriter * XmlWriter::addAttrib(const char * name, double value){
     return this;
 };
 
-XmlWriter * XmlWriter::addCharacter(const char * value){
-    if(!text)
-	text = new ostringstream;
-    escapeXml(text,value);
-    return this;
-};
 
 XmlWriter * XmlWriter::addCharacter(const string & value){
     if(!text)

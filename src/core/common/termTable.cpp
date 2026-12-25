@@ -7,15 +7,6 @@
 #include "core/common/constants.hh"
 
 // Variable to control printing
-extern bool PRINTING_COMPARATIONGOAL;
-extern bool PRINTING_TASKSNETWORK;
-extern bool PRINTING_DURATIONS;
-extern bool PRINTING_EFFECT;
-extern bool PRINTING_PRECONDITIONS;
-extern bool PRINTING_CONDITIONS;
-extern bool PRINTING_FORALLPARAMETERS;
-extern bool PRINTING_PREDICATELIST;
-extern bool PRINTING_PARAMETERS;
 extern bool PRINT_NUMBERTYPE;
 
 int LIMIT_GARBAGE=100;

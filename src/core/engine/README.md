@@ -10,8 +10,7 @@ counter, and the model objects it creates point back to it through
 
 | File | Type | Meaning |
 |---|---|---|
-| `engine.hh/.cpp` | `Engine` | Session: owns/creates `TermTable`, `PAPI`, `Domain`, `Problem`, `Plan`; `loadDomain/loadProblem/parse` delegate to PAPI and adopt the model; `takeId`, `err()`, `createPlan()`. |
-| `engineDomain.cpp` | `Engine` methods | Domain read/write API used by the Python bindings and the debugger (`getTypes`, `getPredicates`, `getTasksNames`, `getName`, `printDomain`, ...). |
+| `engine.hh/.cpp` | `Engine` | Session: owns/creates `TermTable`, `PAPI`, `Domain`, `Problem`, `Plan`; `parse` delegates to PAPI and adopts the model; `takeId`, `err()`, `createPlan()`. |
 | `sessionobject.hh` | `SessionObject` | Virtual base (`Engine *engine`) of every model/undo/planner object; diamonds (a `Task` is `Expression` and `Header`) still keep exactly one `Engine *`. |
 
 ## Key points

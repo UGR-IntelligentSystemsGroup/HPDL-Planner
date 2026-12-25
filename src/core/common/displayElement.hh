@@ -13,13 +13,11 @@ class DisplayElement
 {
     public:
         string name;
-        bool pol;
         Goal * goal;
 
         DisplayElement(void)
         {
             name = "";
-            pol = true;
             goal = 0;
         };
 

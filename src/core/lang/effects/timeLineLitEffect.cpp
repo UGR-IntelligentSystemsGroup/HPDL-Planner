@@ -10,14 +10,6 @@
 #include "core/constraints/tcnm-ac3.hh"
 #endif
 
-#ifdef USE_PC2
-#include "core/legacy/constraints/tcnm-pc2.hh"
-#endif
-
-#ifdef USE_PC2_CL
-#include "core/legacy/constraints/tcnm-pc2-cl.hh"
-#endif
-
 TimeLineLiteralEffect::TimeLineLiteralEffect(Engine * e, int id, int mid, bool p)
     : SessionObject(e), LiteralEffect(e, id,mid,p)
 {
@@ -119,41 +111,6 @@ void TimeLineLiteralEffect::generateNIntervals(int min,int max){
     }
 }
 
-void TimeLineLiteralEffect::generateTIntervals(int min,int max){
-    int v;
-    if(gap == 0 && intervals.empty()){
-	intervals.push_back(make_pair(start,start+duration));
-    }
-    else{
-	if(min < intervals.front().first){
-	    // Compute the interval in which min falls
-	    int t = (int) floor((min - start)*1.0/(duration + gap));
-	    if(t < nmin || nmin == -1){
-		VIntervals aux;
-		if(nmin == -1)
-		    nmin = 0;
-		for(int i = nmin; i < t; i++){
-		    v = start + i*(duration+gap);
-		    aux.push_back(make_pair(v,v+duration));
-		}
-		aux.insert(aux.end(),intervals.begin(),intervals.end());
-		intervals.swap(aux);
-		nmin = t;
-	    }
-	}
-
-	if(max > intervals.back().second){
-	    int t = (int) floor((max - start)*1.0/(duration + gap));
-	    if(nmax == -1)
-		nmax = 0;
-	    for(int i = nmax; i < t; i++){
-		v = start + i*(duration+gap);
-		intervals.push_back(make_pair(v,v+duration));
-	    }
-	    nmax = t;
-	}
-    }
-}
 
 void TimeLineLiteralEffect::merge(VIntervals & other,int  min, int max){
     

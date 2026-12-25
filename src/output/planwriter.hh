@@ -79,11 +79,5 @@ class JsonPlanWriter : public PlanWriter {
         virtual const char * name(void) const { return "json"; }
 };
 
-/**
- * Builds the adapter selected by the CLI output flags.
- * Accepted names: "text", "xml", "json". Returns 0 for an unknown name.
- * The caller owns the returned writer.
- */
-PlanWriter * createPlanWriter(const std::string & format);
 
 #endif

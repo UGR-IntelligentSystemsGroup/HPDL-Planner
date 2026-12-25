@@ -52,7 +52,6 @@ class Type {
       */
     virtual void print(ostream * os, int indent=0) const { string s(indent,' '); *os << s << name;};
 
-    virtual void printSuperTypes(ostream * os) const;
 
     /**
      * Returns the task description in an xml document.
@@ -123,23 +122,6 @@ class Type {
      * Adds a subtype to a given type.
      */
     void addSubType(Type * t);
-};
-
-struct PrintTree
-{
-    PrintTree(ostream * os) {this->os = os; indent=0;};
-    PrintTree(ostream * os, int nindent) {this->os = os; indent=nindent;};
-    void operator()(const Type * t) const
-    {
-    if(strcmp("number", (char *) t->getName())!=0) {
-        t->print(os,indent);
-        t->printSuperTypes(os);
-        *os << endl;
-    }
-    };
-
-    ostream * os;
-    int indent;
 };
 
 

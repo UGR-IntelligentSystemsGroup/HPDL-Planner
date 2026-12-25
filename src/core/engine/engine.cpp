@@ -66,19 +66,7 @@ TermTable * Engine::getTermTable(void) const {
     return termtable ? termtable : (api ? api->termtable : 0);
 }
 
-bool Engine::loadDomain(const char * domainfile, bool fast)
-{
-    bool r = api->parse_domain(domainfile, fast);
-    adopt();
-    return r;
-}
 
-bool Engine::loadProblem(const char * problemfile, bool fast)
-{
-    bool r = api->parse_problem(problemfile, fast);
-    adopt();
-    return r;
-}
 
 bool Engine::parse(const char * domainfile, const char * problemfile, bool fast)
 {

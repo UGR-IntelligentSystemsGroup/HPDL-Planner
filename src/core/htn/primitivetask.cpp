@@ -15,9 +15,6 @@
 extern int TU_Transform[6];
 
 //Variable to control the printing
-extern bool PRINTING_EFFECT;
-extern bool PRINTING_DURATIONS;
-extern bool PRINTING_CONDITIONS;
 
 extern string str2XML(string s);
 extern vector<pair<time_t,time_t> > * schedule;
@@ -130,7 +127,6 @@ void PrimitiveTask::print(ostream * os, int indent) const {
             for_each(tconstraints->begin(),tconstraints->end(),PrintCT(os,1));
         }
 
-        PRINTING_CONDITIONS = true;
         //Save the old values
         PRINT_NUMBERTYPE2 = PRINT_NUMBERTYPE;
         PRINT_OBJECTTYPE2 = PRINT_OBJECTTYPE;
@@ -151,9 +147,7 @@ void PrimitiveTask::print(ostream * os, int indent) const {
         }
         else
             *os << " ()" << endl;
-        PRINTING_CONDITIONS = false;
 
-        PRINTING_EFFECT = true;
         *os << s << " :effect";
         if(effect){
             *os << endl;
@@ -166,7 +160,6 @@ void PrimitiveTask::print(ostream * os, int indent) const {
             else
                 *os << " ())" << endl;
         }
-        PRINTING_EFFECT = false;
 
         //Restore the previous values
         PRINT_OBJECTTYPE = PRINT_OBJECTTYPE2;

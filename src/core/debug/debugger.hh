@@ -32,11 +32,6 @@ class Debugger: public Selector, public SessionObject
         explicit Debugger(Engine * e = 0); 
         ~Debugger();
 
-        /**
-          @brief Prints an error message.
-          @param msg  The error message
-          @return */
-        void printError(const char* msg);
 
         int prompt(Plan * p);
 
@@ -70,7 +65,6 @@ class Debugger: public Selector, public SessionObject
 
         void describeSymbol(DisplayElement * exp);
 
-        void describeSymbol(const char * exp);
 
         void printDisplays(void) const;
 

@@ -72,11 +72,6 @@ class XmlWriter{
 	 **/
 	XmlWriter * addAttrib(const char * name, const string & value);
 
-	/**
-	 * Adds "character data" content to an open tag.
-	 * @param value the content.
-	 **/
-	XmlWriter * addCharacter(const char * value);
 
 	/**
 	 * Adds "character data" content to an open tag.

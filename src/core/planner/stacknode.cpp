@@ -9,14 +9,6 @@
 #include "core/constraints/tcnm-ac3.hh"
 #endif
 
-#ifdef USE_PC2
-#include "core/legacy/constraints/tcnm-pc2.hh"
-#endif
-
-#ifdef USE_PC2_CL
-#include "core/legacy/constraints/tcnm-pc2-cl.hh"
-#endif
-
 struct PrintUndoElementln2
 {
     ostream * os;
@@ -260,46 +252,5 @@ void StackNode::removeTask(int index) {
     delete tmp;
 }
 
-void StackNode::restoreAllDP(void){
-    if(!explored.empty())
-	agenda.insert(agenda.end(),explored.begin(),explored.end());
-    explored.clear();
-    backtrack = false;
-    if(offspring){
-	vector<Task *>::iterator i, e = offspring->end();
-	for(i=offspring->begin(); i!= e; i++){
-	    if((*i)->isPrimitiveTask()){
-		if(!((PrimitiveTask *)(*i))->getInline()){
-		    delete (*i);
-		    (*i) = 0;
-		}
-	    }
-	    else {
-		delete (*i);
-		(*i) = 0;
-	    }
-	}
-	delete offspring;
-	offspring=0;
-    } 
-    if(utable)
-	delete utable;
-    utable = 0;
-    if(methods){
-	methods->clear();
-	delete methods;
-    }
-    methods = 0;
-
-    task = -1;
-    mpos = -1;
-
-    done = false; 
-    tcnStackSize=-1;
-    if(intervals)
-	delete intervals;
-    intervals = 0; 
-    taskid=-1;
-};
 
 

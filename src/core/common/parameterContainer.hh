@@ -16,13 +16,6 @@ typedef KeyList::const_iterator keylistcit;
 typedef KeyList::iterator keylistit;
 
 //Variable to control the printing
-extern bool PRINTING_COMPARATIONGOAL;
-extern bool PRINTING_TASKSNETWORK;
-extern bool PRINTING_EFFECT;
-extern bool PRINTING_DURATIONS;
-extern bool PRINTING_COMPARABLE;
-extern bool PRINTING_HEADER_FUNCTION;
-extern bool PRINTING_PARAMETERS;
 
 extern bool PRINT_NUMBERTYPE;
 

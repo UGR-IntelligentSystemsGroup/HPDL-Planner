@@ -3,7 +3,6 @@
 #include "core/common/constants.hh"
 
 //Variable to control the printing
-extern bool PRINTING_COMPARABLE;
 
 extern bool PRINT_NUMBERTYPE;
 extern bool PRINT_OBJECTTYPE;
@@ -60,7 +59,6 @@ void FluentOperator::printEvaluable(ostream * os, int indent) const
 {
 	bool PRINT_NUMBERTYPE2, PRINT_OBJECTTYPE2, PRINT_DEFINEDTYPES2;
 	
-	PRINTING_COMPARABLE = true;
 	
 	string s(indent,' ');
 
@@ -92,7 +90,6 @@ void FluentOperator::printEvaluable(ostream * os, int indent) const
 	
 	*os << ")";
 	
-	PRINTING_COMPARABLE = false;
 }
 
 void FluentOperator::toxmlEvaluable(XmlWriter * writer) const {

@@ -23,14 +23,6 @@
 #include "core/constraints/tcnm-ac3.hh"
 #endif
 
-#ifdef USE_PC2
-#include "core/legacy/constraints/tcnm-pc2.hh"
-#endif
-
-#ifdef USE_PC2_CL
-#include "core/legacy/constraints/tcnm-pc2-cl.hh"
-#endif
-
 using namespace std;
 
 extern int TU_Transform[6];
@@ -68,7 +60,6 @@ Plan::Plan(Engine * e, const Domain * domain, const Problem * problem) : Session
     frontier = 0;
     heuristic = 0;
     schedule = 0;
-    etree = 0;
     XML_TFORMAT = problem->TFORMAT;
     FLAG_VERBOSE = 0;
     FLAG_EXPANSIONS_LIMIT = 0;
@@ -100,9 +91,6 @@ void Plan::setSearchStrategy(SearchStrategy * s) {
     searchstrategy = s;
 }
 
-SearchStrategy * Plan::getSearchStrategy(void) const {
-    return searchstrategy;
-}
 
 void Plan::setFrontier(Frontier * f) {
     if (frontier == f)
@@ -112,9 +100,6 @@ void Plan::setFrontier(Frontier * f) {
     frontier = f;
 }
 
-Frontier * Plan::getFrontier(void) const {
-    return frontier;
-}
 
 void Plan::setHeuristic(Heuristic * h) {
     if (heuristic == h)
@@ -124,9 +109,6 @@ void Plan::setHeuristic(Heuristic * h) {
     heuristic = h;
 }
 
-Heuristic * Plan::getHeuristic(void) const {
-    return heuristic;
-}
 
 bool Plan::configureSearch(const SearchConfig & cfg) {
     // Resolve every name before touching the plan: an unknown name leaves
@@ -168,9 +150,6 @@ void Plan::reset(void) {
         delete state;
     if (schedule)
         delete schedule;
-    if (etree)
-        delete etree;
-    etree = 0;
     schedule = 0;
     plan.clear();
     state = 0;
@@ -179,9 +158,6 @@ void Plan::reset(void) {
     nodeCounter = 0;
     mCounter = 0;
     eCounter = 0;
-    cortados = 0;
-    CL = 0;
-    directos = 0;
     hasplan = false;
 }
 ;
@@ -203,8 +179,6 @@ void Plan::init(void) {
 }
 ;
 
-void Plan::printStatistics(ostream * flow) const {
-}
 
 int Plan::deleteFromState(int id, const KeyList * params) {
     ISTable_mrange range = state->getModificableRange(id);
@@ -309,32 +283,14 @@ bool Plan::solve(void) {
     // initialise the temporal network if necessary
     if (domain->isTimed()) {
         stp = new STP();
-#ifdef __tcnm
-        stp->setPropagationMethod(PC2);
-        if(FLAG_VERBOSE)
-            *errStream() << "(***) Using PC2" << endl;
-#endif
-#ifdef __tcnm_pc2_cl
-        stp->setPropagationMethod(PC2);
-        stp->useContextInfo();
-        if(FLAG_VERBOSE)
-            *errStream() << "(***) Using modified PC2" << endl;
-#endif
 #ifdef __tcnm3
         if(FLAG_VERBOSE)
             *errStream() << "(***) Using AC3" << endl;
 #endif
-#ifdef __tcnm_pc2_cl
-        // start point
-        stp->InsertTPoint(0);
-        // end point
-        stp->InsertTPoint(0);
-#else
         // start point
         stp->InsertTPoint();
         // end point
         stp->InsertTPoint();
-#endif
         // make the end of the plan always come after the start
         stp->AddTConstraint2(0, 1, 0, POS_INF);
 
@@ -2089,13 +2045,8 @@ bool Plan::generateTPoints(Task * t) {
     }
     if (generados) {
         s += 2;
-#ifdef __tcnm_pc2_cl
-        stp->InsertTPoint(t);
-        stp->InsertTPoint(t);
-#else
         stp->InsertTPoint();
         stp->InsertTPoint();
-#endif
 
         if (!stp->AddTConstraint2(p.first, p.second, 0, POS_INF)) {
             return false;
@@ -2649,13 +2600,8 @@ int Plan::searchTimeLine(StackNode * context, const VIntervals & intervals,
                     if (tp.first == -1) {
                         tp = make_pair(stp->Size(), stp->Size() + 1);
                         tl->addTPoint(n, tp);
-#ifdef __tcnm_pc2_cl
-                        stp->InsertTPoint(0);
-                        stp->InsertTPoint(0);
-#else
                         stp->InsertTPoint();
                         stp->InsertTPoint();
-#endif
                         interval = tl->getInterval(n);
                         if (interval.first < 0)
                             interval.first = 0;
@@ -2914,40 +2860,9 @@ void Plan::calculateSchedule(void) {
     }
 }
 
-int Plan::getNumberOfRoots(void) {
-    if (hasPlan()) {
-        generateETree();
-        return etree->getNumberOfRoots();
-    }
-    return 0;
-}
-;
 
-const Task * Plan::getRoot(int i) {
-    if (hasPlan()) {
-        generateETree();
-        return etree->getRoot(i);
-    } else
-        return 0;
-}
-;
 
-const NodeTaskTree * Plan::getNode(int k) {
-    if (hasPlan()) {
-        generateETree();
-        return etree->getNode(k);
-    } else
-        return 0;
-}
-;
 
-void Plan::generateETree(void) {
-    if (hasPlan()) {
-        if (!etree)
-            etree = new ExpansionTree(engine, &plan, tasknetwork);
-    }
-}
-;
 
 int Plan::getNumberOfActions(void) const {
     int contador = 0;

@@ -60,18 +60,4 @@ bool Causal::isTimeLineLink(void) const {
     return false;
 };
 
-void Causal::print(ostream * os) const{
-    if(producer) {
-        *os << "(" << producer << ")";
-	producer->printHead(os);
-    }
-    else {
-	*os << "(init)";
-    }
-    *os << " \t(" << literal << ")::: ";
-    literal->printL(os,0);
-    *os << " \t( " << consumer << ")--> ";
-    consumer->printHead(os);
-    *os << endl;
-};
 

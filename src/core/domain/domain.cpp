@@ -7,21 +7,7 @@
 
 //Global variables to control the printing
 bool PRINTING_FUNCTIONS = false;
-bool PRINTING_BINDS = false;
-bool PRINTING_COMPARATIONGOAL = false;
 bool PRINTING_CONSTANTSLIST = false;
-bool PRINTING_PREDICATELIST = false;
-bool PRINTING_EFFECT = false;
-bool PRINTING_TASKSNETWORK = false;
-bool PRINTING_SORTGOAL = false;
-bool PRINTING_DURATIONS = false;
-bool PRINTING_PRECONDITIONS = false;
-bool PRINTING_CONDITIONS = false;
-bool PRINTING_FORALLPARAMETERS = false;
-bool PRINTING_COMPARABLE = false;
-bool PRINTING_HEADER_FUNCTION = false;
-bool PRINTING_PARAMETERS = false;
-bool PRINTING_TYPELIST = false;
 bool PRINT_NUMBERTYPE = false;
 bool PRINT_OBJECTTYPE = false;
 bool PRINT_DEFINEDTYPES = false;
@@ -96,103 +82,22 @@ void Domain::addLiteral(Literal * l) {
     literaltable.insert(LiteralTable::value_type(l->getId(),l));
 }
 
-int Domain::countLiteralElements(int id) const
-{
-    return literaltable.count(id);
-}
 
-literaltablecit Domain::getNextLiteral(LiteralTableRange range, literaltablecit it) const
-{
-    if((*it).second == 0)
-        return range.second;
-    ++it;
-    if(it != range.second)
-        return it;
-    return range.second;
-}
 
-bool Domain::deleteLiteral(literaltablecit it)
-{
-    pair<LiteralTable::iterator, LiteralTable::iterator> r = literaltable.equal_range((*it).second->getId());
-    LiteralTable::iterator i;
-
-    for(i = r.first; i != r.second;++i)
-    {
-        if((*i).second == (*it).second)
-        {
-            literaltable.erase(i);
-            return false;
-        }
-    }
-    return true;
-}
 
 void Domain::addAxiom(Axiom * l) {
     axiomtable.insert(AxiomTable::value_type(l->getId(),l));
 }
 
-int Domain::countAxiomElements(int id) const
-{
-    return axiomtable.count(id);
-}
 
-axiomtablecit Domain::getNextAxiom(AxiomTableRange range, axiomtablecit it) const
-{
-    if((*it).second == 0)
-        return range.second;
-    ++it;
-    if(it != range.second)
-        return it;
-    return range.second;
-}
 
-bool Domain::deleteAxiom(axiomtablecit it)
-{
-    pair<AxiomTable::iterator, AxiomTable::iterator> r = axiomtable.equal_range((*it).second->getId());
-    AxiomTable::iterator i;
-
-    for(i = r.first; i != r.second;++i)
-    {
-        if((*i).second == (*it).second)
-        {
-            axiomtable.erase(i);
-            return false;
-        }
-    }
-    return true;
-}
 
 void Domain::addTask(Task * task) {
     tasktable.insert(TaskTable::value_type(task->getId(),task));
 }
 
-int Domain::countTaskElements(int id) const
-{
-    return tasktable.count(id);
-}
 
-tasktablecit Domain::getNextTask(TaskTableRange range, tasktablecit it) const
-{
-    if((*it).second == 0)
-        return range.second;
-    ++it;
-    if(it != range.second)
-        return it;
-    return range.second;
-}
 
-bool Domain::deleteTask(tasktablecit it) {
-    pair<TaskTable::iterator, TaskTable::iterator> r = tasktable.equal_range((*it).second->getId());
-    TaskTable::iterator i;
-
-    for(i = r.first; i != r.second;++i) {
-        if((*i).second == (*it).second) {
-            tasktable.erase(i);
-            return false;
-        }
-    }
-    return true;
-}
 
 const Type * Domain::addType(const char * t) {
     Type * nuevo;
@@ -340,84 +245,6 @@ bool Domain::hasRequirement(const char * requirement)
     return false;
 }
 
-void Domain::print(ostream * out, int nindent) const
-{
-
-    string s(nindent,' ');
-
-    *out << s << "(define (domain " << name << ")\n";
-    // print the requeriment list
-    *out << s << "   (:requirements\n";
-    for_each(requirements.begin(),requirements.end(),Print<string>(out,nindent + 2*NINDENT));
-    *out << s << "   )\n\n";
-
-    //print the types definition
-
-    PRINTING_TYPELIST = true;
-    *out << s << "   (:types\n";
-
-    for_each(typetable.begin(),typetable.end(),PrintTree(out,nindent + 2*NINDENT));
-    *out << s << "   )\n\n";
-    PRINTING_TYPELIST = false;
-
-    // From here on the object data type is no longer indicated
-    PRINT_OBJECTTYPE = false;
-
-
-    PRINTING_CONSTANTSLIST = true;
-    constablecit cb, ce;
-    ce = engine->getTermTable()->constants.end();
-    *out << s << "   (:constants\n";
-    for(cb=engine->getTermTable()->constants.begin();cb!=ce;cb++) {
-        (*cb)->print(out, nindent);
-    }
-    *out << s << "   )\n\n";
-    PRINTING_CONSTANTSLIST = false;
-
-    PRINTING_PREDICATELIST = true;
-    literaltablecit b, e;
-    e = this->getEndLiteral();
-    *out << s << "   (:predicates" << endl;
-    for(b=this->getBeginLiteral();e!=b;b++){
-        (*b).second->printL(out, nindent);
-        *out << endl;
-    }
-    *out << s << "   )\n\n" << endl;
-    PRINTING_PREDICATELIST = false;
-
-
-    PRINTING_FUNCTIONS = true;
-    e = this->getEndLiteral();
-    *out << s << "   (:functions" << endl;
-    for(b=this->getBeginLiteral();e!=b;b++){
-        (*b).second->printL(out, nindent);
-    }
-    *out << s << "   )\n\n" << endl;
-    PRINTING_FUNCTIONS = false;
-
-    for_each(axiomtable.begin(),axiomtable.end(),Print<Axiom>(out,nindent + NINDENT));
-
-    PRINT_CONSTANTTYPE = false;
-    PRINT_NUMBERTYPE = false;
-    PRINT_OBJECTTYPE = false;
-    PRINT_DEFINEDTYPES = false;
-    PRINT_CONSTANTTYPE = false;
-    tasktablecit tb, te;
-    te = this->getEndTask();
-    for(tb=this->getBeginTask();tb!=te;tb++) {
-        if((*tb).second->isCompoundTask())
-            (*tb).second->print(out, nindent + NINDENT);
-    }
-
-    te = this->getEndTask();
-    for(tb=this->getBeginTask();tb!=te;tb++) {
-        if((*tb).second->isPrimitiveTask())
-            (*tb).second->print(out, nindent + NINDENT);
-    }
-
-    *out << s << ")";
-
-};
 
 void Domain::typeHierarchyToxml(XmlWriter * writer) const{
     writer->startTag("types");
@@ -507,56 +334,6 @@ void Domain::buildTypeRelations(void){
     for_each(typetable.begin(),typetable.end(),MakeRelations(&typerelations,this->ntypes));
 };
 
-struct Internal_Print{
-    ostream * os;
-    int c;
-    Internal_Print(ostream * out) {os = out; c=0;};
-
-    void operator()(const Type * t){
-        *os << t->getName() << " [" << t->getId() << "]" << endl;
-    }
-
-    void operator()(const vector<bool> * v){
-        int i,s = v->size();
-        if(c==0){
-            *os << "    ";
-            for(i=0;i<s;i++)
-                if(i < 10){
-                    *os << "   " << i;
-                }
-                else if(i < 100){
-                    *os << "  " << i;
-                }
-                else if(i < 1000){
-                    *os << " " << i;
-                }
-                else{
-                    *os <<  i;
-                }
-            *os << endl;
-        }
-        if(c < 10){
-            *os << "   " << c;
-        }
-        else if(c < 100){
-            *os << "  " << c;
-        }
-        else if(c < 1000){
-            *os << " " << c;
-        }
-        else{
-            *os <<  c;
-        }
-        c++;
-        for(i=0;i<s;i++)
-            *os <<  "   " << (*v)[i];
-        *os << endl;
-    }
-};
-
-void Domain::printTypeRelations(ostream * os) const{
-    for_each(typetable.begin(),typetable.end(),Internal_Print(os));
-};
 
 const Task * Domain::getTaskMetaID(int id, int metaID) const{
     tasktablecit b, e=tasktable.equal_range(id).second;

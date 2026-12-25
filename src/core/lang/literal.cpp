@@ -54,13 +54,5 @@ pkey Literal::getTermIdL(const char * name) const
         return make_pair(-1,-1);
 }
 
-bool Literal::hasTermL(int id) const
-{
-    return searchTermId(id) != parameters.end();
-}
 
-void Literal::renameVarsL(Unifier * u, VUndo * undo)
-{
-    varRenaming(u,undo);
-}
 

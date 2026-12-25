@@ -1,6 +1,5 @@
 #include "core/common/constants.hh"
 #include "bindings/python/pythonWrapper.hh"
-bool FLAG_TRUSTED=true;
 #ifdef PYTHON_FOUND
 
 #include "core/common/termTable.hh"
@@ -47,10 +46,6 @@ void PythonWrapper::setEngine(Engine * e)
     python_engine = e;
 }
 
-Engine * PythonWrapper::getEngine(void) const
-{
-    return engine;
-}
 
 void PythonWrapper::initInterpreter(void)
 {
@@ -98,20 +93,6 @@ PythonWrapper::~PythonWrapper(void)
     Py_Finalize();
 };
 
-void PythonWrapper::loadModule(const char * module)
-{
-    modules.push_back(PyImport_ImportModule((char *)module));
-    if(modules.front() == 0){
-        *PythonWrapper::errOf() << "Fatal Error: Python is unable to load module '" << module << "'" << endl;
-        exit(EXIT_FAILURE);
-    }
-    PyObject * dict = PyModule_GetDict(modules.back());
-    if(!dict || PyDict_Merge(pDict,dict,0)!=0){
-        *PythonWrapper::errOf() << "Fatal Error: Python is unable to load dictionary of module '" << module << "'" << endl;
-        exit(EXIT_FAILURE);
-    }
-    Py_DECREF(dict);
-};
 
 PyObject * PythonWrapper::parse(const Header * func, const char * code)
 {
@@ -379,13 +360,6 @@ bool PythonWrapper::addUnifier(PyObject * pObj, UnifierTable * ut, int v, int si
     return true;
 };
 
-void PythonWrapper::loadFile(const char * name){
-    FILE * fp = fopen(name,"r");
-    if(fp == 0){
-        *PythonWrapper::errOf() << "Errof: PythonWrapper:loadFile. File not found:" << name;
-    }
-    PyRun_SimpleFile(fp,name);
-};
 
 int PythonWrapper::loadStr(const char * code){
     if(code){

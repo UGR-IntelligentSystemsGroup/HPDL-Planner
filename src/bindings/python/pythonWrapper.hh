@@ -26,7 +26,6 @@ class PythonWrapper
 	PythonWrapper(Engine * e);
 
 	void setEngine(Engine * e);
-	Engine * getEngine(void) const;
 	/** Error stream of the wrapper session (cerr when there is no session). */
 	static ostream * errOf(void);
 
@@ -37,16 +36,7 @@ class PythonWrapper
 
 	bool exec(PyObject * pCode, const Header * func, const Unifier * context, UnifierTable * u, double * res) const;
 
-	/**
-	 * Loads the modules needed to run certain
-	 * python algorithms
-	 */
-	void loadModule(const char * module);
 
-	/**
-	 * Loads the next python file into the interpreter and runs it.
-	 */
-	void loadFile(const char * name);
 
 	/**
 	 * Compiles the python code passed as an argument
@@ -103,7 +93,6 @@ class PythonWrapper
     public:
 	PythonWrapper(void) : engine(0) {};
 	void setEngine(Engine * e) {engine = e;}
-	Engine * getEngine(void) const {return engine;}
 	static ostream * errOf(void) {return &cerr;}
 
 	PyObject * parse(const Header * func, const char * code)
@@ -111,12 +100,6 @@ class PythonWrapper
 	    return 0;
 	};
 
-    /**
-     * Loads the modules needed to run certain
-     * python algorithms
-     */
-    void loadModule(const char * module) {};
-    void loadFile(const char * name) {};
     void loadStr(const char * code) {};
     bool exec(PyObject * pCode, const Header * func, const Unifier * context, UnifierTable * u, double * res) const{return true;};
     int execQueue(void) {return 0;}

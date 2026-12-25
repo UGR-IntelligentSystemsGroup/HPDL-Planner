@@ -57,20 +57,6 @@ class Causal{
 	inline unsigned int getProtectionFirst(void) const {return protection.first;};
 	inline unsigned int getProtectionSecond(void) const {return protection.second;};
 
-	/**
-	 * Prints a description of the causal link into a given
-	 * stream.
-	 * @param os the output stream.
-	 */
-	void print(ostream * os) const;
-
-        /**
-         * Checks the consistency of the link
-         **/
-        void checkConsistency(void) {
-            if (literal == 0)  throw std::logic_error("Causal::checkConsistency (1) Null pointer");
-            if (consumer == 0) throw std::logic_error("Causal::checkConsistency (3) Null pointer");
-        };
 
     protected:
 	LiteralEffect * literal;

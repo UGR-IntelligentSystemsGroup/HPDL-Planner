@@ -42,8 +42,6 @@ class PlanSearchAccess {
         /** The partial plan being built (Plan::plan). */
         static TPlan & currentPlan(Plan * plan);
 
-        /** Empties the partial plan (Plan::plan.clear()). */
-        static void clearPlan(Plan * plan);
 
         /** In-context expansion / backtracking step: Plan::solve(StackNode *).
          *  Returns the next context or 0 when this context is exhausted. */

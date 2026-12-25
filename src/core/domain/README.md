@@ -28,8 +28,8 @@ fill these two objects; the planner (`src/core/planner/`) consumes them.
 ## Who depends on it
 
 `core/planner/` (`Plan`, `State`), `core/htn/` (tasks reference the domain),
-`input/` (frontends build it) and `core/engine/engineDomain.cpp` (model
-inspection API). `Domain` and `Problem` must not depend on `input/`'s grammar.
+`input/` (frontends build it) and `core/engine/` (model lifetime). `Domain`
+and `Problem` must not depend on `input/`'s grammar.
 
 ## Adding here
 

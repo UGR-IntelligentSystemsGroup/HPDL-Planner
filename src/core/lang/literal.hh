@@ -56,9 +56,7 @@ class Literal: public Header
 
 	virtual pkey getTermIdL(const char * name) const;
 
-	virtual bool hasTermL(int id) const;
 
-	virtual void renameVarsL(Unifier * u, VUndo * undo);
 
 	virtual bool isFunction(void) const {return false;};
 

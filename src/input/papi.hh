@@ -67,44 +67,10 @@ class PAPI {
     **/
         bool parse(const char * domainfile, const char * problemfile, bool fast=false);
 
-    /**
-    * Parses the domain and the problem.
-    * @param domainfile The domain stream.
-    * @param problemfile The problem stream.
-    * @param fast if true it performs a fast parse, without reachability tests
-    * or others.
-    * @return true on success, error otherwise.
-    **/
-        bool parse(istream * domainfile, istream * problemfile, bool fast=false);
 
-    /**
-    * Parses the domain.
-    * @param domainfile The domain file.
-    * @param fast if true it performs a fast parse, without reachability tests
-    * or others.
-    * @return true on success, error otherwise.
-    **/
-        bool parse_domain(const char * domainfile, bool fast=false);
 
-    /**
-    * Parses the problem.
-    * It is necessary that the domain has been loaded previously.
-    * @param problemfile The problem file.
-    * @param fast if true it performs a fast parse, without reachability tests
-    * or others.
-    * @return true on success, error otherwise.
-    **/
-        bool parse_problem(const char * problemfile, bool fast=false);
 
-    /**
-    * Set or not fast parsing without performing any kind of test.
-    **/
-        inline void setFastMode(bool v=true) {fastMode = v;};
 
-    /**
-    * Returns whether or not we are in fast parsing mode
-    **/
-    inline bool isFastMode(void) {return fastMode;};
 
     /**
     * Returns the domain object loaded from a file.
@@ -145,15 +111,7 @@ class PAPI {
     /** SIADEX version string (does not need a PAPI instance). */
     static const char * version(void);
 
-    /**
-    * Redirects the screen output to an internal stream
-    */
-    void resetOutStream(void);
 
-    /**
-    * Reads the last thing written to the internal output stream
-    */
-    const char * readOutStream(void);
 
     /**
     * Returns the temporal configuration in the current plan.
@@ -197,7 +155,6 @@ class PAPI {
     void setDomainCounters(int errors, int warnings) {n_domain_errors = errors; n_domain_warnings = warnings;}
     void setProblemCounters(int errors, int warnings) {n_problem_errors = errors; n_problem_warnings = warnings;}
     void markErrors(void) {errors = true;}
-    void setHddlDomain(bool v) {hddlDomain = v;}
     hddl::DomainInfo & getHddlInfo(void) {return hddlInfo;}
     Domain * getModifiableDomain(void) {return domain;}
     void setDomain(Domain * d) {domain = d;}
@@ -215,8 +172,6 @@ class PAPI {
     */
     inline void setHddlInput(bool v=true) {hddlInput = v; if(loaders) loaders->setHddlEnabled(v);}
 
-    /// true if the last domain read came in HDDL
-    inline bool wasHddl(void) const {return hddlDomain;}
 
     /**
     * Returns the number of errors detected in the problem file
@@ -243,8 +198,6 @@ class PAPI {
         Problem * loadProblem(const char * domainfile);
     Domain * loadDomain(istream * flow, const char * debugname);
     Problem * loadProblem(istream * flow, const char * debugname);
-        bool fastMode;
-    ostringstream * ostr;
     int n_problem_errors;
     int n_problem_warnings;
     int n_domain_errors;
@@ -252,7 +205,6 @@ class PAPI {
 
     // HDDL translation (see input/hddl/hddl.hh)
     bool hddlInput;
-    bool hddlDomain;
     hddl::DomainInfo hddlInfo;
 };
 

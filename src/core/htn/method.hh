@@ -63,7 +63,6 @@ class Method : public Unifiable, public ParameterContainer
 
 	virtual void vcprint(ostream * os, int indent=0) const {print(os,indent);};
 
-	void toxml(ostream * os) const;
 
 	void toxml(XmlWriter * writer) const;
 
@@ -95,16 +94,9 @@ class Method : public Unifiable, public ParameterContainer
 	virtual bool provides(const Literal * l) const;
 
     protected:
-	const CompoundTask *compoundtask;
 	Goal * precondition;
 	TaskNetwork *tasknetwork;
 	int metaid;
-	/** This performs a mapping between the variables of the method
-	 * and the variables used as parameters in the compound task
-	 * containing it. The method and the containing compound task
-	 * have different contexts
-	 */
-	vector<pair<int,int> > mapping;
 };
 
 #endif

@@ -6,9 +6,6 @@
 #include "input/papi.hh"
 
 //Variable to control the printing
-extern bool PRINTING_TASKSNETWORK;
-
-bool LAST_TASK_PRINT_SEC = false;
 
 TaskNetwork::TaskNetwork(Engine * e) : SessionObject(e) {
     // create the 0 start and end symbols
@@ -613,7 +610,6 @@ void TaskNetwork::print(ostream * out, int nindent) {
     int i;
     bool PRINT_NUMBERTYPE2, PRINT_OBJECTTYPE2, PRINT_DEFINEDTYPES2;
 
-    PRINTING_TASKSNETWORK = true;
 
     //We initialise the global variables needed for the printing
     writed = new bool[succ.size()];
@@ -647,7 +643,6 @@ void TaskNetwork::print(ostream * out, int nindent) {
     PRINT_OBJECTTYPE = PRINT_OBJECTTYPE2;
     PRINT_DEFINEDTYPES = PRINT_DEFINEDTYPES2;
 
-    PRINTING_TASKSNETWORK = false;
     delete writed;
 }
 
@@ -700,99 +695,6 @@ vector<int> TaskNetwork::getConvergenceNodes(int id_root, int id_limit) const {
     return convergence_nodes;
 }
 
-int TaskNetwork::getLastConvergenceNode(int id_root, int id_limit) const {
-
-    //Searched nodes
-    vector<int> convergence_nodes;
-
-    //Searched node (c)
-    int c = -1, ct;
-
-    // Counter of the common nodes found
-    int n_encontrados = 0;
-    // Flag indicating whether the node has been found during the search process
-    bool encontrado = false;
-
-    //Iterators
-    int i, j;
-
-    // Number of branches for id_root
-    int n, nreal;
-
-    n = succ[id_root]->size();
-
-    intvit er, jr;
-    intvit *b = new intvit[n];
-    intvit *it = new intvit[n];
-    intvit *e = new intvit[n];
-    intvit g;
-
-    //We save the iterators to the first and last element of the successors
-    nreal = 0;
-    er = succ[id_root]->end();
-    for (jr = succ[id_root]->begin(); jr != er; jr++) {
-        if ((*jr) != 0) {
-            cout << "Hijo " << nreal << endl;
-            b[nreal] = succ[*jr]->begin();
-            e[nreal] = succ[*jr]->end();
-            nreal++;
-        }
-
-    }
-
-    cout << "Encontrados " << nreal << " hijos de " << n << endl;
-
-    //We traverse the whole sequence of the first successor until:
-    // - Reaching the end (all the branches converge at the end of the task network)
-    // - Reaching a common task c (all the branches converge at the common task c)
-    encontrado = false;
-
-    n_encontrados = 0;
-    //We traverse all the values of the first branch (reference branch)
-    for (j = 0; j < nreal; j++) {
-        g = b[j];
-        while ((*g) < id_limit && (*g) != 0) {
-
-            if ((*g) != 0) {
-                // We are going to look for node ct
-                ct = *g;
-                //We traverse all the branches
-                n_encontrados = 0;
-                for (i = 0; i < nreal; i++) {
-
-                    // We traverse branch 'i' looking for the value 'ct'
-                    it[i] = b[i];
-                    while ((*it[i]) < id_limit && (*it[i]) != 0) {
-                        if (*(it[i]) != 0) {
-                            if (*(it[i]) == ct) {
-                                n_encontrados++;
-                                cout << "Valor " << n_encontrados << "/"
-                                        << nreal << " encontrado de " << ct
-                                        << endl;
-                            }
-                        }
-                        //We move to the next value of branch 'i'
-                        it[i] = succ[*(it[i])]->begin();
-                    }
-
-                }
-                if (n_encontrados == nreal) {
-                    encontrado = true;
-                    c = ct;
-                }
-            }
-
-            //We move to the next value of the reference branch
-            g = succ[*g]->begin();
-        }
-    }
-    if (!encontrado)
-        c = -1;
-
-
-    return c;
-
-}
 
 bool TaskNetwork::hasThisSuccesor(int id_root, int s) const {
     intvit j, e;
@@ -808,33 +710,7 @@ bool TaskNetwork::hasThisSuccesor(int id_root, int s) const {
     return r;
 }
 
-bool TaskNetwork::isFirstSuccesor(int i, vector<int> convergence_nodes) const {
 
-    bool r = true;
-    int j;
-    intvit b, e;
-
-    //We traverse all the convergence nodes looking for the value 'i'
-    for (j = 0; j < (int) convergence_nodes.size(); j++) {
-
-        //We traverse the successors of the convergence nodes
-        b = succ[convergence_nodes[j]]->begin();
-        while ((*b) != 0) {
-            //If the value is the searched one and it is not the position of the searched value it is because we have found
-            //the searched value from a branch that is not the one leaving it
-            if (*b == convergence_nodes[i] && i != 0)
-                r = false;
-            b = succ[*b]->begin();
-        }
-    }
-
-    return r;
-
-}
-
-void TaskNetwork::print(ostream * out, int id_root, int id_limit, int nindent) const {
-
-}
 
 bool TaskNetwork::allFathersPrinted(int tid) const {
     bool r;
@@ -954,16 +830,6 @@ void TaskNetwork::print(ostream * out, int tid, int nindent) {
 
 }
 
-void TaskNetwork::toxml(ostream * os, bool primitives, bool compound,
-        bool inlines) const {
-    XmlWriter * writer = new XmlWriter(os);
-
-    toxml(writer, compound, inlines);
-
-    writer->flush();
-    delete writer;
-}
-;
 
 void TaskNetwork::toxml(XmlWriter * writer, bool primitives, bool compound,
         bool inlines) const {
@@ -1027,16 +893,6 @@ void TaskNetwork::printAgenda(ostream * out, int nindent, const vector<pair<
 
 }
 
-void TaskNetwork::printUnifyTask(const char * name,
-        const vector<Term *> * args, ostream * out) const {
-    for (tasklistcit i = tasklist.begin(); i != tasklist.end(); i++) {
-        if (strcasecmp((*i)->getName(), name) == 0)
-            if (unify(engine, args, (*i)->getParameters())) {
-                (*i)->print(out);
-                *out << endl;
-            }
-    }
-}
 
 int TaskNetwork::initializeAgenda(vector<pair<int, bool> > * agenda, int node) const {
     // initialisation
@@ -1210,35 +1066,7 @@ int TaskNetwork::getIndexOf(const Task * t) const {
 }
 ;
 
-bool TaskNetwork::iAfter(int taskA, int taskB) const {
-    intvcit e = succ[taskB]->end();
-    for (intvcit i = succ[taskB]->begin(); i != e; i++)
-        if ((*i) == taskA)
-            return true;
-        else if (tasklist[(*i) - 1]->isPrimitiveTask()) {
-            if (((PrimitiveTask *) tasklist[(*i) - 1])->getInline()) {
-                if (iAfter(taskA, (*i)))
-                    return true;
-            }
-        }
-    return false;
-}
-;
 
-bool TaskNetwork::iBefore(int taskA, int taskB) const {
-    intvcit e = pred[taskB]->end();
-    for (intvcit i = pred[taskB]->begin(); i != e; i++)
-        if ((*i) == taskA)
-            return true;
-        else if (tasklist[(*i) - 1]->isPrimitiveTask()) {
-            if (((PrimitiveTask *) tasklist[(*i) - 1])->getInline()) {
-                if (iBefore(taskA, (*i)))
-                    return true;
-            }
-        }
-    return false;
-}
-;
 
 const vector<TCTR> * TaskNetwork::getTConstraints(int index) const {
     static vector<TCTR> ret;
@@ -1262,52 +1090,4 @@ void TaskNetwork::addTConstraint(TCTR & v) {
 }
 ;
 
-void TaskNetwork::comprobarEstructura(void) {
-    int s, s2, i, j;
-    int current_size, index;
-
-    current_size = succ.size();
-
-    s = succ.size();
-    for (i = 1; i < s; i++) {
-        s2 = succ[i]->size();
-        if (!invalid[i - 1])
-            for (j = 0; j < s2; j++) {
-                index = (*(succ[i]))[j];
-                if (index > 0 && index < current_size) {
-                    if (invalid[index - 1]) {
-                        cerr << "Hay un inv�lido: " << index
-                                << " en sucesores de: " << i << endl;
-                        exit(0);
-                    }
-                } else if (index != 0) {
-                    cerr << "Indice fuera de rango en sucesores[" << i << "]: "
-                            << index << " tama�o: " << current_size << endl;
-                    exit(0);
-                }
-            }
-    }
-
-    s = pred.size();
-    for (i = 1; i < s; i++) {
-        s2 = pred[i]->size();
-        if (!invalid[i - 1])
-            for (j = 0; j < s2; j++) {
-                index = (*(pred[i]))[j];
-                if (index > 0 && index < current_size) {
-                    if (invalid[index - 1]) {
-                        cerr << "Hay un inv�lido: " << index
-                                << " en predecesores de: " << i << endl;
-                        exit(0);
-                    }
-                } else if (index != 0) {
-                    cerr << "Indice fuera de rango en predecesores[" << i
-                            << "]: " << index << " tama�o: " << current_size
-                            << endl;
-                    exit(0);
-                }
-            }
-    }
-}
-;
 
