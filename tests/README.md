@@ -7,7 +7,7 @@ planner's behaviour.
 ## How it is run
 
 ```bash
-# with CTest (43 tests, granular)
+# with CTest (44 tests, granular)
 ./build.sh && ctest --test-dir build --output-on-failure
 
 # or build and run in one go
@@ -34,7 +34,7 @@ failure).
 | Search strategy | `search_dfs_por_defecto`, `search_desconocida` | `--search dfs` no longer being the same algorithm as the default and an unknown name being rejected listing the available ones without producing a plan |
 | Output formats | `salida_texto` (`-o`), `salida_xml` (`-x`), `salida_xml_temporal` (`-x` with a temporal domain), `salida_json` (`-j`), `arbol` (`-t`), `arbol_hddl` (`-t` with HDDL), `format_output`, `format_output_repeat`, `format_output_order`, `panda_valida` | text, XML or JSON output or the decomposition tree breaking; `salida_xml` requires the complete document (`</plan>` and actions) and `rc=0`; `arbol_hddl` covers that `-t` prints the tree with HDDL domains too; `panda_valida` validates the formatted plans with `pandaPIparser` (skipped if it is not installed) |
 | Embedded Python | `plan_bloques` | the embedded interpreter no longer working (skipped if built without `python3-dev`) |
-| Repo invariants | `includes_resueltos`, `gramatica_sincronizada`, `sin_python2`, `layout`, `sin_flex_bison_en_cmake`, `parser_reproducible`, `sin_bridge`, `sin_arbol_viejo`, `sin_hpdl_anidado`, `estandar_cpp23`, `sin_idioms_cpp98`, `sin_check_key` | refactor regressions: orphan includes, `grammar/generated/` out of sync, a return to the Python 2 API, loss of the split by role (`src/core`, `src/input`, `src/output`, `src/bindings/python`), a return to requiring flex/bison, the return of the active-session bridge (`bridge.hh`), the return of the old trees (`include/`, `yacc/`, `generated/`, `src/hpdl/`), of the `hpdl/` package prefix, a return to a standard older than C++23 or to obsolete C++98 idioms (`bind1st`, `bind2nd`, `mem_fun`, `unary_function`, `random_shuffle`, `auto_ptr`, `ptr_fun`), the return of the `check_key()` integrity check (`src/core/common/check.cpp`) |
+| Repo invariants | `includes_resueltos`, `gramatica_sincronizada`, `sin_python2`, `layout`, `sin_flex_bison_en_cmake`, `parser_reproducible`, `sin_bridge`, `sin_arbol_viejo`, `sin_hpdl_anidado`, `estandar_cpp23`, `sin_idioms_cpp98`, `sin_check_key`, `sin_codigo_muerto` | refactor regressions: orphan includes, `grammar/generated/` out of sync, a return to the Python 2 API, loss of the split by role (`src/core`, `src/input`, `src/output`, `src/bindings/python`), a return to requiring flex/bison, the return of the active-session bridge (`bridge.hh`), the return of the old trees (`include/`, `yacc/`, `generated/`, `src/hpdl/`), of the `hpdl/` package prefix, a return to a standard older than C++23 or to obsolete C++98 idioms (`bind1st`, `bind2nd`, `mem_fun`, `unary_function`, `random_shuffle`, `auto_ptr`, `ptr_fun`), the return of the `check_key()` integrity check (`src/core/common/check.cpp`), the return of removed dead code (the deleted dead-code tree, `Controlrules`, `ExpansionTree`, the PC2 preprocessor branches) |
 
 The planning tests are compared against *golden* files in `tests/expected/`, generated
 from manually verified runs. If a change alters a plan deliberately, the golden must be

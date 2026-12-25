@@ -362,7 +362,7 @@ t_layout() {
     local missing="" d
     # the core (hexagon): everything the engine needs, without I/O
     for d in common lang lang/goals lang/effects htn domain planner planner/search constraints unify undo \
-             engine debug legacy/constraints legacy/planner; do
+             engine debug; do
         [ -d "$ROOT/src/core/$d" ] || missing="$missing src/core/$d"
     done
     # ports and adapters: input (HPDL/HDDL frontend), output (PlanWriter) and bindings
@@ -480,13 +480,25 @@ t_sin_check_key() {
     eq "sin restos de check_key/check_crc/extract_date en src/" "$hits" ""
 }
 
+# The legacy folder, Controlrules, ExpansionTree and the never-enabled PC2
+# branches were removed: none of them may come back, not even in comments.
+t_sin_codigo_muerto() {
+    local hits
+    if [ -e "$ROOT/src/core/legacy" ]; then
+        no "sin codigo muerto (legacy, Controlrules, ExpansionTree, PC2)" "src/core/legacy existe"; return
+    fi
+    hits="$(grep -rnE 'RePlan|OldDecision|Controlrules|ExpansionTree|USE_PC2|__tcnm_pc2_cl' "$ROOT/src" 2>/dev/null \
+            | sed "s|$ROOT/||" | tr '\n' ' ')"
+    eq "sin restos de codigo muerto (legacy, Controlrules, ExpansionTree, PC2)" "$hits" ""
+}
+
 # --------------------------------------------------------------------------
 TESTS="binario_existe ayuda sin_argumentos parse_blocks parse_move plan_blocks plan_move
 plan_hddl plan_hddl_const plan_goal_hddl plan_iteracion ciclo_sin_avance parse_hddl plan_bloques determinismo rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
 salida_texto salida_xml salida_xml_temporal salida_json arbol arbol_hddl format_output format_output_repeat format_output_order
 panda_valida search_dfs_por_defecto search_desconocida includes_resueltos gramatica_sincronizada
 sin_python2 layout sin_flex_bison_en_cmake parser_reproducible sin_bridge sin_arbol_viejo
-sin_hpdl_anidado estandar_cpp23 sin_idioms_cpp98 sin_check_key"
+sin_hpdl_anidado estandar_cpp23 sin_idioms_cpp98 sin_check_key sin_codigo_muerto"
 
 if [ "$ONLY" = "all" ]; then
     echo "== HPDL-Planner: bateria de tests =="

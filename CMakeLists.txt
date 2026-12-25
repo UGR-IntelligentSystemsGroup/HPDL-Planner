@@ -44,15 +44,8 @@ endif()
 # --- Sources ----------------------------------------------------------------
 file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
 
-# Alternative temporal propagation variants: only the AC3 one is used
-# (USE_AC3, further down). PC2/PC2-CL are never compiled.
+# The generated parser is versioned under grammar/generated and is added separately.
 list(REMOVE_ITEM SOURCES
-  "${CMAKE_CURRENT_SOURCE_DIR}/src/core/legacy/constraints/tcnm-pc2.cpp"
-  "${CMAKE_CURRENT_SOURCE_DIR}/src/core/legacy/constraints/tcnm-pc2-cl.cpp"
-  # legacy planner helpers (RePlan/OldDecision): no caller in the live code
-  "${CMAKE_CURRENT_SOURCE_DIR}/src/core/legacy/planner/replan.cpp"
-  "${CMAKE_CURRENT_SOURCE_DIR}/src/core/legacy/planner/oldDecision.cpp"
-  # the generated parser is versioned under grammar/generated and is added separately
   "${GENERATED_DIR}/parser.cpp"
   "${GENERATED_DIR}/lexer.cpp")
 
@@ -126,7 +119,7 @@ if(HPDL_BUILD_TESTS)
     format_output_order panda_valida search_dfs_por_defecto search_desconocida
     includes_resueltos gramatica_sincronizada sin_python2 layout
     sin_flex_bison_en_cmake parser_reproducible sin_bridge sin_arbol_viejo
-    sin_hpdl_anidado estandar_cpp23 sin_idioms_cpp98 sin_check_key)
+    sin_hpdl_anidado estandar_cpp23 sin_idioms_cpp98 sin_check_key sin_codigo_muerto)
   foreach(t ${HPDL_TESTS})
     add_test(NAME ${t}
              COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_tests.sh"

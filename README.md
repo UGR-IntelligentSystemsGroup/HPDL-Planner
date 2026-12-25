@@ -241,14 +241,13 @@ their implementation (`.hh` + `.cpp` in the same folder).
 | `core/lang/effects/` | core | effect types (`and`, `forall`, `when`, fluents, temporal) |
 | `core/htn/` | core | tasks, methods and task networks |
 | `core/domain/` | core | domain and problem |
-| `core/planner/` | core | engine: plan, agenda (`stacknode`), causality, control rules |
+| `core/planner/` | core | engine: plan, agenda (`stacknode`), causality, search ports |
 | `core/planner/search/` | core (ports) | search strategy (`SearchStrategy` + `DepthFirstSearch`), open list (`Frontier`: `LifoFrontier`, `FifoFrontier`), heuristic (`Heuristic` + `ZeroHeuristic`) and `SearchConfig` |
 | `core/constraints/` | core | temporal constraint network (TCNM/AC3) |
 | `core/unify/` | core | term unification |
 | `core/undo/` | core | undo state changes |
 | `core/engine/` | core | session (`Engine`), active planning state |
 | `core/debug/` | core | built-in debugger |
-| `core/legacy/` | core (dead) | code that is not compiled (excluded in `CMakeLists.txt`: `constraints/tcnm-pc2*`, `planner/replan`, `planner/oldDecision`) |
 | `input/` | port + adapters | `papi` and `modelloader`: the loading facade and its frontend registry |
 | `input/grammar/` | HPDL adapter | bison/flex grammar (`parser.yy`, `lexer.ll`) and `generated/` |
 | `input/hpdl/` | HPDL adapter | HPDL lexer (`MyLexer`) |
@@ -294,7 +293,7 @@ so it is enough to add `src/` to the *include path*.
 
 ## Tests
 
-Integration test battery (43 tests, no external dependencies), meant to detect
+Integration test battery (44 tests, no external dependencies), meant to detect
 regressions in the build, the parser, the planning and the repo structure:
 
 ```bash
