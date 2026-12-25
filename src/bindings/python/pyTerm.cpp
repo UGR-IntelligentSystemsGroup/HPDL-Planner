@@ -1,5 +1,5 @@
 // --------------------------------------------------------------------------------------------
-// Definición del tipo SdxTerm que equivale al Term para python.
+// Definition of the SdxTerm type, which is the equivalent of Term for python.
 // --------------------------------------------------------------------------------------------
 
 #include "core/common/constants.hh"
@@ -16,7 +16,7 @@ using namespace std;
 #ifdef PYTHON_FOUND
 
 /**
- * Estructura que define el tipo
+ * Structure that defines the type
  */
 typedef struct {
     PyObject_HEAD
@@ -24,7 +24,7 @@ typedef struct {
 } SdxTerm;
 
 /**
- * Liberar la memoria ocupada por el tipo
+ * Free the memory occupied by the type
  */
 static void SdxTerm_dealloc(SdxTerm * self)
 {
@@ -33,7 +33,7 @@ static void SdxTerm_dealloc(SdxTerm * self)
 
 
 /**
- * Inicialización del tipo.
+ * Initialization of the type.
  */
 static PyObject * SdxTerm_new(PyTypeObject *type, PyObject *args, PyObject *kwds)
 {
@@ -44,7 +44,7 @@ static PyObject * SdxTerm_new(PyTypeObject *type, PyObject *args, PyObject *kwds
 }
 
 /**
- * Inicialización de la estructura
+ * Initialization of the structure
  */
 static int SdxTerm_init(SdxTerm *self, PyObject *args, PyObject *kwds)
 {
@@ -55,17 +55,17 @@ static int SdxTerm_init(SdxTerm *self, PyObject *args, PyObject *kwds)
     PyObject *n;
     const char * name;
 
-    // Capturamos la inicialización dada por el usuario
+    // We capture the initialization given by the user
     if (! PyArg_ParseTuple(args, "O", &n)){
         return -1;
     }
 
     if(PyUnicode_Check(n)){
-	// Coger el nombre
+	// Get the name
 	name = PyUnicode_AsUTF8(n);
-	// Averiguar si es una variable o un símbolo.
+	// Find out whether it is a variable or a symbol.
 	if(name[0] == '?'){
-	    // Es una variable
+	    // It is a variable
 	    int n = domain->metainfo.size();
 	    VariableSymbol * v = new VariableSymbol(engine, -1,n);
 	    Meta * mt = new Meta(name,0,-1);
@@ -73,12 +73,12 @@ static int SdxTerm_init(SdxTerm *self, PyObject *args, PyObject *kwds)
 	    domain->metainfo.push_back(mt);
 	}
 	else{
-	    // Es un símbolo
-	    // la constante debería haberse definido con anterioridad, en otro caso
-	    // se trata de un error
+	    // It is a symbol
+	    // the constant should have been defined beforehand, otherwise
+	    // it is an error
 	    ldictionaryit posit = (domain->cdictionary).find(name);
 	    if(posit != (domain->ldictionary).end()) {
-		// devolver el pkey de la constante
+		// return the pkey of the constant
 		self->t = make_pair((*posit).second, 0);
 	    }
 	    else {
@@ -91,11 +91,11 @@ static int SdxTerm_init(SdxTerm *self, PyObject *args, PyObject *kwds)
 	    }
 	}
     }
-    // chequear si es un flotante
+    // check whether it is a float
     else if(PyFloat_Check(n)){
 	self->t = make_pair(-1,(float)PyFloat_AsDouble(n));
     }
-    // chequear si es un entero
+    // check whether it is an integer
     else if(PyLong_Check(n)){
 	self->t = make_pair(-1,(float)PyLong_AsLong(n));
     }
@@ -107,7 +107,7 @@ static int SdxTerm_init(SdxTerm *self, PyObject *args, PyObject *kwds)
 }
 
 /**
- * Inicialización de la estructura
+ * Initialization of the structure
  */
 static PyObject * SdxTerm_set_type(SdxTerm *self, PyObject *args, PyObject *kwds)
 {
@@ -117,20 +117,20 @@ static PyObject * SdxTerm_set_type(SdxTerm *self, PyObject *args, PyObject *kwds
     PyObject *n;
     const char * name;
 
-    // Mirar si soy una variable, si no lo soy no se me puede añadir un tipo
+    // Check whether I am a variable; if I am not, a type cannot be added to me
     if(!termtable->isVariable(self->t)){
         return PyLong_FromLong(-1);
     };
 
-    // Capturamos la inicialización dada por el usuario
+    // We capture the initialization given by the user
     if (! PyArg_ParseTuple(args, "O", &n)){
         return PyLong_FromLong(-1);
     }
 
     if(PyUnicode_Check(n)){
-	// Coger el nombre
+	// Get the name
 	name = PyUnicode_AsUTF8(n);
-	// Buscar ahora si hay un tipo con ese nombre
+	// Now look for a type with that name
 	Type * t = domain->getModificableType(name);
 	if(!t)
 	    return PyLong_FromLong(-1);
@@ -144,7 +144,7 @@ static PyObject * SdxTerm_set_type(SdxTerm *self, PyObject *args, PyObject *kwds
 };
 
 /**
- * wrapper función de impresión.
+ * print function wrapper.
  */
 static PyObject * SdxTerm_str(SdxTerm * self){
     PyObject * result;
@@ -186,7 +186,7 @@ static PyTypeObject SdxTermType = {
 };
 
 /**
- * Inicialización del módulo
+ * Initialization of the module
  */
 static void SdxTerm_initModule(PyObject * m){
     SdxTermType.tp_name      = "siadex.SdxTerm";

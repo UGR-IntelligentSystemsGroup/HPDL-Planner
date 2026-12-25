@@ -17,15 +17,14 @@
 
 using namespace std;
 
-// n�mero de espacios a dejar cuando se necesite realizar una indentaci�n
-// a la hora de imprimir la descripci�n de cualquier elemento.
+// number of spaces to leave when an indentation is needed
+// when printing the description of any element.
 #define NINDENT 3
 
-// Tama�o del historial para la shell de depuraci�n
 #define HISTORY_SIZE 20
 
-// estructura para hacer la comparaci�n de dos elementos en una tabla hash
-// se supone que las tablas hash son case-insensitive
+// structure to compare two elements in a hash table
+// hash tables are assumed to be case-insensitive
 struct icasecharcmp {
     template <class T1, class T2>
     bool operator() (const T1 & input, const T2 & test) const {
@@ -115,10 +114,10 @@ struct EQPAIRSECOND{
 };
 
 /**
- * Definici�n de banderas para el planificador
+ * Definition of flags for the planner
  */
 
-// Guardar todo el espacio de b�squeda. (Mantener una lista de nodos cerrados)
+// Save the whole search space. (Keep a list of closed nodes)
 extern bool FLAG_DEBUG;
 extern int FLAG_VERBOSE;
 class Debugger;

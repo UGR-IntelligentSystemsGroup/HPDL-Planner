@@ -10,12 +10,12 @@ char ver_str[] = ""
 "\nSiadex Planner\nOscar García, Luis Castillo, Juan Fdez-Olivares\n\n"
 "Parsing process: Ignacio Vellido\n";
 
-// Matriz para hacer transformaciones temporales.
+// Array for doing temporal transformations.
 int TU_Transform[6] = {1,60,3600,86400,31536000,60};
 
 extern int yyparse(Engine * engine, PAPI * papi);
 
-// el objeto que contiene el analizador lexico (lo usa la gramatica generada)
+// the object that contains the lexer (used by the generated grammar)
 MyLexer * lexer=0;
 
 PAPI::PAPI(TermTable * shared_termtable)
@@ -130,7 +130,6 @@ PAPI::~PAPI(void)
 ifstream * openfile(const char * fileName)
 {
     assert(fileName != NULL);
-    //*errStream() << "Loading file: " << fileName << "...\n";
     ifstream * tmp = new ifstream();
     tmp->open(fileName,ios::in);
     if(!tmp->is_open())
@@ -144,7 +143,6 @@ ifstream * openfile(const char * fileName)
 ofstream * openwfile(const char * fileName)
 {
     assert(fileName != NULL);
-    // *errStream() << "Loading file: " << fileName << "...\n";
     ofstream * tmp = new ofstream();
     tmp->open(fileName,ios::out);
     if(!tmp->is_open())
@@ -155,12 +153,6 @@ ofstream * openwfile(const char * fileName)
     return tmp;
 }
 
-/*!
- * Carga del dominio. Es aqui donde se elige el frontend: se lee el fichero, se
- * mira su estructura y, si es HDDL, lo compila el frontend nativo
- * (hddl::loadDomain) sobre el mismo objeto Domain; en otro caso se parsea con
- * la gramatica HPDL. El resto del programa no sabe de que lenguaje venia.
- */
 Domain * PAPI::loadDomain(const char * domainfile)
 {
     domain= 0;

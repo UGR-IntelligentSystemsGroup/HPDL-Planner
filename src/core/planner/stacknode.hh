@@ -22,166 +22,166 @@ typedef vector<int>::const_iterator vintcit;
 typedef VLinks::const_iterator vlit;
 typedef vector<pair<int,int> > VIntervals;
 
-/** Tipo para almacenar los �ndices de la red de tareas que representan
- * las tareas que van a formar parte del plan. */
+/** Type to store the indices of the task network that represent
+ * the tasks that will be part of the plan. */
 typedef list<int> TPlan;
 typedef TPlan::iterator planite;
 typedef TPlan::const_iterator plancite;
 
 
  /**
-  * A grandes rasgos podemos distinguir la informaci�n que se guarda en un nodo de la pila
-  * en dos grandes grupos informaci�n que mantiene el "estado actual (contexto)" e informaci�n
-  * para poder volver al contexto anterior (informaci�n de undo)
+  * Broadly speaking we can distinguish the information stored in a stack node
+  * into two large groups: information holding the "current state (context)" and information
+  * to be able to return to the previous context (undo information)
   */
 /*!
-    Esta clase es de uso interno, almacena la informaci�n necesaria para poder hacer backtrack
-    durante el proceso de b�squeda. El proceso de b�squeda en profundidad es "incremental", este
-    nodo guarda informaci�n del incremento. Se guarda tambi�n en la clase informaci�n del contexto
-    en el que queda la funci�n Problem::solve para poder recuperarse correctamente tras un backtracking.\n
-    Aunque por comodidad todos los miembros de la clase son p�blicos, se debe guardar especial
-    cuidado con la alteraci�n de los mismos.\n
-    A grandes rasgos podemos distinguir los miembros de la clase StackNode que se almacenan en la pila
+    This class is for internal use, it stores the information needed to be able to backtrack
+    during the search process. The depth-first search process is "incremental", this
+    node stores the information of the increment. The information of the context in which
+    the function Problem::solve is left is also stored in the class so it can recover correctly after a backtracking.\n
+    Although for convenience all the members of the class are public, special
+    care must be taken when altering them.\n
+    Broadly speaking we can distinguish the members of the StackNode class stored in the stack
     Problem::Stack
-    en dos grandes grupos informaci�n que mantiene el "estado actual (contexto)" e informaci�n
-    para poder volver al contexto anterior (informaci�n de undo).
+    into two large groups: information holding the "current state (context)" and information
+    to be able to return to the previous context (undo information).
  */
 class StackNode : public SessionObject
 {
     public:
 	// -------------------------------------------------------------------
-	// DECLARACI�N DE VARIABLES
+	// VARIABLE DECLARATIONS
 	// -------------------------------------------------------------------
 
-	// INFORMACI�N DE UNDO
+	// UNDO INFORMATION
 
-        /*! estructura para guardar informaci�n sobre los v�nculos cambiados en la
-        red de tareas */
+        /*! structure to store information about the links changed in the
+        task network */
         VLinks lAdded;
         VLinks lDeleted;
         int oldsize;
 
-        /*! estructura para hacer el "undo" de las unificaciones. */
+        /*! structure to do the "undo" of the unifications. */
         VUndo undoApply;
 
-        /*! estructura para hacer el "undo" en la tabla de v�nculos causales. */
+        /*! structure to do the "undo" in the causal link table. */
         VUndo undoCL;
 
-	/*! undo de las sustituciones de variables en las tareas */
+	/*! undo of the variable substitutions in the tasks */
         VVUndo undoTask;
 
-	/// Undo para las decisiones tomadas contra el timeline
+	/// Undo for the decisions taken against the timeline
 
-	/** Vector con las intersecciones calculadas en el timeline */
+	/** Vector with the intersections calculated in the timeline */
 	VIntervals * intervals;
 
-	/** Posici�n en la cual encontramos la �ltima inersecci�n v�lida */
+	/** Position at which we find the last valid intersection */
 	int tcnpos;
 
-	/** Tope de la pila de la  red de tareas antes de aplicar las restricciones
-	 * impuestas por el timeline */
+	/** Top of the task network stack before applying the constraints
+	 * imposed by the timeline */
 	int tl_tcnStackSize;
 
-	/** Tope de la pila de la red de tareas antes de aplicar
-	 * cualquier restriccion*/
+	/** Top of the task network stack before applying
+	 * any constraint*/
 	int tcnStackSize;
 
-	/*! estructura para guardar informaci�n sobre los cambios en el estado */
+	/*! structure to store information about the changes in the state */
 	VUndo stateChanges;
 
-	// INFORMACI�N DEL CONTEXTO ACTUAL
+	// CURRENT CONTEXT INFORMATION
 
-        /*! Agenda de tareas pendientes */
+        /*! Agenda of pending tasks */
         VAgenda agenda;
 
-	/// registro de tareas ya consideradas de la agenda
+	/// registry of tasks already considered from the agenda
 	VAgenda explored;
 
-	// Se llega a este punto tras un backtracking
+	// This point is reached after a backtracking
 	bool backtrack;
 
-        /*! La tarea que estoy expandiendo en la red de tareas */
+        /*! The task I am expanding in the task network */
         int taskid;
 
-        /*! El nodo se ejecuta como inmediate */
+        /*! The node is executed as immediate */
         int inmediate;
 
-        /*! Lista de tareas que han unificado y que a�n quedan por expandir */
+        /*! List of tasks that have unified and are still to be expanded */
         vector<Task *> * offspring;
 
-        /*! De esa lista de tareas, la tarea por la que voy */
+        /*! Of that list of tasks, the task I am at */
         int task;
 
-        /*! De esa lista de unificaciones ... por el que voy */
+        /*! Of that list of unifications ... the one I am at */
         int unif;
 
-        /*! Lista de unificaciones encontradas para task */
+        /*! List of unifications found for task */
         UnifierTable * utable;
 
-        /*! Lista de m�todos no expandidos si task es una tarea compuesta */
+        /*! List of unexpanded methods if task is a compound task */
         VMethods * methods;
 
-        /*! De la lista de m�todos... por el que voy */
+        /*! Of the list of methods... the one I am at */
         int mpos;
 
-        /*! Flag para controlar que no se caiga en un bucle infintio cuando una tarea no
-           tiene precondiciones */
+        /*! Flag to control that we do not fall into an infinite loop when a task
+           has no preconditions */
         bool done;
 
-	/** Tama�o de la termtable */
+	/** Size of the termtable */
 	int ttsize;
 
 	// -------------------------------------------------------------------
-	// DECLARACI�N DE FUNCIONES
+	// FUNCTION DECLARATIONS
 	// -------------------------------------------------------------------
 
-	// Inicializar las estructuras de datos.
+	// Initialize the data structures.
         explicit StackNode(Engine * e = 0);
 
 	/**
-	 * Constructor de copia. Tener cuidado con �l, no se deber�a usar si no sabes
-	 * lo que est�s haciendo. No realiza una copia completa del contexto. �OJO!, solo
-	 * de los puntos de decisi�n.
+	 * Copy constructor. Be careful with it, it should not be used if you do not know
+	 * what you are doing. It does not make a complete copy of the context. WARNING!, only
+	 * of the decision points.
 	 */
 	StackNode(Engine * e, const StackNode * o);
 
 	StackNode(Engine * e, const VAgenda * a);
 
-	// destructor del nodo
+	// node destructor
         ~StackNode(void);
 
 	// --------------------------------------------------------------------
-	// INFORMACI�N DE UNDO
+	// UNDO INFORMATION
 	// --------------------------------------------------------------------
 
-	/*! Realiza el undo "completo" para retornar al contexto anterior, cuando
-	 * no quedan mas opciones */
+	/*! Performs the "complete" undo to return to the previous context, when
+	 * there are no more options left */
 	void undo(TaskNetwork * tasknetwork, TPlan * plan);
 
 	void undo(TaskNetwork * tasknetwork, TPlan * plan, STP * stp);
 
 	/**
-	 * Restaura todos los puntos de decisi�n como si todav�a no se
-	 * hubiese realizado ninguna selecci�n.
+	 * Restores all the decision points as if no
+	 * selection had been made yet.
 	 */
 	void restoreAllDP(void);
 
 	/**
-	 * Deshace los cambios provocados sobre la red de restricciones temporales
-	 * @param l Si se deja a -1 (por defecto) se restaurar� hasta el nivel guardado
-	 * en la pila de contextos
+	 * Undoes the changes caused on the temporal constraint network
+	 * @param l If left at -1 (by default) it will restore up to the level saved
+	 * in the context stack
 	 */
 	void undoSTP(STP * stp, int l=-1);
 
 	// --------------------------------------------------------------------
 
-	/// deshace los efectos producidos por una acci�n primitiva
+	/// undoes the effects produced by a primitive action
 	void undoEffects(void);
 
 	void clearUndoEffects(void);
 	// --------------------------------------------------------------------
 
-	/// deshacer cambios sobre la red de tareas y el plan
+	/// undo changes on the task network and the plan
 	void undoTaskNetwork(TaskNetwork * tasknetwork, TPlan * plan);
 
 	void clearUndoTaskNetwork(void);
@@ -200,19 +200,19 @@ class StackNode : public SessionObject
 
         void clearUndoTask(void);
 
-	// t normalmente coincidir� con this->task
+	// t will normally match this->task
 	void undoTaskSelection(int t);
 
 	void undoPlan(TPlan * plan, TaskNetwork * tasknetwork);
 
 	// --------------------------------------------------------------------
-	// INFORMACI�N DEL CONTEXTO ACTUAL
+	// CURRENT CONTEXT INFORMATION
 	// --------------------------------------------------------------------
 
-	/// eliminar la tarea i-esima porque ya ha sido explorada
+	/// remove the i-th task because it has already been explored
 	void removeTask(int index);
 
-	/// hacer una copia de la agenda
+	/// make a copy of the agenda
         void copyAgenda(const VAgenda * other) {if(other) agenda.insert(agenda.end(),other->begin(),other->end());};
 
 

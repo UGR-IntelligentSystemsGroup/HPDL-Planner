@@ -5,18 +5,13 @@
 
 void UndoChangeValue::undo(void)
 {
-    // Restaurar el valor antiguo
-    //cerr << "==================================================================" << endl;
-    //cerr << "UNDO ";
-    //cerr << " " << target << endl;
+    // Restore the old value
     target->setVar(pos,val);
     if(val.first < -1)
 	engine->getTermTable()->getVariable(val.first)->addReference(this);
-    // Las variables tienen un mecanismo de referencias inversas para acelerar
-    // el proceso de sustituci�n. En el caso de que el t�rmino a sustituir fuera
-    // una variable al hacer el undo volvemos a a�adir la referencia.
-    //cerr << "==================================================================" << endl;
-    //cerr << "==================================================================" << endl;
+    // Variables have a reverse reference mechanism to speed up
+    // the substitution process. If the term to be substituted was
+    // a variable, on undo we add the reference back.
 };
 
 void UndoChangeValue::print(ostream * os) const

@@ -93,14 +93,13 @@ void TimeLineLiteralEffect::generateNIntervals(int min,int max){
 	intervals.push_back(make_pair(start,start+duration));
     } else{
 	if(min < nmin || nmin == -1){
-	    // insertar por el inicio del vector es costoso, seguramente
-	    // esta operaci�n sea m�s r�pida.
+	    // inserting at the beginning of the vector is expensive, surely
+	    // this operation will be faster.
 	    VIntervals aux;
 	    if(nmin == -1)
 		nmin = 0;
 
 	    for(int i = nmin; i < min; i++){
-		// cerr << i << endl;
 		v = start + i*(duration+gap);
 		aux.push_back(make_pair(v,v+duration));
 	    }
@@ -127,7 +126,7 @@ void TimeLineLiteralEffect::generateTIntervals(int min,int max){
     }
     else{
 	if(min < intervals.front().first){
-	    // Calcular el intervalo en el que cae min
+	    // Compute the interval in which min falls
 	    int t = (int) floor((min - start)*1.0/(duration + gap));
 	    if(t < nmin || nmin == -1){
 		VIntervals aux;
@@ -173,10 +172,6 @@ void TimeLineLiteralEffect::merge(VIntervals & other,int  min, int max){
     generateNIntervals(tmin,tmax);
     if (intervals.size() && intervals[0].first <0)
 	intervals[0].first = 0;
-    /*for(int i =0; i < (int) intervals.size(); i++)
-	cerr << intervals[i].first << " -- " << intervals[i].second << endl;*/
-    //cerr << min << " " << max << " " << tmin << " " << tmax << endl;
-    //cerr << start << " " << duration << " " << gap << endl;
 
     if(tmin > 0 && gap == 0){
 	other.clear();
@@ -205,14 +200,14 @@ void TimeLineLiteralEffect::merge(VIntervals & other,int  min, int max){
 	else if((*j).second < (*i).first)
 	    j++;
 	else{
-	    // hay intersecci�n entre los intervalos
-	    // me quedo con el m�ximo de los m�nimos
+	    // there is an intersection between the intervals
+	    // I keep the maximum of the minimums
 	    if((*i).first < (*j).first)
 		imin = (*j).first;
 	    else
 		imin = (*i).first;
 
-	    // y con el m�nimo de los m�ximos 
+	    // and the minimum of the maximums 
 	    if((*i).second > (*j).second){
 		imax = (*j).second;
 		j++;

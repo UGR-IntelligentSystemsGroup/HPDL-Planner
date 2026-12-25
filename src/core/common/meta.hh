@@ -6,15 +6,15 @@
 using namespace std;
 
 /**
- * Esta clase define meta-propiedades que pueden ser utilizadas por
- * una acción u otro elemento de SIADEX, para incluir conocimiento no necesariamente
- * empleado en el proceso de planificación. Pero útil para, por ejemplo, un análisis 
- * posterior del plan resultante.
+ * This class defines meta-properties that can be used by
+ * an action or another element of SIADEX, to include knowledge not necessarily
+ * used in the planning process. But useful for, for example, a later 
+ * analysis of the resulting plan.
  **/
 class Meta{
     public:
 	/**
-	 * Constructor por defecto.
+	 * Default constructor.
 	 **/
 	Meta(void){
 	    linenumber = 0;
@@ -23,9 +23,9 @@ class Meta{
 
 	/**
 	 * Constructor.
-	 * @param n el nombre que tendra la meta-propiedad.
-	 * @param line La línea donde se declaró el elemento.
-	 * @param file El fichero donde se declaró el elemento.
+	 * @param n the name the meta-property will have.
+	 * @param line The line where the element was declared.
+	 * @param file The file where the element was declared.
 	 **/
 	Meta(const char * n, int line, int file) 
 	{name=n; linenumber=line; fileid=file;};
@@ -34,11 +34,11 @@ class Meta{
 	    clear();
 	};
 
-	// nombre del símbolo
+	// name of the symbol
 	string name;
-	// línea en la que fue definido
+	// line in which it was defined
 	int linenumber;
-	// identificador del fichero donde se definió
+	// identifier of the file where it was defined
 	int fileid;
 
 	virtual void clear(void){
@@ -80,17 +80,17 @@ class Meta{
 
     protected:
 	/**
-	 * Este vector almacena los metatags definidos para
-	 * un elemento determinado.
+	 * This vector stores the metatags defined for
+	 * a given element.
 	 **/
 	TagVector tags;
 };
 
 
 /**
- * las taskHeader tienen su propia estructura de metainformación
- * para almacenar información de preprocesamiento, tal como cuales
- * son la tareas que me pueden satisfacer.
+ * taskHeaders have their own metainformation structure
+ * to store preprocessing information, such as which
+ * are the tasks that can satisfy me.
  **/
 class MetaTH: public Meta
 {
@@ -105,7 +105,7 @@ class MetaTH: public Meta
 	};
 };
 
-// Algunos typedefs útiles
+// Some useful typedefs
 typedef vector<Meta *> MetaInfo;
 typedef MetaInfo::const_iterator metai_cite;
 typedef MetaInfo::iterator metai_ite;

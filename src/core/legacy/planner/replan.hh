@@ -15,7 +15,7 @@ class Problem;
 #define eqpair(x,y) ((x).first == (y).first && (x).second == (y).second)
 
 /**
- * Esta clase implementa el proceso de reparación de planes.
+ * This class implements the plan repair process.
  */
 class RePlan :public Selector{
     public:
@@ -24,17 +24,17 @@ class RePlan :public Selector{
 	~RePlan(void) {deleteOldDecisions();};
 
 	/**
-	 * Realiza una reparación del plan tras una unificación fallida.
-	 * @param depth Es la profundidad a la que hay que reparar.
-	 * @param uni Es la unificación que queremos forzar a tomar. -1 para
-	 * probar todas las que quedan.
+	 * Repairs the plan after a failed unification.
+	 * @param depth Is the depth to repair at.
+	 * @param uni Is the unification we want to force. -1 to
+	 * try all the remaining ones.
 	 */
 	bool repairUnification(int depth, int uni);
 
 	inline void setProblem(Problem * p) {this->p=p;};
 
-	// esta es la reimplementación de las funciones de toma de decisiones
-	// para el proceso de planificación.
+	// this is the reimplementation of the decision-making functions
+	// for the planning process.
 	virtual int selectUnification(State * state, const StackNode * sn, const TaskNetwork * tn, const TPlan * plan);
 
 	virtual int selectFromAgenda(State * state, const StackNode * sn, const TaskNetwork * tn, const TPlan * plan);
@@ -44,65 +44,65 @@ class RePlan :public Selector{
 	virtual int selectMethod(State * state, const StackNode * sn, const TaskNetwork * tn, const TPlan * plan);
 
     protected:
-	/** El objeto que contiene el plan a reparar */
+	/** The object that contains the plan to repair */
 	Problem * p;
 
-	/** Mantiene un vector con las decisiones que se tomaron con anterioridad
-	 * y que sirven de heurística para la búsqueda de un nuevo plan */
+	/** Keeps a vector with the decisions that were taken earlier
+	 * and that serve as a heuristic to search for a new plan */
 	vector<OldDecision *> oldDecisions;
-	// El elemento de decisión que se corresponde con el nodo en evaluación
+	// The decision element corresponding to the node being evaluated
 	OldDecision * tope;
-	// Nodo que se está evaluando en el planificador
+	// Node that is being evaluated in the planner
 	StackNode * current;
 
 	/**
-	 * @brief Realiza sucesivos undos hasta llegar a la profundidad en la búsqueda dada como
-	 * argumento. Devuelve un vector con los contextos que se han ido quitando de la
-	 * pila de contextos.
-	 * @return Devuelve true en caso de que no ocurra ningún error.
+	 * @brief Performs successive undos until reaching the depth in the search given as
+	 * argument. Returns a vector with the contexts that have been popped from the
+	 * context stack.
+	 * @return Returns true if no error occurs.
 	 */
 	bool undoUntilDepth(int depth);
 
 	/**
-	 * Mirar si la tarea y el th unifican
+	 * Check whether the task and the th unify
 	 */
 	bool match(const Task * t , const Task * th);
 
 	gislist * searchNode(StackNode * n, vector<StackNode *> * l, int from);
 
 	/**
-	 * profundidad a partir de la cual se realizará la reparación. No se repara por
-	 * encima de esta profundidad en la búsqueda.
+	 * depth from which the repair will be performed. It does not repair beyond
+	 * this depth in the search.
 	 */
 	int maxDepth;
 
 	/**
-	 * Es la selección de unificación tomada para realizar la replanificación.
+	 * Is the unification selection taken to perform the replanning.
 	 */
 	int seluni;
 
 	/**
-	 * Este es el índice que controla en la lista de antiguos nodos por donde 
-	 * vamos siguiendo el rastro de antes.
+	 * This is the index that tracks the list of old nodes where we
+	 * follow the earlier trail.
 	 */
 	int posOD;
 
 	/**
-	 * Borra el contenido del vector oldDeccisions
+	 * Clears the contents of the oldDeccisions vector
 	 */
 	void deleteOldDecisions(void);
 
 	/**
-	 * Compara las agendas de dos nodos en el espacio de búsqueda.
-	 * Devuelve un número muy próximo a uno cuanto más parecidas sean.
-	 * @param a primer nodo a comparar, se supone del plan en reaparación
-	 * @param b el segundo nodo, se supone del plan antiguo
+	 * Compares the agendas of two nodes in the search space.
+	 * Returns a number very close to one the more similar they are.
+	 * @param a first node to compare, assumed to be from the plan being repaired
+	 * @param b the second node, assumed to be from the old plan
 	 */
 	double compareAgenda(StackNode * a, StackNode * b);
 
 	/**
-	 * El orden en el que se va llamando a los select.
-	 * Sirve para determinar si se produjo algún backtracking.
+	 * The order in which the select methods are called.
+	 * It is used to determine whether any backtracking occurred.
 	 */
 	int orden;
 };

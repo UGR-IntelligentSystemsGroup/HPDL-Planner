@@ -13,7 +13,7 @@ using namespace std;
 
 /**
  * @author  Oscar
- * @description Esta clase representa la base para todos los posibles objetivos del planificador.
+ * @description This class represents the base for all possible goals of the planner.
  */
 
 class State;
@@ -23,14 +23,14 @@ class Goal : public Expression
     public:
 
 	/**
-	 * Constructor por defecto
+	 * Default constructor
 	 */
 	explicit Goal(Engine * e = 0) : SessionObject(e), Expression(e) {polarity = true;time=0;};
 
 	/**
-	 * Constructor de copia.
-	 * Observar que esta clase es abstracta.
-	 * /param other La precondici�n que deseamos copiar.
+	 * Copy constructor.
+	 * Note that this class is abstract.
+	 * /param other The precondition we want to copy.
 	 */
 	Goal(Engine * e, const Goal * other) : SessionObject(e), Expression(e) {
 	    polarity = other->polarity;
@@ -56,73 +56,72 @@ class Goal : public Expression
 	virtual bool isBoundGoal(void) const {return false;};
 
 	/**
-	 * Comprueba si la precondic�n se encuentra temporizada
+	 * Checks whether the precondition is timed
 	 */
 	inline bool isTimed(void) const {return time != 0;};
 
 	/**
-	  @brief Asignamos un nuevo signo al literal.
-	  @param s: Nuevo signo.
+	  @brief We assign a new sign to the literal.
+	  @param s: New sign.
 	  */
 	inline void setPolarity(bool s) {polarity=s;};
 
 	/**
-	  @brief Leemos el signo actual del literal.
-	  @return El signo.
+	  @brief We read the current sign of the literal.
+	  @return The sign.
 	  */
 	inline bool getPolarity(void) const {return polarity;};
 
 	/**
-	  @brief Dado un estado, y una precondicion se calculan todas las posibles unificaciones.
-	  @param context, son sustituciones hechas con anterioridad, se puede dejar a null. Por ejemplo en el caso
-	  de (and (l1 ?x ?y) (l2 ?x ?w)), la posible sustituci�n de ?x hecha durante la unificaci�n de l1 debe de tenerse
-	  en cuenta para la unificaci�n de l2.
-	  @param state El estado actual en que se encuentra el mundo.
-	  @param inheritPolarity Se debe inicializar a true, va llevando de forma recursiva si la polaridad es positiva
-	  o negativa (el literal est� o no negado)
-	  @return El resultado se devuelve en una tabla de unificadores.
+	  @brief Given a state and a precondition, all possible unifications are computed.
+	  @param context, substitutions made previously, it can be left as null. For example in the case
+	  of (and (l1 ?x ?y) (l2 ?x ?w)), the possible substitution of ?x made during the unification of l1 must be taken
+	  into account for the unification of l2.
+	  @param state The current state the world is in.
+	  @param inheritPolarity Must be initialized to true, it carries recursively whether the polarity is positive
+	  or negative (whether the literal is negated or not)
+	  @return The result is returned in a table of unifiers.
 	  */
 	virtual UnifierTable * getUnifiers(const State * state, const Unifier * context, bool inheritPolarity, pair<unsigned int,unsigned int> * protection) const { return NULL; };
 
 	/**
-	 * Comprueba de una forma muy sencilla si la precondici�n es alcanzable.
-	 * Esta funci�n es usada por el parser para hace un an�lisis de alcanzabilidad
-	 * muy sencillo.
-	 * /param err Flujo por el que se mostrar�n los mensajes de error en caso de
-	 * producirse.
-	 * /param pol Polaridad heredada de los goal que me contienen
+	 * Checks in a very simple way whether the precondition is reachable.
+	 * This function is used by the parser to do a reachability analysis
+	 * that is very simple too.
+	 * /param err Stream to which the error messages will be shown in case they
+	 * occur.
+	 * /param pol Polarity inherited from the goals containing me
 	 */
 	virtual bool isReachable(ostream * err, bool pol) const { return false; };
-  //virtual bool isReachable(ostream * err, bool pol){return true;}
 
 	/**
-	 * Establece la temporizaci�n para la expresi�n.
-	 * Usar con cuidado, es una funci�n de uso interno.
-	 * La temporizaci�n tiene que mantener el mismo
-	 * �mbito que las variables usadas en el efecto.
-	 * /param ts La nueva temporizaci�n
+	 * Sets the timing for the expression.
+	 * Use with care, it is a function for internal use.
+	 * The timing must keep the same
+	 * scope as the variables used in the effect.
+	 * /param ts The new timing
 	 */
 	inline void setTime(TimeInterval * ts) {time = ts;};
 
 	/**
-	 * Obtiene la temporizaci�n de la expresi�n.
+	 * Gets the timing of the expression.
 	 */
 	inline const TimeInterval * getTime(void) const {return time;};
 
     protected:
-	/** Estructura que mantiene la temporizaci�n */
+	/** Structure that keeps the timing */
 	TimeInterval * time;
 
-	bool polarity; /**< @brief El signo del literal */
+	bool polarity; /**< @brief The sign of the literal */
 };
 
 /**
- * Definici�n de un iterador constante para un vector de Goal *
+ * Definition of a constant iterator for a vector of Goal *
  */
 typedef vector<Goal *>::const_iterator goalcit;
 
 /**
- * Definici�n de un iterador para un vector de Goal *
+ * Definition of an iterator for a vector of Goal *
  */
 typedef vector<Goal *>::iterator goalit;
 #endif

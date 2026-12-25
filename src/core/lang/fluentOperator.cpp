@@ -2,7 +2,7 @@
 #include <math.h>
 #include "core/common/constants.hh"
 
-//Variable para controlar la impresion
+//Variable to control the printing
 extern bool PRINTING_COMPARABLE;
 
 extern bool PRINT_NUMBERTYPE;
@@ -69,12 +69,12 @@ void FluentOperator::printEvaluable(ostream * os, int indent) const
 	*os << "(" << printOp(getOperator());
 
 	
-	//Guardamos los valores antiguos
+	//Save the old values
 	PRINT_NUMBERTYPE2 = PRINT_NUMBERTYPE;
 	PRINT_OBJECTTYPE2 = PRINT_OBJECTTYPE;
 	PRINT_DEFINEDTYPES2 = PRINT_DEFINEDTYPES;
 	
-	//Fijamos los nuevos valores
+	//Set the new values
 	PRINT_NUMBERTYPE = false;
 	PRINT_OBJECTTYPE = false;
 	PRINT_DEFINEDTYPES = false;	
@@ -85,7 +85,7 @@ void FluentOperator::printEvaluable(ostream * os, int indent) const
 	}
 
 	
-	//Recuperamos los valores anteriores
+	//Restore the previous values
 	PRINT_NUMBERTYPE = PRINT_NUMBERTYPE2;
 	PRINT_OBJECTTYPE = PRINT_OBJECTTYPE2;
 	PRINT_DEFINEDTYPES = PRINT_DEFINEDTYPES2;	
@@ -144,10 +144,7 @@ pkey FluentOperator::eval(const State * state, const Unifier * u) const
     result.first = INT_MAX; 
     result.second = 0; 
 
-    //printEvaluable(&cerr,0);
-    //cerr << "o[" << v1.first << "," << v1.second << "]" << endl;
-    //cerr << "o[" << v2.first << "," << v2.second << "]" << endl;
-    // solo se operar con n�meros
+    // it can only operate on numbers
     if(v1.first != -1 || v2.first != -1){
 	*errStream() << "FluentOperator:: Error: Evaluating expression: ";
 	if(v1.first != -1)
@@ -189,7 +186,6 @@ pkey FluentOperator::eval(const State * state, const Unifier * u) const
 	    break;
     }
 
-    //cerr << "o[" << result.first << "," << result.second << "]" << endl;
     return result;
 }
 
@@ -198,16 +194,16 @@ pkey FluentOperator::evaltp(const State * state, const Unifier * u, pkey * tp, b
     static pkey result(INT_MAX,0);
     bool b1=true, b2=true;
 
-    // se eval�an los dos operandos
+    // both operands are evaluated
     pkey v1 = first->evaltp(state,u,&tp1,&b1);
     pkey v2(-1,0);
     if(second)
 	v2 = second->evaltp(state,u,&tp2,&b2);
 
-    // hay diferentes posibilidades, de combinaciones de operaciones
-    // entre n�meros y timepoints
+    // there are different possibilities of combinations of operations
+    // between numbers and timepoints
 
-    // si hay dos time points definitivamente no se como operar con ellos
+    // if there are two time points I definitely do not know how to operate with them
     if(tp1.first != -1 && tp2.first != -1){
 	*errStream() << "FluentOperator:: Error: expression with two or more time points." << endl;
 	printEvaluable(errStream(),0);
@@ -215,8 +211,8 @@ pkey FluentOperator::evaltp(const State * state, const Unifier * u, pkey * tp, b
 	exit(-1);
     }
 
-    // si hay un time point y se utiliza un operador distinto de la suma
-    // o la resta, tampoco se como operar con �l.
+    // if there is a time point and an operator other than addition
+    // or subtraction is used, I do not know how to operate with it either.
     if((tp1.first != -1 || tp2.first != -1) && (op != OADD && op != OSUBSTRACT)){
 	*errStream() << "FluentOperator:: Error: unable to perform requested operation over a time point operator." << endl;
 	printEvaluable(errStream(),0);
@@ -224,12 +220,9 @@ pkey FluentOperator::evaltp(const State * state, const Unifier * u, pkey * tp, b
 	exit(-1);
     }
 
-    // en otro caso estamos listos para operar
-    // primero operamos los n�meros entre s�
+    // otherwise we are ready to operate
+    // first we operate the numbers with each other
 
-    //printEvaluable(&cerr,0);
-    //cerr << "o[" << v1.first << "," << v1.second << "]" << endl;
-    //cerr << "o[" << v2.first << "," << v2.second << "]" << endl;
     if(v1.first != -1 || v2.first != -1){
 	*errStream() << "FluentOperator:: Error: Evaluating expression: ";
 	if(v1.first != -1)
@@ -271,8 +264,8 @@ pkey FluentOperator::evaltp(const State * state, const Unifier * u, pkey * tp, b
 	    break;
     }
 
-    // en result tenemos el nuevo n�mero
-    // mirar si tambi�n hay que devolver un time-point
+    // in result we have the new number
+    // check whether a time-point also has to be returned
     if(tp1.first != -1)
 	*tp = tp1;
 

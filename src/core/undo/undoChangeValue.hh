@@ -37,22 +37,22 @@ class ValueChangeable : public virtual SessionObject
 };
 
 /**
- * Esta clase almacena la informaci�n necesaria para deshacer los cambios
- * provocados sobre un elemento que puede contener valores, por ejemplo
- * una variable o un literal.
+ * This class stores the information needed to undo the changes
+ * made on an element that can hold values, for example
+ * a variable or a literal.
  */
 
 class UndoChangeValue :public UndoElement
 {
     public:
-	// Posici�n en un vector o en cualquier otra estructura del valor
-	// que hemos cabiado.
+	// Position in a vector or in any other structure of the value
+	// that we have changed.
         int pos;
-	// valor antiguo para restaurar.
+	// old value to restore.
         pkey val;
-	// la clase objetivo que sufri� los cambios
+	// the target class that suffered the changes
         ValueChangeable *target;
-	// valor por el que se cambi�.
+	// value it was changed to.
 	pkey new_val;
 
         virtual void undo(void);
@@ -101,8 +101,8 @@ class UndoChangeValue :public UndoElement
 
 	virtual void toxml(XmlWriter * writer) const;
 
-	// Instante de tiempo en el cual conseguimos el efecto
-	// con respecto a la acci�n que gener� el efecto.
+	// Time instant at which we obtained the effect
+	// relative to the action that generated the effect.
 	float time;
 };
 

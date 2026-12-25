@@ -1,9 +1,9 @@
 /**
  * @file sexp.hh
- * @brief Lector de expresiones S (listas Lisp) usado por los frontends que,
- *        como HDDL, describen el problema en formato parentizado.
+ * @brief Reader of S-expressions (Lisp lists) used by the frontends that,
+ *        like HDDL, describe the problem in parenthesized form.
  *
- * Es independiente del dominio: aqui solo se construye el arbol y se imprime.
+ * It is domain independent: here only the tree is built and printed.
  */
 
 #ifndef HPDL_PARSER_SEXP_HH
@@ -25,16 +25,16 @@ struct Node {
 Node atom(const std::string & s);
 Node list(void);
 
-/// Primer elemento del nodo si es una lista de atomos ("" en otro caso).
+/// First element of the node if it is a list of atoms ("" otherwise).
 const std::string & head(const Node & n);
 
-/// Convierte el texto en una lista de expresiones de primer nivel.
+/// Converts the text into a list of top-level expressions.
 bool parse(const std::string & text, std::vector<Node> * forms, std::string * error);
 
-/// Serializa el nodo.
+/// Serializes the node.
 std::string dump(const Node & n);
 
-/// Version en minusculas de una cadena ASCII.
+/// Lowercase version of an ASCII string.
 std::string lower(const std::string & s);
 
 } // namespace sexp

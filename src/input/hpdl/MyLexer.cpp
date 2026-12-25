@@ -40,12 +40,12 @@ const char * MyLexer::replace(const char * msg)
     int ini = -1;
     str_hashcite p;
 
-    // este bucle extrae palabras en buffer separadas por espacios retornos de
-    // carro o tabulaciones...
-    // Si la palabra es encontrada en el diccionario es sustituida por su sin�nimo.
-    // en otro caso se mantiene la misma palabra.
+    // this loop extracts words in the buffer separated by spaces, carriage
+    // returns or tabs...
+    // If the word is found in the dictionary it is replaced by its synonym.
+    // otherwise the same word is kept.
     for(int i=0; i<sizemsg; i++) {
-	// hay un espacio
+	// there is a space
 	if(!isalnum(msg[i]) && msg[i]!='_' && msg[i]!='$') {
 	    if(ini != -1){
 		word.assign(&(msg[ini]),(i - ini));
@@ -65,7 +65,7 @@ const char * MyLexer::replace(const char * msg)
 	}
     }
 
-    // aun queda alguna palabra por analizar.
+    // there is still some word left to analyze.
     if(ini != -1)
     {
 	word.assign(&(msg[ini]),(strlen(msg) - ini));

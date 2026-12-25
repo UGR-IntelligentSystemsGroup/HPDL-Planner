@@ -5,8 +5,8 @@
 
 using namespace std;
 
-/** Esta clase trata de representar una interfaz com�n para todos aquellos objetos que
- * sobre los cuales se puede aplicar el resultado de una unificaci�n.
+/** This class tries to represent a common interface for all those objects on
+ * which the result of a unification can be applied.
  */
 class Unifiable : public virtual SessionObject
 {
@@ -16,26 +16,26 @@ class Unifiable : public virtual SessionObject
 	virtual ~Unifiable(void) {};
 
 	/**
-	 * Realiza un renombrado de las variables, al mismo tiempo va aplicando
-	 * las sustituciones de variables que hay en u.
-	 * @param u Estructura para ir almacenando las sustituciones que vamos realizando
-	 * @param undo Estructura para ser capaces de deshacer los cambios que se van
-	 * haciendo durante el renombrado. Puede ser null.
+	 * Performs a renaming of the variables, at the same time it applies
+	 * the variable substitutions contained in u.
+	 * @param u Structure to store the substitutions we are making
+	 * @param undo Structure to be able to undo the changes that are being
+	 * made during the renaming. It can be null.
 	 */
 	virtual void renameVars(Unifier * u,VUndo * undo){};
 
-	/** Dado el nombre de una variable o una constante, devuelve su identificador asociado
-	 * ��No busca t�rminos de tipo number!!. Si se devuelve pair<-1,...> no debe interpretarse
-	 * como un n�mero sino como que el elemento no ha sido encontrado.
-	 * @param name el nombre del t�rmino a buscar
-	 * @return la pkey del t�rmino
+	/** Given the name of a variable or a constant, returns its associated identifier
+	 * !!It does not look for terms of type number!!. If pair<-1,...> is returned it must not be interpreted
+	 * as a number but as the element not having been found.
+	 * @param name the name of the term to look for
+	 * @return the pkey of the term
 	*/
 	virtual pair<int,float> getTermId(const char * name) const { return pair<int, float>(0,0.0); };
 
-	/** devuelve true si el objeto contiene el identificador pasado como argumento, en
-	 * alguna de sus variables o constantes.
-	 * @param id El identificador del t�rmino buscado.
-	 * @return true si contenemos el identificador de t�rmino buscado.
+	/** returns true if the object contains the identifier passed as argument, in
+	 * any of its variables or constants.
+	 * @param id The identifier of the term searched for.
+	 * @return true if we contain the searched term identifier.
 	 */
 	virtual bool hasTerm(int id) const { return false; };
 };

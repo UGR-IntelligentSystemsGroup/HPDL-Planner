@@ -8,7 +8,7 @@
 
 int VAR_COUNTER=0;
 
-//Variable para controlar la impresion
+// Variable to control printing
 extern bool PRINTING_BINDS;
 extern bool PRINTING_COMPARATIONGOAL;
 extern bool PRINTING_TASKSNETWORK;

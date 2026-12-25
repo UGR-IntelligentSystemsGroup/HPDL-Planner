@@ -1,11 +1,11 @@
 /**
  * @file hddl.cpp
- * @brief Frontend HDDL -> Domain/Problem (ver hddl.hh).
+ * @brief HDDL frontend -> Domain/Problem (see hddl.hh).
  *
- * Este fichero es la capa de "compilacion" del frontend: recorre el arbol de
- * expresiones S y construye los objetos internos del planificador llamando a la
- * misma API que usa la gramatica HPDL (Domain::addTask, addLiteral, TermTable,
- * CompoundTask/Method/TaskNetwork...). No hay texto intermedio ni reparseo.
+ * This file is the "compilation" layer of the frontend: it walks the tree of
+ * S expressions and builds the internal planner objects by calling the
+ * same API the HPDL grammar uses (Domain::addTask, addLiteral, TermTable,
+ * CompoundTask/Method/TaskNetwork...). There is no intermediate text or reparsing.
  */
 
 #include "input/hddl/hddl.hh"
@@ -57,7 +57,7 @@ using namespace sexp;
 namespace hddl {
 
 // ---------------------------------------------------------------------------
-// Diagnostico
+// Diagnostics
 // ---------------------------------------------------------------------------
 
 Diagnostics::Diagnostics(ostream * o) : out(o), errors(0), warnings(0) {}
@@ -75,7 +75,7 @@ void Diagnostics::warning(const std::string & msg) {
 }
 
 // ---------------------------------------------------------------------------
-// Utilidades del arbol
+// Tree utilities
 // ---------------------------------------------------------------------------
 
 namespace {
@@ -99,7 +99,7 @@ vector<const Node *> findSections(const vector<Node> & body, const string & kw) 
     return r;
 }
 
-/// Extrae los pares "clave :valor" de una seccion (metodo, :htn...).
+/// Extracts the "key :value" pairs of a section (method, :htn...).
 map<string, Node> fieldsOf(const Node & sec, size_t from) {
     map<string, Node> f;
     for (size_t i = from; i + 1 < sec.kids.size(); i++) {
@@ -115,7 +115,7 @@ struct TypedItem {
     TypedItem(const string & n, const string & t) : name(n), type(t) {}
 };
 
-/// Lista tipada PDDL: `?x ?y - tipo ?z - otro`.
+/// Typed PDDL list: `?x ?y - type ?z - other`.
 vector<TypedItem> typedPairs(const vector<Node> & items, size_t from) {
     vector<TypedItem> out;
     vector<string> pending;
@@ -165,7 +165,7 @@ bool isNumber(const Node & n) {
     return true;
 }
 
-/// Nombre valido en HPDL para un tipo (los guiones no valen como identificador).
+/// Valid HPDL name for a type (dashes are not valid as an identifier).
 string sanitize(const string & t) {
     string r(t);
     for (size_t i = 0; i < r.size(); i++)
@@ -174,7 +174,7 @@ string sanitize(const string & t) {
     return r;
 }
 
-/// Copia del arbol sustituyendo atomos segun `m`.
+/// Copy of the tree replacing atoms according to `m`.
 Node renameNode(const Node & n, const map<string, string> & m) {
     if (!n.list) {
         map<string, string>::const_iterator it = m.find(n.atom);
@@ -189,7 +189,7 @@ Node renameNode(const Node & n, const map<string, string> & m) {
 } // namespace
 
 // ---------------------------------------------------------------------------
-// Constructor
+// Builder
 // ---------------------------------------------------------------------------
 
 namespace {
@@ -202,21 +202,21 @@ public:
     TermTable * tt;
     Diagnostics * diag;
     int fileid;
-    /// id del predicado `same` si se ha sintetizado
+    /// id of the synthesized `same` predicate
     int sameId;
-    /// id de la accion `noop-empty` si algun metodo no tiene subtareas
+    /// id of the `noop-empty` action if some method has no subtasks
     int noopId;
-    /// tipos para los que se ha declarado `type_member_<tipo>`
+    /// types for which `type_member_<type>` has been declared
     vector<string> typeMemberTypes;
-    /// jerarquia de tipos (tipo -> supertipo) para los hechos del problema
+    /// type hierarchy (type -> supertype) for the problem facts
     map<string, string> typeParents;
-    /// constantes del dominio con su tipo (para las guardas del problema)
+    /// domain constants with their type (for the problem guards)
     vector<pair<string, string> > constTypes;
-    /// arbol de la precondicion de cada accion (para compilar :goal)
+    /// precondition tree of each action (to compile :goal)
     map<int, Node> actPre;
-    /// cache literal -> tarea `__goal_*` ya creada
+    /// cache literal -> already created `__goal_*` task
     map<string, int> achieverCache;
-    /// nombre de cada tarea `__goal_*` (el TaskHeader lo necesita como meta)
+    /// name of each `__goal_*` task (the TaskHeader needs it as meta)
     map<int, string> achieverName;
 
     Builder(Engine * e, Domain * d, Problem * p, Diagnostics * g, int fid)
@@ -224,21 +224,21 @@ public:
         tt = e->getTermTable();
     }
 
-    // --- simbolos ---------------------------------------------------------
+    // --- symbols ----------------------------------------------------------
     int newMeta(const string & name) {
         int mid = (int) dom->metainfo.size();
         dom->metainfo.push_back(new Meta(name.c_str(), 0, fileid));
         return mid;
     }
 
-    /// Meta de una cabecera de tarea (necesita `candidates` para la resolucion).
+    /// Meta of a task header (it needs `candidates` for resolution).
     int newMetaTH(const string & name) {
         int mid = (int) dom->metainfo.size();
         dom->metainfo.push_back(new MetaTH(name.c_str(), 0, fileid));
         return mid;
     }
 
-    /// Identificador del nombre (compartido por predicados, acciones y tareas).
+    /// Identifier of the name (shared by predicates, actions and tasks).
     int nameId(const string & name) {
         ldictionaryit it = SearchDictionary(&dom->ldictionary, name.c_str());
         if (it != dom->ldictionary.end())
@@ -248,7 +248,7 @@ public:
         return id;
     }
 
-    /// Crea una variable nueva y devuelve su clave de termino.
+    /// Creates a new variable and returns its term key.
     pkey makeVar(const string & name) {
         int mid = (int) dom->metainfo.size();
         VariableSymbol * v = new VariableSymbol(engine, -1, mid);
@@ -268,7 +268,7 @@ public:
         return dom->getModificableType(t->getId());
     }
 
-    /// Constante del problema/dominio (se registra una sola vez).
+    /// Constant of the problem/domain (registered only once).
     pkey constant(const string & name) {
         ConstantSymbol * existing = tt->getConstantFromName(name.c_str());
         if (existing)
@@ -280,8 +280,8 @@ public:
     }
 
     /**
-     * Tipos que declara el predicado `id` en la posicion `pos` (vacio si el
-     * predicado no existe o no declara tipo ahi).
+     * Types declared by predicate `id` at position `pos` (empty if the
+     * predicate does not exist or declares no type there).
      */
     vector<Type *> predicateTypes(int id, int pos) {
         vector<Type *> r;
@@ -301,7 +301,7 @@ public:
         return r;
     }
 
-    // --- ambito de variables ---------------------------------------------
+    // --- variable scope --------------------------------------------
     struct Scope {
         map<string, pkey> vars;
 
@@ -359,7 +359,7 @@ public:
     }
 
     Node rewriteEquality(const Node & n) {
-        // (= ?a ?b) entre objetos -> (same ?a ?b); con numeros se deja igual
+        // (= ?a ?b) between objects -> (same ?a ?b); with numbers it is left as is
         if (!n.list)
             return n;
         Node r = sexp::list();
@@ -413,16 +413,16 @@ public:
     }
 
     /**
-     * Una variable de la red de tareas que no aparece en la precondicion del
-     * metodo quedaria libre al expandir (el motor no renombra las locales), y
-     * al aplicar el efecto abortaria. Se ligan con guardas de tipo, igual que
-     * hace pandaPIparser.
+     * A task network variable that does not appear in the precondition of the
+     * method would be left free on expansion (the engine does not rename the
+     * locals), and applying the effect would abort. They are bound with type
+     * guards, just as pandaPIparser does.
      */
     void addTypeGuards(Goal ** pre, TaskNetwork * tn, const vector<pkey> & locals,
                        const set<int> & skip) {
         vector<Goal *> guards;
         set<int> done;
-        // 1) parametros propios del metodo: uno a uno, como pandaPIparser
+        // 1) the method's own parameters: one by one, like pandaPIparser
         for (size_t i = 0; i < locals.size(); i++) {
             if (!tt->isVariable(locals[i]) || done.count(locals[i].first))
                 continue;
@@ -438,7 +438,7 @@ public:
             g->addParameter(locals[i]);
             guards.push_back(g);
         }
-        // 2) variables que solo aparecen en la red de tareas
+        // 2) variables that only appear in the task network
         for (int i = 0; i < tn->getNumOfNodes(); i++) {
             const Task * t = tn->getTask(i);
             for (keylistcit k = t->parametersBegin(); k != t->parametersEnd(); k++) {
@@ -462,8 +462,8 @@ public:
         }
         if (guards.empty())
             return;
-        // las guardas van primero: es el orden que usa pandaPIparser y el que
-        // aprovecha mejor la restriccion de tipos al unificar
+        // the guards go first: it is the order pandaPIparser uses and the one that
+        // best exploits the type restriction when unifying
         AndGoal * ag = new AndGoal(engine);
         for (size_t i = 0; i < guards.size(); i++)
             ag->addGoalByRef(guards[i]);
@@ -480,9 +480,9 @@ public:
         }
         *pre = ag;
     }
-    // --- compilacion del :goal a red de tareas ----------------------------
+    // --- compilation of the :goal to a task network ------------------------
     /**
-     * Aplana un `(and ...)` en literales.
+     * Flattens an `(and ...)` into literals.
      */
     void flattenLiterals(const Node & n, vector<Node> * out) {
         if (!n.list || n.kids.empty())
@@ -496,9 +496,9 @@ public:
         out->push_back(n);
     }
 
-    /// Recorre un efecto recogiendo sus literales.
-    /// (dynamic_cast: los `isAndEffect()` de las subclases no son const y en un
-    /// puntero const se llamaria a la version base, que devuelve false.)
+    /// Walks an effect collecting its literals.
+    /// (dynamic_cast: the subclasses' `isAndEffect()` are not const and on a
+    /// const pointer the base version would be called, which returns false.)
     void collectLiteralEffects(const Effect * e, vector<const LiteralEffect *> * out) {
         if (!e)
             return;
@@ -515,7 +515,7 @@ public:
             diag->warning("efecto :forall no soportado al compilar el :goal");
     }
 
-    /// ¿Es un literal positivo atomico? (lo que se puede "lograr")
+    /// Is it a positive atomic literal? (what can be "achieved")
     bool isPositiveAtom(const Node & n) {
         if (!n.list || n.kids.empty() || n.kids[0].list)
             return false;
@@ -524,23 +524,23 @@ public:
                h != "imply" && h != "=" && h != "same";
     }
 
-    /// Clave canonica de un literal (para el cache y la deteccion de ciclos).
+    /// Canonical key of a literal (for the cache and cycle detection).
     string literalKey(const Node & n) { return sexp::lower(sexp::dump(n)); }
 
     /**
-     * Compila un objetivo PDDL a una red de tareas mediante regresion:
+     * Compiles a PDDL goal into a task network by regression:
      *
-     *   __goal_<k>_<pred>   se cumple con un metodo por accion que lo produce;
-     *                       ese metodo exige como subtareas las precondiciones
-     *                       positivas de la accion (que a su vez son
-     *                       `__goal_*`, recursivamente) y despues la accion.
+     *   __goal_<k>_<pred>   is satisfied by one method per action producing it;
+     *                       that method requires as subtasks the positive
+     *                       preconditions of the action (which are in turn
+     *                       `__goal_*`, recursively) and then the action.
      *
-     * Ademas cada tarea tiene un metodo `already` (precondicion = el propio
-     * literal, sin subtareas) para el caso de que ya se cumpla.
+     * In addition each task has an `already` method (precondition = the literal
+     * itself, no subtasks) for the case where it already holds.
      *
-     * Los literales negativos de una precondicion no se pueden "lograr": se
-     * dejan como condicion del metodo. `chain` evita ciclos; `depth` acota la
-     * recursion (si se pasa, la precondicion se deja como condicion normal).
+     * Negative literals of a precondition cannot be "achieved": they are
+     * left as a method condition. `chain` avoids cycles; `depth` bounds the
+     * recursion (if exceeded, the precondition is left as a normal condition).
      */
     int achieverFor(const Node & lit, set<string> * chain, int depth) {
         if (!isPositiveAtom(lit) || depth > 6)
@@ -550,7 +550,7 @@ public:
         if (cached != achieverCache.end())
             return cached->second;
         if (chain->count(key))
-            return -1; // ciclo: no se genera achiever para este literal
+            return -1; // cycle: no achiever is generated for this literal
 
         const Node & headNode = lit;
         string pname = headNode.kids[0].atom;
@@ -563,9 +563,9 @@ public:
         for (size_t a = 1; a < headNode.kids.size(); a++) {
             if (headNode.kids[a].list)
                 return -1;
-            // un subobjetivo con variables libres (p.ej. `(on ?x b)` sacado de
-            // la precondicion de otra accion) no es un objetivo concreto: se
-            // deja como condicion y lo ligan las guardas de tipo
+            // a subgoal with free variables (e.g. `(on ?x b)` taken from
+            // the precondition of another action) is not a concrete goal: it is
+            // left as a condition and is bound by the type guards
             if (isVariableName(headNode.kids[a].atom))
                 return -1;
             gargs.push_back(constant(headNode.kids[a].atom));
@@ -576,13 +576,13 @@ public:
         string tname = tn.str();
         int tid = nameId(tname);
         CompoundTask * ct = new CompoundTask(engine, tid, newMeta(tname));
-        // se marca antes de bajar para cortar la recursion
+        // it is marked before going down to cut the recursion
         achieverCache[key] = tid;
         achieverName[tid] = tname;
 
         chain->insert(key);
 
-        // --- metodo "ya se cumple" ----------------------------------------
+        // --- "already holds" method ----------------------------------------
         {
             Scope sc;
             Goal * pre = goal(headNode, &sc);
@@ -596,7 +596,7 @@ public:
             ct->addMethod(m);
         }
 
-        // --- un metodo por accion que produce el literal -------------------
+        // --- one method per action producing the literal -------------------
         tasktablecit it, e = dom->getEndTask();
         for (it = dom->getBeginTask(); it != e; ++it) {
             Task * t = (*it).second;
@@ -610,7 +610,7 @@ public:
                 if (!le->getPol() || le->getId() != pid || le->sizep() != (int) gargs.size())
                     continue;
 
-                // ligar parametros del efecto con los del objetivo
+                // bind the effect parameters with those of the goal
                 Unifier u(engine);
                 map<string, string> rename;
                 bool compatible = true;
@@ -629,7 +629,7 @@ public:
                 if (!compatible)
                     continue;
 
-                // precondicion de la accion: positivos -> subtareas
+                // precondition of the action: positives -> subtasks
                 vector<int> subs;
                 vector<Node> conds;
                 map<int, Node>::const_iterator ap = actPre.find(act->getId());
@@ -682,7 +682,7 @@ public:
                 int aidx = tnw->addTask(ah);
                 idx.push_back(aidx);
                 for (size_t s = 0; s + 1 < idx.size(); s++)
-                    tnw->link(idx[s], aidx); // subobjetivos antes que la accion
+                    tnw->link(idx[s], aidx); // subgoals before the action
                 tnw->fixTaskNetwork();
 
                 vector<pkey> noLocals;
@@ -700,7 +700,7 @@ public:
         return tid;
     }
 
-    /// Compila el `:goal` completo a una red de tareas (paralela).
+    /// Compiles the whole `:goal` into a task network (parallel).
     TaskNetwork * compileGoal(const Node & goalNode) {
         vector<Node> lits;
         flattenLiterals(goalNode, &lits);
@@ -750,19 +750,19 @@ public:
         sameId = id;
     }
 
-    /// true si el literal es el `same` sintetizado (o una comparacion de objetos).
+    /// true if the literal is the synthesized `same` (or an object comparison).
     bool isSameLiteral(const Node & n) {
         return n.list && !n.kids.empty() && !n.kids[0].list && n.kids[0].atom == "same";
     }
 
     /**
-     * Declara `(type_member_<tipo> ?v - object)` y devuelve su id.
+     * Declares `(type_member_<type> ?v - object)` and returns its id.
      *
-     * El motor liga las variables locales de un metodo solo a traves de su
-     * precondicion (no las renombra al expandir), asi que una variable que no
-     * aparezca en ningun literal quedaria libre y el efecto no se podria
-     * aplicar. Estas guardas la ligan a las constantes de su tipo, que es lo
-     * mismo que hace pandaPIparser al aplanar HDDL.
+     * The engine binds the local variables of a method only through its
+     * precondition (it does not rename them on expansion), so a variable that
+     * appears in no literal would be left free and the effect could not be
+     * applied. These guards bind it to the constants of its type, which is
+     * the same thing pandaPIparser does when flattening HDDL.
      */
     int typeMemberId(const string & type) {
         string name = "type_member_" + sanitize(type);
@@ -776,12 +776,12 @@ public:
         return id;
     }
 
-    // --- efectos ----------------------------------------------------------
+    // --- effects ----------------------------------------------------------
     /**
-     * Construye un literal de efecto (o de estado inicial). Devuelve el tipo
-     * concreto para no tener que convertir entre bases (`Effect` y `Literal`
-     * son bases distintas de LiteralEffect y un C-cast entre ellas NO ajusta
-     * el puntero: leeria memoria desplazada).
+     * Builds an effect literal (or an initial state one). It returns the
+     * concrete type to avoid having to cast between bases (`Effect` and `Literal`
+     * are different bases of LiteralEffect and a C-cast between them does NOT
+     * adjust the pointer: it would read shifted memory).
      */
     LiteralEffect * makeLiteral(const Node & lit, Scope * sc, bool polarity) {
         if (!lit.list || lit.kids.empty())
@@ -806,7 +806,7 @@ public:
         return le;
     }
 
-    /// Literal de `:init` (o del predicado sintetizado `same`).
+    /// Literal of `:init` (or of the synthesized `same` predicate).
     Literal * initialLiteral(const Node & lit, Scope * sc) {
         Node n = lit;
         bool polarity = true;
@@ -847,7 +847,7 @@ public:
         return makeLiteral(*lit, sc, polarity);
     }
 
-    // --- redes de tareas --------------------------------------------------
+    // --- task networks ----------------------------------------------------
     struct Subtask {
         string id;
         string label;
@@ -856,8 +856,8 @@ public:
     };
 
     /**
-     * Recorre una lista de subtareas. `:subtasks (and (id (t ...)) ...)` o la
-     * forma abreviada `(t ?x)`.
+     * Walks a list of subtasks. `:subtasks (and (id (t ...)) ...)` or the
+     * abbreviated form `(t ?x)`.
      */
     vector<Subtask> subtasks(const Node & section, Scope * sc) {
         vector<Node> body;
@@ -869,7 +869,7 @@ public:
         else if (body.size() == 1 && body[0].list && head(body[0]) == "and")
             body.assign(body[0].kids.begin() + 1, body[0].kids.end());
 
-        // forma abreviada: `:subtasks (tarea ?x ?y)`
+        // abbreviated form: `:subtasks (task ?x ?y)`
         if (!body.empty() && !body[0].list) {
             Subtask st;
             st.label = body[0].atom;
@@ -891,7 +891,7 @@ public:
             const Node * atom = &item;
             Node inner;
             Subtask st;
-            // (id (tarea ...)) frente a (tarea ...)
+            // (id (task ...)) versus (task ...)
             if (item.kids.size() >= 2 && item.kids[1].list && !item.kids[0].list) {
                 st.id = item.kids[0].atom;
                 inner = item.kids[1];
@@ -930,7 +930,7 @@ public:
         return pairs;
     }
 
-    /// Accion vacia para metodos sin subtareas (el motor no expande una red vacia).
+    /// Empty action for methods without subtasks (the engine does not expand an empty network).
     int noopActionId() {
         if (noopId >= 0)
             return noopId;
@@ -938,7 +938,7 @@ public:
         PrimitiveTask * t = new PrimitiveTask(engine, noopId, newMeta("noop-empty"));
         t->setPrecondition(0);
         t->setEffect(0);
-        // inline: no debe aparecer en el plan (solo rellena redes vacias)
+        // inline: it must not appear in the plan (it only fills empty networks)
         t->setInline();
         dom->addTask(t);
         return noopId;
@@ -969,7 +969,7 @@ public:
         vector<Subtask> subs = subtasks(section, sc);
 
         if (subs.empty()) {
-            // metodo sin subtareas: el motor no sabe expandir una red vacia
+            // method without subtasks: the engine cannot expand an empty network
             TaskNetwork * tn = new TaskNetwork(engine);
             TaskHeader * th = new TaskHeader(engine, noopActionId(), newMetaTH("noop-empty"));
             tn->addTask(th);
@@ -1018,7 +1018,7 @@ public:
         return tn;
     }
 
-    // --- dominio ----------------------------------------------------------
+    // --- domain -----------------------------------------------------------
     void buildTypes(const Node * sec, vector<string> * order,
                     map<string, string> * parents) {
         if (!sec)
@@ -1031,7 +1031,7 @@ public:
             (*order).push_back(tp[i].name);
             (*parents)[tp[i].name] = tp[i].type.empty() ? "object" : tp[i].type;
         }
-        // supertipos citados sin declarar
+        // supertypes mentioned but not declared
         for (size_t i = 0; i < order->size(); i++) {
             string p = (*parents)[(*order)[i]];
             if (sexp::lower(p) == "object")
@@ -1048,7 +1048,7 @@ public:
             if (sub && sup && sub != sup)
                 dom->setSuperType(sub, sup);
         }
-        // tabla de herencia: la usan las unificaciones con tipos (isSubType)
+        // inheritance table: used by the unifications with types (isSubType)
         dom->buildTypeRelations();
         typeParents = *parents;
     }
@@ -1085,8 +1085,8 @@ public:
         (void) parents;
     }
 
-    /// Declaracion de tipos para constantes/objetos: registra las referencias
-    /// inversas que usan forall/exists.
+    /// Type declaration for constants/objects: registers the inverse
+    /// references used by forall/exists.
     void typeConstants(const vector<pkey> & keys, const vector<string> & types) {
         vector<ConstantSymbol *> syms;
         for (size_t i = 0; i < keys.size(); i++) {
@@ -1118,7 +1118,7 @@ public:
         vector<TypedItem> items = typedPairs(sec->kids, 1);
         size_t i = 0;
         while (i < items.size()) {
-            // agrupa los consecutivos que comparten tipo
+            // groups the consecutive ones sharing a type
             vector<string> names;
             string t = items[i].type;
             while (i < items.size() && items[i].type == t) {
@@ -1177,7 +1177,7 @@ public:
     }
 
     void buildTasks(const vector<Node> & body) {
-        // 1) cabeceras y parametros
+        // 1) headers and parameters
         map<string, CompoundTask *> tasks;
         vector<const Node *> decls = findSections(body, ":task");
         for (size_t i = 0; i < decls.size(); i++) {
@@ -1185,7 +1185,7 @@ public:
             string name = sec.kids.size() > 1 ? sec.kids[1].atom : "";
             if (tasks.count(name))
                 continue;
-            // una accion primitiva con el mismo nombre es un error de dominio
+            // a primitive action with the same name is a domain error
             CompoundTask * ct = new CompoundTask(engine, nameId(name), newMeta(name));
             map<string, Node> f = fieldsOf(sec, 2);
             map<string, Node>::const_iterator pit = f.find(":parameters");
@@ -1206,7 +1206,7 @@ public:
             tasks[name] = ct;
         }
 
-        // 2) metodos: se agrupan por la tarea de su :task
+        // 2) methods: they are grouped by the task of their :task
         struct PendingMethod {
             string mname;
             Method * method;
@@ -1233,19 +1233,19 @@ public:
             CompoundTask * ct = tasks[tname];
 
             Method * m = new Method(engine, newMeta(mname), ct);
-            // los parametros de la tarea ya estan en el metodo (renombrados)
+            // the task parameters are already in the method (renamed)
             KeyList base = *m->getParameters();
 
             Scope sc;
-            // argumentos del :task -> parametros de la tarea
+            // :task arguments -> task parameters
             for (size_t pos = 0; pos + 1 < taskHead.kids.size() && pos < base.size(); pos++) {
                 const Node & arg = taskHead.kids[pos + 1];
                 if (!arg.list && isVariableName(arg.atom))
                     sc.vars[arg.atom] = base[pos];
             }
-            // parametros propios del metodo (los que no aporta la tarea)
+            // the method's own parameters (those the task does not provide)
             vector<pkey> locals;
-            // los de la tarea ya estan ligados: no necesitan guarda
+            // the task ones are already bound: they do not need a guard
             set<int> taskParams;
             for (size_t i = 0; i < base.size(); i++)
                 taskParams.insert(base[i].first);
@@ -1258,10 +1258,10 @@ public:
                     pkey v = makeVar(ps[k].name);
                     sc.vars[ps[k].name] = v;
                     locals.push_back(v);
-                    // NO se anaden como parametros del metodo: en HPDL los
-                    // parametros del metodo son los de su tarea y el motor
-                    // empareja ambas listas posicion a posicion. Las variables
-                    // propias del metodo viven solo en su red/precondicion.
+                    // They are NOT added as method parameters: in HPDL the
+                    // method parameters are those of its task and the engine
+                    // matches both lists position by position. The method's own
+                    // variables live only in its network/precondition.
                     if (!ps[k].type.empty() && sexp::lower(ps[k].type) != "object") {
                         vector<Type *> ts;
                         Type * t = dom->getModificableType(ps[k].type.c_str());
@@ -1290,7 +1290,7 @@ public:
 };
 
 // ---------------------------------------------------------------------------
-// Goals (fuera de la clase para poder recursar con varios tipos)
+// Goals (outside the class so it can recurse with several types)
 // ---------------------------------------------------------------------------
 
 Goal * Builder::goal(const Node & original, Scope * sc) {
@@ -1301,7 +1301,7 @@ Goal * Builder::goal(const Node & original, Scope * sc) {
 
     if (h == "same" || (h == "=" && n.kids.size() == 3 && !isNumber(n.kids[1]) &&
                         !isNumber(n.kids[2]))) {
-        // igualdad entre objetos: se declara `same` y se usa como literal
+        // equality between objects: `same` is declared and used as a literal
         ensureSamePredicate();
         Node same = n;
         same.kids[0] = sexp::atom("same");
@@ -1381,7 +1381,7 @@ Goal * Builder::goal(const Node & original, Scope * sc) {
     }
     if (h == "=" || h == "!=" || h == "<>" || h == "<" || h == "<=" || h == ">" || h == ">=") {
         if (h == "=" || h == "same") {
-            // igualdad entre objetos: se declara `same` y se deja como literal
+            // equality between objects: `same` is declared and left as a literal
             ensureSamePredicate();
             Node same = n;
             same.kids[0] = sexp::atom("same");
@@ -1400,7 +1400,7 @@ Goal * Builder::goal(const Node & original, Scope * sc) {
 } // namespace
 
 // ---------------------------------------------------------------------------
-// API publica
+// Public API
 // ---------------------------------------------------------------------------
 
 bool readWholeFile(const char * fileName, std::string * content) {
@@ -1448,8 +1448,8 @@ bool looksLike(const std::string & text) {
     }
     if (findSection(body, ":htn"))
         return true;
-    // un (:goal ...) en el problema indica PDDL/HDDL clasico: HPDL usa
-    // (:tasks-goal ...) y rechaza el goal plano
+    // a (:goal ...) in the problem indicates classic PDDL/HDDL: HPDL uses
+    // (:tasks-goal ...) and rejects the plain goal
     if (findSection(body, ":goal"))
         return true;
     if (findSection(body, ":method"))
@@ -1506,11 +1506,11 @@ bool loadDomain(const std::string & text, const std::string & origin, Domain * d
     b.buildActions(body);
     b.buildTasks(body);
 
-    // requisitos: el motor solo necesita saber que hay HTN
+    // requirements: the engine only needs to know there is HTN
     domain->addRequirement("strips");
     domain->addRequirement(":htn-expansion");
 
-    // comprobacion de redes, igual que hace la gramatica HPDL
+    // network checking, the same as the HPDL grammar does
     bool changes = true;
     while (changes) {
         changes = false;
@@ -1568,7 +1568,7 @@ bool loadProblem(const std::string & text, const std::string & origin, Problem *
     Engine * engine = problem->getEngine();
     Domain * dom = engine->getDomain();
     Builder b(engine, dom, problem, diag, (int) engine->getAPI()->files.size());
-    // recuperar las precondiciones del dominio (hacen falta para compilar :goal)
+    // recover the domain preconditions (needed to compile :goal)
     for (size_t a = 0; a < info.actionPreconditions.size(); a++) {
         vector<Node> forms;
         string perr;
@@ -1576,7 +1576,7 @@ bool loadProblem(const std::string & text, const std::string & origin, Problem *
             b.actPre[info.actionPreconditions[a].first] = forms[0];
     }
 
-    // --- objetos -----------------------------------------------------------
+    // --- objects -----------------------------------------------------------
     const Node * objSec = findSection(body, ":objects");
     vector<TypedItem> objects;
     if (objSec)
@@ -1599,7 +1599,7 @@ bool loadProblem(const std::string & text, const std::string & origin, Problem *
         b.typeConstants(keys, types);
     }
 
-    // --- estado inicial ----------------------------------------------------
+    // --- initial state -----------------------------------------------------
     const Node * initSec = findSection(body, ":init");
     if (initSec) {
         for (size_t k = 1; k < initSec->kids.size(); k++) {
@@ -1613,11 +1613,11 @@ bool loadProblem(const std::string & text, const std::string & origin, Problem *
         }
     }
 
-    // --- objetivo ----------------------------------------------------------
-    // Dos formas de decir que hay que hacer:
-    //   (:htn :tasks ...)  red de tareas (lo nativo de HTN)
-    //   (:goal (and ...))  objetivo PDDL, que se compila a una red de tareas
-    //                      con una tarea `__goal_<predicado>` por literal
+    // --- goal --------------------------------------------------------------
+    // Two ways of stating what has to be done:
+    //   (:htn :tasks ...)  task network (the native HTN one)
+    //   (:goal (and ...))  PDDL goal, which is compiled to a task network
+    //                      with one `__goal_<predicate>` task per literal
     const Node * htn = findSection(body, ":htn");
     const Node * goalSec = findSection(body, ":goal");
     TaskNetwork * goalNet = 0;
@@ -1644,8 +1644,8 @@ bool loadProblem(const std::string & text, const std::string & origin, Problem *
         goalNet = b.compileGoal(g);
         if (!goalNet)
             return false;
-        // las tareas __goal_* se han creado ahora: hay que resolver sus
-        // candidatos (equivalente al preprocesamiento que hace loadDomain)
+        // the __goal_* tasks have just been created: their candidates must be
+        // resolved (equivalent to the preprocessing loadDomain does)
         bool ch = true;
         while (ch) {
             ch = false;
@@ -1668,9 +1668,9 @@ bool loadProblem(const std::string & text, const std::string & origin, Problem *
         return false;
     }
 
-    // --- hechos de las guardas de tipo -------------------------------------
-    // Se generan despues de montar el objetivo porque compilar un :goal puede
-    // introducir guardas nuevas (dominios sin metodos, solo acciones).
+    // --- type guard facts ------------------------------------------------
+    // They are generated after building the goal because compiling a :goal may
+    // introduce new guards (domain without methods, only actions).
     vector<TypedItem> terms = objects;
     for (size_t k = 0; k < info.constants.size(); k++)
         terms.push_back(TypedItem(info.constants[k].first, info.constants[k].second));
@@ -1703,7 +1703,7 @@ bool loadProblem(const std::string & text, const std::string & origin, Problem *
         }
     }
 
-    // --- igualdad entre objetos -------------------------------------------
+    // --- equality between objects ----------------------------------------
     if (SearchDictionary(&dom->ldictionary, "same") != dom->ldictionary.end()) {
         int id = SearchDictionary(&dom->ldictionary, "same")->second;
         for (size_t k = 0; k < terms.size(); k++) {

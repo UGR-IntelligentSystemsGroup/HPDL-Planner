@@ -5,13 +5,13 @@
 #include "core/domain/domain.hh"
 #include "input/papi.hh"
 
-//Variable para controlar la impresion
+//Variable to control the printing
 extern bool PRINTING_TASKSNETWORK;
 
 bool LAST_TASK_PRINT_SEC = false;
 
 TaskNetwork::TaskNetwork(Engine * e) : SessionObject(e) {
-    // crear los 0s s�mbolos de inicio y de fin
+    // create the 0 start and end symbols
     succ.push_back(new vector<int> );
     pred.push_back(new vector<int> );
 }
@@ -25,8 +25,8 @@ TaskNetwork::TaskNetwork(Engine * e, Task * t) : SessionObject(e) {
     backtracking.push_back(false);
     succ.push_back(new vector<int> );
     pred.push_back(new vector<int> );
-    // la sucesora de la 0 es la 1 la nueva tarea
-    // insertada
+    // the successor of 0 is 1, the newly inserted
+    // task
     succ[0]->push_back(1);
     succ[1]->push_back(0);
     pred[1]->push_back(0);
@@ -35,20 +35,20 @@ TaskNetwork::TaskNetwork(Engine * e, Task * t) : SessionObject(e) {
 
 TaskNetwork::TaskNetwork(Engine * e, vector<Task *> * vt, bool parallel) : SessionObject(e) {
     if (parallel) {
-        // se crean las estructuras para mantener el 0
+        // the structures to keep the 0 are created
         succ.push_back(new vector<int> );
         pred.push_back(new vector<int> );
 
-        // se a�aden las tareas desde el vector.
+        // the tasks from the vector are added.
         for_each(vt->begin(), vt->end(), AddV<Task> (&tasklist));
 
-        // como son paralelas todas parten del 0
-        // y llegan hasta el 0
+        // since they are parallel they all start at 0
+        // and reach 0
         int s = tasklist.size();
         for (int i = 1; i <= s; i++) {
             succ[0]->push_back(i);
             pred[0]->push_back(i);
-            // crear las estructuras de datos
+            // create the data structures
             succ.push_back(new vector<int> );
             pred.push_back(new vector<int> );
             succ[i]->push_back(0);
@@ -58,8 +58,8 @@ TaskNetwork::TaskNetwork(Engine * e, vector<Task *> * vt, bool parallel) : Sessi
         inmediate.insert(inmediate.end(), s, false);
         backtracking.insert(backtracking.end(), s, false);
     } else {
-        // en el caso de que sean secuenciales unas se colocan detr�s de
-        // las otras
+        // if they are sequential, some are placed behind
+        // the others
         for_each(vt->begin(), vt->end(), AddV<Task> (&tasklist));
         int s = tasklist.size();
         for (int i = 0; i <= s; i++) {
@@ -78,10 +78,6 @@ TaskNetwork::TaskNetwork(Engine * e, vector<Task *> * vt, bool parallel) : Sessi
         inmediate.insert(inmediate.end(), s, false);
         backtracking.insert(backtracking.end(), s, false);
     }
-    /*cerr << "Sucesores: " << endl;
-    printTable(&succ);
-    cerr << "Predecesores: " << endl;
-    printTable(&pred);*/
 }
 
 struct CloneVINT {
@@ -108,7 +104,7 @@ TaskNetwork::TaskNetwork(Engine * e, const TaskNetwork * other) : SessionObject(
     for_each(other->pred.begin(), other->pred.end(), CloneVINT(&pred));
     for_each(other->constraintref.begin(), other->constraintref.end(),
             CloneVINT(&constraintref));
-    // ahora las restricciones
+    // now the constraints
     for_each(other->tconstraints.begin(), other->tconstraints.end(), CloneVCT(
             &tconstraints));
 }
@@ -128,23 +124,18 @@ struct UnaryAdd {
 };
 
 void TaskNetwork::join(TaskNetwork * other) {
-    /*cerr << "JOINING-------------------------" << endl;
-    this->printDebug(&cerr);
-    cerr << "--------------------------------" << endl;
-    other->printDebug(&cerr);
-    cerr << "--------------------------------" << endl;*/
-    // unimos dos redes de tareas de forma secuencial
-    // El punto de fin de this, se convierte en el punto de inicio de other.
-    // El punto de fin de this ser� el nuevo punto de fin.
+    // we join two task networks sequentially
+    // The end point of this becomes the start point of other.
+    // The end point of this will be the new end point.
 
-    // guardo el tama�o antes de hacer la uni�n.
+    // I save the size before doing the join.
     int s = tasklist.size();
-    // copio la lista de tareas de other en this.
+    // I copy the task list of other into this.
     for_each(other->tasklist.begin(), other->tasklist.end(), AddV<Task> (
             &tasklist));
 
-    // Copiamos reajustando los �ndices los predecesores y los
-    // sucesores de other en this. Exceptuando la marca de tarea inicial/final.
+    // We copy, readjusting the indices, the predecessors and
+    // successors of other into this. Except the initial/final task mark.
     intvit i, e;
     vector<vector<int> *>::iterator j, je;
 
@@ -170,13 +161,13 @@ void TaskNetwork::join(TaskNetwork * other) {
                 pred.back()->push_back(0);
     }
 
-    // Los predecesores en this de 0 (la marca final) van a tener ahora como
-    // sucesores las tareas iniciales de other (succesores de 0 marca inicial)
-    // (El 0 actua tanto como marca de inicio como de f�n interpretandose seg�n
-    // hablemos de los predecesores o de los sucesores).
+    // The predecessors in this of 0 (the end mark) will now have as
+    // successors the initial tasks of other (successors of 0, the start mark)
+    // (0 acts both as start and as end mark, being interpreted according
+    // to whether we speak of predecessors or successors).
     //
-    // Tambi�n ocurre a la inversa los predecesores de las tareas iniciales de
-    // other ahora son las tareas finales de this.
+    // The reverse also happens: the predecessors of the initial tasks of
+    // other are now the final tasks of this.
     intvit k, oe;
     e = pred[0]->end();
     oe = other->succ[0]->end();
@@ -185,34 +176,34 @@ void TaskNetwork::join(TaskNetwork * other) {
     }
 
     for (i = pred[0]->begin(); i != e; i++) {
-        // preparamos las e.d, borramos los enlaces anteriores
+        // we prepare the d.s., we delete the previous links
         succ[(*i)]->clear();
 
-        // realizamos los nuevos enlaces
+        // we make the new links
         for (k = other->succ[0]->begin(); k != oe; k++) {
             succ[(*i)]->push_back((*k) + s);
             pred[(*k) + s]->push_back((*i));
         }
     }
 
-    // Los sucesores de la tarea inicial siguen siendo los mismos
-    // pero no los predecesores de la tarea final
+    // The successors of the initial task remain the same
+    // but not the predecessors of the final task
     pred[0]->clear();
     e = other->pred[0]->end();
     for (i = other->pred[0]->begin(); i != e; i++) {
         pred[0]->push_back((*i) + s);
     }
 
-    // copiamos otras estructuras auxiliares, la lista de invalidos
-    // y la lista de inmediates
+    // we copy other auxiliary structures, the invalid list
+    // and the immediate list
     invalid.insert(invalid.end(), other->invalid.begin(), other->invalid.end());
     inmediate.insert(inmediate.end(), other->inmediate.begin(),
             other->inmediate.end());
 
     backtracking.insert(backtracking.end(), other->backtracking.begin(),
             other->backtracking.end());
-    // limpiamos las estructuras de datos de other, para evitar que se borren
-    // estructuras de datos que yo estoy utilizando
+    // we clean the data structures of other, to avoid deleting
+    // data structures that I am using
     other->tasklist.clear();
     for_each(other->succ.begin(), other->succ.end(), DeleteVector<int> ());
     other->succ.clear();
@@ -231,37 +222,31 @@ void TaskNetwork::join(TaskNetwork * other) {
             other->tconstraints.end());
     other->tconstraints.clear();
 
-    //this->printDebug(&cerr);
 }
 
 void TaskNetwork::merge(TaskNetwork * other) {
-    /*cerr << "MERGING-------------------------" << endl;
-    this->printDebug(&cerr);
-    cerr << "--------------------------------" << endl;
-    other->printDebug(&cerr);
-    cerr << "--------------------------------" << endl;*/
     intvit i, e;
     int s = tasklist.size();
     for_each(other->tasklist.begin(), other->tasklist.end(), AddV<Task> (
             &tasklist));
 
-    // Hay que unir dos redes de tareas de forma paralela.
-    // Por lo tanto hay que unir sus puntos de inicio y de fin
-    // marcados por la tarea con id 0
+    // Two task networks must be joined in parallel.
+    // Therefore their start and end points must be joined
+    // marked by the task with id 0
     //
-    // Copiamos, reajustando los �ndices, los succesores de la tarea inicial
-    // de la tarea con la que nos vamos a unir
+    // We copy, readjusting the indices, the successors of the initial task
+    // of the task network we are joining with
     e = other->succ[0]->end();
     for (i = other->succ[0]->begin(); i != e; i++)
         succ[0]->push_back(s + *i);
 
-    // y los predecesores de la tarea final
+    // and the predecessors of the final task
     e = other->pred[0]->end();
     for (i = other->pred[0]->begin(); i != e; i++)
         pred[0]->push_back(s + *i);
 
-    // ahora copiamos el resto de enlaces reajustando
-    // los �ndices
+    // now we copy the rest of the links readjusting
+    // the indices
     vector<vector<int> *>::iterator j, je;
 
     je = other->succ.end();
@@ -286,8 +271,8 @@ void TaskNetwork::merge(TaskNetwork * other) {
                 pred.back()->push_back(0);
     }
 
-    // copiamos otras estructuras auxiliares, la lista de invalidos
-    // y la lista de inmediates
+    // we copy other auxiliary structures, the invalid list
+    // and the immediate list
     invalid.insert(invalid.end(), other->invalid.begin(), other->invalid.end());
     inmediate.insert(inmediate.end(), other->inmediate.begin(),
             other->inmediate.end());
@@ -295,8 +280,8 @@ void TaskNetwork::merge(TaskNetwork * other) {
     backtracking.insert(backtracking.end(), other->backtracking.begin(),
             other->backtracking.end());
 
-    // limpiamos las estructuras de datos de other, para evitar que se borren
-    // estructuras de datos que yo estoy utilizando
+    // we clean the data structures of other, to avoid deleting
+    // data structures that I am using
     other->tasklist.clear();
     for_each(other->succ.begin(), other->succ.end(), DeleteVector<int> ());
     other->succ.clear();
@@ -315,7 +300,6 @@ void TaskNetwork::merge(TaskNetwork * other) {
             other->tconstraints.end());
     other->tconstraints.clear();
 
-    //this->printDebug(&cerr);
 }
 
 TaskNetwork::~TaskNetwork(void) {
@@ -367,14 +351,8 @@ void TaskNetwork::replacePrimitive(int indexTask, PrimitiveTask * task,
     assert(deleted != 0);
     assert(indexTask < getNumOfNodes() && indexTask >= 0);
 
-    //cerr << "Profundidad:" << pred.size() << endl;
-    //cerr << "Primitiva AAAAAAAAAAAAAAAAANNNNNNNNNNNNNNNNNNNNNNNNNTTTTTTTTTTTTTTTTTTTTTTTTTTEEEEEEEEEEEEEEEESSSSSSSSSSSSSS" << endl;
-    //printDebug(&cerr);
-    //comprobarEstructura();
-    //cerr << "Sustituyendo: " << indexTask +1 << " por primitiva."<< endl;
-    //task->printHead(&cerr);
 
-    // se inserta la nueva tarea y se abre espacio para la estructura de datos
+    // the new task is inserted and space is opened for the data structure
     tasklist.push_back(task);
 
     invalid.push_back(false);
@@ -382,7 +360,6 @@ void TaskNetwork::replacePrimitive(int indexTask, PrimitiveTask * task,
     backtracking.push_back(false);
     succ.push_back(new vector<int> );
     pred.push_back(new vector<int> );
-    //cerr << "Invalidando:" << indexTask << endl;
     invalid[indexTask] = true;
 
     indexTask++;
@@ -392,25 +369,23 @@ void TaskNetwork::replacePrimitive(int indexTask, PrimitiveTask * task,
     intvit e = succ[indexTask]->end();
 
     for (i = succ[indexTask]->begin(); i != e; i++) {
-        // se copia en los sucesores de la nueva entrada
-        // los succesores de indexTask
+        // the successors of indexTask are copied
+        // into the successors of the new entry
         v->push_back(*i);
         ee = pred[(*i)]->end();
-        // sustituimos las aparaciones de indexTask en los
-        // predecesores de los sucesores de indexTask por
-        // la nueva entrada
+        // we replace the appearances of indexTask in the
+        // predecessors of the successors of indexTask by
+        // the new entry
         for (j = pred[(*i)]->begin(); j != ee; j++)
             if ((*j) == indexTask) {
                 (*j) = offset;
                 added->push_back(make_pair(true, make_pair((*i), offset)));
-                //cerr << "Deleted:" << " true " << (*i) << " " <<  offset << endl;
                 deleted->push_back(make_pair(true, make_pair((*i), indexTask)));
-                //cerr << "Deleted:" << " true " << (*i) << " " << indexTask << endl;
                 break;
             }
     }
 
-    // el proceso sim�trico
+    // the symmetric process
     v = pred[offset];
     e = pred[indexTask]->end();
     for (i = pred[indexTask]->begin(); i != e; i++) {
@@ -420,15 +395,13 @@ void TaskNetwork::replacePrimitive(int indexTask, PrimitiveTask * task,
             if ((*j) == indexTask) {
                 (*j) = offset;
                 added->push_back(make_pair(false, make_pair((*i), offset)));
-                //cerr << "Added:" << " false " << (*i) << " " << offset << endl;
                 deleted->push_back(make_pair(false, make_pair((*i), indexTask)));
-                //cerr << "Deleted:" << " false " << (*i) << " " << indexTask << endl;
                 break;
             }
     }
 
-    // los sucesores de la tarea primitiva
-    // pasan a ser nuevos objetivos a resolver. Se introducen en la agenda.
+    // the successors of the primitive task
+    // become new goals to solve. They are inserted into the agenda.
 
     intvrcit ai, ae;
 
@@ -438,10 +411,6 @@ void TaskNetwork::replacePrimitive(int indexTask, PrimitiveTask * task,
             agenda->push_back(make_pair((*ai) - 1, backtracking[(*ai) - 1]));
     }
 
-    //cerr << "Profundidad:" << pred.size() << endl;
-    //cerr << "Primitiva DEEEEEEEEEEEEEEEEEEEEESSSSSSSSSSSSSSSSSSSSSSSSPPPPPPPPPPPPPPPPPPPPUUUUUUUUUUESSSSSSSSSSSSS" << endl;
-    //printDebug(&cerr);
-    //comprobarEstructura();
 }
 
 void TaskNetwork::replaceTN(int indexTask, TaskNetwork * newTN, vector<pair<
@@ -452,34 +421,17 @@ void TaskNetwork::replaceTN(int indexTask, TaskNetwork * newTN, vector<pair<
     tasklistcit e = newTN->getEndTask();
     tasklistcit i;
 
-    // Se a�aden las nuevas tareas, observar que no se clonan.
-    // ESTA FUNCION ESTA PENSADA PARA APLICARSE A LA RED DE TAREAS QUE
-    // REPRESENTA EL PLAN, NO PARA LAS REDES DE TAREAS CONTENIDAS EN
-    // LOS METODOS.
+    // The new tasks are added, note that they are not cloned.
+    // THIS FUNCTION IS MEANT TO BE APPLIED TO THE TASK NETWORK THAT
+    // REPRESENTS THE PLAN, NOT TO THE TASK NETWORKS CONTAINED IN
+    // THE METHODS.
     int oldsize = tasklist.size();
-
-    //cerr << "Profundidad:" << pred.size() << endl;
-    //cerr << "AAAAAAAAAAAAAAAAANNNNNNNNNNNNNNNNNNNNNNNNNTTTTTTTTTTTTTTTTTTTTTTTTTTEEEEEEEEEEEEEEEESSSSSSSSSSSSSS" << endl;
-    //printDebug(&cerr);
-    //comprobarEstructura();
-    //cerr << "Sustituyendo: " << indexTask << " por red de tareas."<< endl;
-    //newTN->printDebug(&cerr);
-
-    //cerr << "Sustituyendo: " << indexTask << endl;
-    //  cerr << "Sucesores NewTN: " << endl;
-    //  printTable(&(newTN->succ));
-
-    //cerr << "Sucesores: " << endl;
-    //  printTable(&succ);
-
 
     for (i = newTN->getBeginTask(); i != e; i++) {
         tasklist.push_back(*i);
         invalid.push_back(false);
         succ.push_back(new vector<int> );
         pred.push_back(new vector<int> );
-        //inmediate.push_back(false);
-        //parallelizable.push_back(true);
     }
 
     inmediate.insert(inmediate.end(), newTN->inmediate.begin(),
@@ -490,9 +442,9 @@ void TaskNetwork::replaceTN(int indexTask, TaskNetwork * newTN, vector<pair<
     if (backtracking[indexTask])
         fill(backtracking.begin() + btsize, backtracking.end(), true);
 
-    // copiar las tablas de newTN, se supone que en newTN no hay inv�lidos
-    // por lo que no los tengo en cuenta. No se copia la posici�n 0. Se
-    // hace renombrado de �ndices.
+    // copy the tables of newTN, it is assumed that in newTN there are no invalids
+    // so I do not take them into account. Position 0 is not copied. The
+    // indices are renamed.
 
     intvit ite, ee, ee2, ite2;
     vector<int> * v;
@@ -515,11 +467,10 @@ void TaskNetwork::replaceTN(int indexTask, TaskNetwork * newTN, vector<pair<
     }
 
     invalid[indexTask] = true;
-    //cerr << "Invalidando:" << indexTask << endl;
     indexTask++;
 
-    // los sucerosres de la tarea inicial (0) en NewTN
-    // pasan a ser nuevos objetivos a resolver. Se introducen en la agenda.
+    // the successors of the initial task (0) in NewTN
+    // become new goals to solve. They are inserted into the agenda.
 
     intvrcit ai, ae;
 
@@ -529,15 +480,8 @@ void TaskNetwork::replaceTN(int indexTask, TaskNetwork * newTN, vector<pair<
                 + offset - 1]));
     }
 
-    /*if(parallelizable[indexTask]){
-    intvcit
-    parallelizable[(*ai) + offset -1] = true;
-    }*/
-    /*cerr << "Sucesores: " << endl;
-    printTable(&succ);*/
-
-    // los predecesores de las primeras tareas de la red NewTN
-    // son los predecesores de la tarea que vamos a sustituir
+    // the predecessors of the first tasks of the NewTN network
+    // are the predecessors of the task we are going to replace
     ee2 = newTN->getSuccEnd(0);
     for (ite2 = newTN->getSuccBegin(0); ite2 != ee2; ite2++) {
         v = pred[(*ite2) + offset];
@@ -546,7 +490,7 @@ void TaskNetwork::replaceTN(int indexTask, TaskNetwork * newTN, vector<pair<
             v->push_back((*ite));
     }
 
-    // el sim�trico
+    // the symmetric one
     ee2 = newTN->getPredEnd(0);
     for (ite2 = newTN->getPredBegin(0); ite2 != ee2; ite2++) {
         v = succ[(*ite2) + offset];
@@ -554,13 +498,9 @@ void TaskNetwork::replaceTN(int indexTask, TaskNetwork * newTN, vector<pair<
         for (ite = succ[indexTask]->begin(); ite != ee; ite++)
             v->push_back((*ite));
     }
-
-    /*cerr << "Sucesores: " << endl;
-    printTable(&succ);*/
-
-    //Borrar indexTask en las listas donde aparezca y sustituirlos
-    //por los succesores y predecesores de 0 de newTN donde corresponda
-    //(acci�n de insertar la red e invalidar indexTask
+    //Delete indexTask in the lists where it appears and replace them
+    //by the successors and predecessors of 0 of newTN where appropriate
+    //(effect of inserting the network and invalidating indexTask
 
     ee = succ[indexTask]->end();
     for (ite = succ[indexTask]->begin(); ite != ee; ite++) {
@@ -569,7 +509,6 @@ void TaskNetwork::replaceTN(int indexTask, TaskNetwork * newTN, vector<pair<
         for (ite2 = v->begin(); ite2 != ee2; ite2++) {
             if ((*ite2) == indexTask) {
                 deleted->push_back(make_pair(true, make_pair((*ite), (*ite2))));
-                //cerr << "Deleted:" << " true " << (*ite) << " " << (*ite2) << endl;
                 v->erase(ite2);
                 break;
             }
@@ -579,12 +518,11 @@ void TaskNetwork::replaceTN(int indexTask, TaskNetwork * newTN, vector<pair<
         for (ite2 = newTN->getPredBegin(0); ite2 != ee2; ite2++) {
             added->push_back(make_pair(true,
                     make_pair((*ite), (*ite2) + offset)));
-            //cerr << "Added:" << " true " << (*ite) << " " << (*ite2) + offset << endl;
             v->push_back((*ite2) + offset);
         }
     }
 
-    // el sim�trico
+    // the symmetric one
     ee = pred[indexTask]->end();
     for (ite = pred[indexTask]->begin(); ite != ee; ite++) {
         v = succ[(*ite)];
@@ -592,7 +530,6 @@ void TaskNetwork::replaceTN(int indexTask, TaskNetwork * newTN, vector<pair<
         for (ite2 = v->begin(); ite2 != ee2; ite2++) {
             if ((*ite2) == indexTask) {
                 deleted->push_back(make_pair(false, make_pair((*ite), (*ite2))));
-                //cerr << "Deleted:" << " false " << (*ite) << " " << (*ite2) << endl;
                 v->erase(ite2);
                 break;
             }
@@ -602,23 +539,10 @@ void TaskNetwork::replaceTN(int indexTask, TaskNetwork * newTN, vector<pair<
         for (ite2 = newTN->getSuccBegin(0); ite2 != ee2; ite2++) {
             added->push_back(make_pair(false, make_pair((*ite), (*ite2)
                     + offset)));
-            //cerr << "Added:" << "false " << (*ite) << " " << (*ite2) + offset << endl;
             v->push_back((*ite2) + offset);
         }
     }
-    /*cerr << "Sucesores: " << endl;
-    printTable(&succ);*/
 
-    //cerr << "Profundidad:" << pred.size() << endl;
-    //cerr << "DEEEEEEEEEEEEEEEEEEEEESSSSSSSSSSSSSSSSSSSSSSSSPPPPPPPPPPPPPPPPPPPPUUUUUUUUUUESSSSSSSSSSSSS" << endl;
-    //printDebug(&cerr);
-    //comprobarEstructura();
-
-    /*    for_each(other->constraintref.begin(),other->constraintref.end(),CloneVINT(&constraintref));
-    // ahora las restricciones
-    for_each(other->tconstraints.begin(),other->tconstraitns.end(),CloneVCT(&tconstraints));
-    for(int i=0;i<oldsize;i++)
-    for_each(constraintref[i]->begin(),constraintref[i]->end(),plus<int>(oldsize));*/
 }
 
 void TaskNetwork::restoreTo(int n) {
@@ -635,35 +559,18 @@ void TaskNetwork::restoreTo(int n) {
 void TaskNetwork::undoReplace(int oldsize,
         vector<pair<bool, pair<int, int> > > * lAdded, vector<pair<bool, pair<
                 int, int> > > * lDeleted) {
-    //cerr << "Profundidad:" << pred.size() << endl;
-    //cerr << "arriba" << endl;
-    //printDebug(&cerr);
-    //comprobarEstructura();
 
     int actualsize = getNumOfNodes();
     restoreTo(oldsize);
-    /*    while(actualsize > oldsize)
-    {
-    tasklist.pop_back();
-    delete (succ.back());
-    succ.pop_back();
-    delete (pred.back());
-    pred.pop_back();
-    inmediate.pop_back();
-    parallelizable.pop_back();
-    invalid.pop_back();
-    actualsize--;
-    }*/
 
     actualsize = getNumOfNodes();
 
-    // los a�adidos anterirmente son ahora eliminados.
+    // the previously added ones are now deleted.
     vector<pair<bool, pair<int, int> > >::const_iterator i, e;
     vector<int>::iterator j, k;
 
     e = lAdded->end();
     for (i = lAdded->begin(); i != e; i++) {
-        //cerr << "add:[" << (*i).first << ",[" << (*i).second.first << "," << (*i).second.second << "]]" << endl;
         if ((*i).first) {
             if (((*i).second.first) <= actualsize) {
                 k = pred[(*i).second.first]->end();
@@ -686,10 +593,9 @@ void TaskNetwork::undoReplace(int oldsize,
 
     }
 
-    // los eliminados anteriormente ahora son a�adidos
+    // the previously deleted ones are now added
     e = lDeleted->end();
     for (i = lDeleted->begin(); i != e; i++) {
-        //cerr << "del:[" << (*i).first << ",[" << (*i).second.first << "," << (*i).second.second << "]]" << endl;
         if ((*i).first)
             pred[(*i).second.first]->push_back((*i).second.second);
         else
@@ -699,12 +605,6 @@ void TaskNetwork::undoReplace(int oldsize,
     assert(lDeleted->size() > 0);
     e = lDeleted->begin();
     invalid[(*e).second.second - 1] = false;
-    //cerr << "Revalidando:" << (*e).second.second -1 << endl;
-
-    //cerr << "Profundidad:" << pred.size() << endl;
-    //cerr << "abajo" << endl;
-    //printDebug(&cerr);
-    //comprobarEstructura();
 }
 ;
 
@@ -715,7 +615,7 @@ void TaskNetwork::print(ostream * out, int nindent) {
 
     PRINTING_TASKSNETWORK = true;
 
-    //Inicializamos las variables globales necesarias para la impresion
+    //We initialise the global variables needed for the printing
     writed = new bool[succ.size()];
     for (i = 0; i < (int) succ.size(); i++)
         writed[i] = false;
@@ -728,30 +628,21 @@ void TaskNetwork::print(ostream * out, int nindent) {
     for (i = 0; i < (int) succ.size() + 1; i++)
         leftKey[i] = false;
 
-    // cerr << "Sucesores: " << endl;
-    // printTable(&(succ));
-
-    // cerr << "Predecesores: " << endl;
-    // printTable(&pred);
-
     string stabs(nindent, ' ');
 
-    //Guardamos los valores antiguos
+    //Save the old values
     PRINT_NUMBERTYPE2 = PRINT_NUMBERTYPE;
     PRINT_OBJECTTYPE2 = PRINT_OBJECTTYPE;
     PRINT_DEFINEDTYPES2 = PRINT_DEFINEDTYPES;
 
-    //Fijamos los nuevos valores
+    //Set the new values
     PRINT_NUMBERTYPE = false;
-    //PRINT_OBJECTTYPE = false;
-    //PRINT_DEFINEDTYPES = false;
 
     *out << stabs << ":tasks (" << endl;
-    //print(out,0,nindent+NINDENT);
     print(out, 0, nindent + NINDENT);
     *out << stabs << ")" << endl;
 
-    //Recuperamos los valores anteriores
+    //Restore the previous values
     PRINT_NUMBERTYPE = PRINT_NUMBERTYPE2;
     PRINT_OBJECTTYPE = PRINT_OBJECTTYPE2;
     PRINT_DEFINEDTYPES = PRINT_DEFINEDTYPES2;
@@ -761,11 +652,6 @@ void TaskNetwork::print(ostream * out, int nindent) {
 }
 
 void TaskNetwork::printDebug(ostream * out) const {
-    // *out << "Sucesores: " << endl;
-    // printTable(out, &(succ));
-
-    // *out << "Predecesores: " << endl;
-    // printTable(out, &pred);
 
     *out << "Lista de tareas: " << endl;
     for (int j = 0; j != (int) tasklist.size(); j++) {
@@ -774,31 +660,6 @@ void TaskNetwork::printDebug(ostream * out) const {
             *out << "<i> ";
         tasklist[j]->printHead(out);
     }
-
-    // *out << "Invalidados: " << endl;
-    // for (int j = 0; j < (int) invalid.size(); j++)
-    //     *out << invalid[j] << " ";
-    // *out << endl;
-
-    // *out << "Vector backtracking: " << endl;
-    // for (int j = 0; j < (int) backtracking.size(); j++)
-    //     *out << backtracking[j] << " ";
-    // *out << endl;
-
-    // *out << "Restricciones: " << endl;
-    // vector<TCTR>::const_iterator b;
-    // int j = 0;
-    // struct PrintCT pct(out, 0);
-    // for (b = tconstraints.begin(); b != tconstraints.end(); b++) {
-    //     *out << "+++ " << j++ << endl;
-    //     pct(*b);
-    // }
-
-    // for (j = 0; j < (int) constraintref.size(); j++) {
-    //     *out << "---> " << j << endl;
-    //     for_each(constraintref[j]->begin(), constraintref[j]->end(),
-    //             Print<int> (out));
-    // }
 
 }
 
@@ -809,12 +670,12 @@ vector<int> TaskNetwork::getConvergenceNodes(int id_root, int id_limit) const {
     vector<int> convergence_nodes;
 
     new_branchs = 0;
-    // Tenemos que empezar por el nodo 1 y terminar por el 0
-    // ya que el nodo 0 a lo mejor es el ultimo utilizado para hacer un final
+    // We have to start at node 1 and end at 0
+    // since node 0 may be the last one used to make an end
     for (i = 1; i < (int) succ.size(); i++) {
-        //Si es un nodo convergente
+        //If it is a convergence node
         if (pred[i]->size() > 1) {
-            if (hasThisSuccesor(id_root, i) || i == 0) { //A�adimos i=0 para el caso que terminen en el nodo ficticio 0
+            if (hasThisSuccesor(id_root, i) || i == 0) { //We add i=0 for the case where they end in the fictitious node 0
                 if (new_branchs == 0) {
                     convergence_nodes.push_back(i);
                 } else {
@@ -825,12 +686,11 @@ vector<int> TaskNetwork::getConvergenceNodes(int id_root, int id_limit) const {
         if (hasThisSuccesor(id_root, i) && succ[i]->size() > 1)
             new_branchs++;
     }
-    //Como se comentaba antes ahora comprobamos si el nodo 0
-    //es convergente para id_root, ya que si la red de tareas termina
-    //con varios caminos todos ellos confluyen ficticiamente en el nodo 0
-    //Si es un nodo convergente
+    //As mentioned before, now we check whether node 0
+    //is convergent for id_root, since if the task network ends
+    //with several paths they all fictitiously converge in node 0
+    //If it is a convergence node
     if (pred[0]->size() > 1) {
-        //if(hasThisSuccesor(id_root, 0)) { //A�adimos i=0 para el caso que terminen en el nodo ficticio 0
         if (new_branchs == 0) {
             convergence_nodes.push_back(i);
         }
@@ -842,21 +702,21 @@ vector<int> TaskNetwork::getConvergenceNodes(int id_root, int id_limit) const {
 
 int TaskNetwork::getLastConvergenceNode(int id_root, int id_limit) const {
 
-    //Nodos buscados
+    //Searched nodes
     vector<int> convergence_nodes;
 
-    //Nodo buscado (c)
+    //Searched node (c)
     int c = -1, ct;
 
-    // Contador de los nodos comunes encontrados
+    // Counter of the common nodes found
     int n_encontrados = 0;
-    // Indicador si se ha encontrado el nodo a lo largo del proceso de busqueda
+    // Flag indicating whether the node has been found during the search process
     bool encontrado = false;
 
-    //Iteradores
+    //Iterators
     int i, j;
 
-    // Numero de ramas para el id_root
+    // Number of branches for id_root
     int n, nreal;
 
     n = succ[id_root]->size();
@@ -867,7 +727,7 @@ int TaskNetwork::getLastConvergenceNode(int id_root, int id_limit) const {
     intvit *e = new intvit[n];
     intvit g;
 
-    //Guardamos los iteradores al primer y al ultimo elemento de los sucesores
+    //We save the iterators to the first and last element of the successors
     nreal = 0;
     er = succ[id_root]->end();
     for (jr = succ[id_root]->begin(); jr != er; jr++) {
@@ -882,30 +742,28 @@ int TaskNetwork::getLastConvergenceNode(int id_root, int id_limit) const {
 
     cout << "Encontrados " << nreal << " hijos de " << n << endl;
 
-    //Recorremos toda la secuencia del primer sucesor hasta:
-    // - Llegar al final (todos las ramas convergen en el final de la red de tareas)
-    // - Llegar a una tarea comun c (todas las ramas convergen en la tarea comun c)
+    //We traverse the whole sequence of the first successor until:
+    // - Reaching the end (all the branches converge at the end of the task network)
+    // - Reaching a common task c (all the branches converge at the common task c)
     encontrado = false;
 
     n_encontrados = 0;
-    //Recorremos todos los valores de la primera rama (rama referencia)
+    //We traverse all the values of the first branch (reference branch)
     for (j = 0; j < nreal; j++) {
         g = b[j];
         while ((*g) < id_limit && (*g) != 0) {
 
             if ((*g) != 0) {
-                // Vamos a buscar el nodo ct
+                // We are going to look for node ct
                 ct = *g;
-                //Recorremos todas las ramas
+                //We traverse all the branches
                 n_encontrados = 0;
                 for (i = 0; i < nreal; i++) {
-                    //cout << "Analizando el hijo " << i << endl;
 
-                    // Recorremos la rama 'i' buscando el valor 'ct'
+                    // We traverse branch 'i' looking for the value 'ct'
                     it[i] = b[i];
                     while ((*it[i]) < id_limit && (*it[i]) != 0) {
                         if (*(it[i]) != 0) {
-                            //cout << "Posicion " << *(it[i]) << endl;
                             if (*(it[i]) == ct) {
                                 n_encontrados++;
                                 cout << "Valor " << n_encontrados << "/"
@@ -913,11 +771,10 @@ int TaskNetwork::getLastConvergenceNode(int id_root, int id_limit) const {
                                         << endl;
                             }
                         }
-                        //Pasamos al siguiente valor de la rama 'i'
+                        //We move to the next value of branch 'i'
                         it[i] = succ[*(it[i])]->begin();
                     }
 
-                    //cout << "Fin del hijo " << i << endl;
                 }
                 if (n_encontrados == nreal) {
                     encontrado = true;
@@ -925,14 +782,13 @@ int TaskNetwork::getLastConvergenceNode(int id_root, int id_limit) const {
                 }
             }
 
-            //Pasamos al siguiente valor de la rama de referencia
+            //We move to the next value of the reference branch
             g = succ[*g]->begin();
         }
     }
     if (!encontrado)
         c = -1;
 
-    //cout << "Devolviendo " << c << " y succ.size() es " << succ.size() << endl;
 
     return c;
 
@@ -958,14 +814,14 @@ bool TaskNetwork::isFirstSuccesor(int i, vector<int> convergence_nodes) const {
     int j;
     intvit b, e;
 
-    //Recorremos todos los nodos convergentes en busca del valor 'i'
+    //We traverse all the convergence nodes looking for the value 'i'
     for (j = 0; j < (int) convergence_nodes.size(); j++) {
 
-        //Recorremos los sucesores de los nodos convergentes
+        //We traverse the successors of the convergence nodes
         b = succ[convergence_nodes[j]]->begin();
         while ((*b) != 0) {
-            //Si el valor es el buscado y no es la posicion del valor buscado es porque hemos encontrado
-            //el valor buscado desde una rama que no es la que sale de el
+            //If the value is the searched one and it is not the position of the searched value it is because we have found
+            //the searched value from a branch that is not the one leaving it
             if (*b == convergence_nodes[i] && i != 0)
                 r = false;
             b = succ[*b]->begin();
@@ -1000,30 +856,30 @@ void TaskNetwork::printArc(ostream *out, int origin, int destiny, int nindent) {
     vector<int> convergence_nodes;
     string stabs(nindent, ' ');
 
-    // ///// PARENTESIS DERECHOS (Para cerrar ramas paralelas)///////
+    // ///// RIGHT PARENTHESES (To close parallel branches)///////
     if (pred[destiny]->size() > 1)
         *out << ")";
 
-    // //////////////////////// CORCHETE DERECHO //////////////////////////////////////
-    //Si la tarea destino tiene mas de un padre  cerramos la rama paralela
-    // con un parentesis
+    // //////////////////////// RIGHT BRACKET //////////////////////////////////////
+    //If the destination task has more than one father  we close the parallel branch
+    // with a parenthesis
     if (pred[destiny]->size() > 1) {
-        //Si ya han sido escritos todos los padres cerramos las ramas
-        //paralelas con un corchete
+        //If all the fathers have already been written we close the parallel
+        //branches with a bracket
         if (allFathersPrinted(destiny)) {
             *out << endl << stabs << "]" << endl << stabs;
             rightKey[destiny] = true;
         }
     }
 
-    // ///// PARENTESIS IZQUIERDOS (Para abrir ramas paralelas)///////
+    // ///// LEFT PARENTHESES (To open parallel branches)///////
     int numParalel = 0;
     int numOpenedParalel = 0;
     if (succ[origin]->size() > 1) {
-        // Buscamos los nodos de convergencia
+        // We look for the convergence nodes
         convergence_nodes = getConvergenceNodes(destiny, succ.size());
         for (i = 0; i < (int) convergence_nodes.size(); i++) {
-            //Si es el primer hijo de la rama paralela se imprime un corchete
+            //If it is the first child of the parallel branch a bracket is printed
             numParalel++;
             if (!leftKey[convergence_nodes[i]]) {
                 numOpenedParalel++;
@@ -1033,33 +889,20 @@ void TaskNetwork::printArc(ostream *out, int origin, int destiny, int nindent) {
     if (numOpenedParalel < numParalel)
         *out << endl << stabs << "(";
 
-    // ///////////////////// CORCHETE IZQUIERDO ///////////////////////////////////////
-    //Si la tarea contiene sucesores convergentes abrimos el parentesis
-    //para todos esos sucesores convergentes a los que no se le haya
-    //abierto corchete.
+    // ///////////////////// LEFT BRACKET ///////////////////////////////////////
+    //If the task contains convergent successors we open the parenthesis
+    //for all those convergent successors for which a bracket has not
+    //been opened.
     if (succ[origin]->size() > 1) {
-        // Buscamos los nodos de convergencia
+        // We look for the convergence nodes
         for (i = 0; i < (int) convergence_nodes.size(); i++) {
-            //Si es el primer hijo de la rama paralela se imprime un corchete
+            //If it is the first child of the parallel branch a bracket is printed
             if (!leftKey[convergence_nodes[i]]) {
                 *out << endl << stabs << "[ (";
                 leftKey[convergence_nodes[i]] = true;
             }
         }
     }
-
-    //     if(isParalel && !isFirst)
-    //         *out << endl << stabs << "(";
-
-    // ///// PARENTESIS IZQUIERDOS (Para abrir ramas paralelas)///////
-    //Si la tarea contiene sucesores convergentes abrimos el parentesis
-    //para todos esos sucesores convergentes a los que no se le haya
-    //abierto el parentesis.
-    //     if(succ[origin]->size() > 1) {
-    //         if(convergence_nodes.size()>0)
-    //             *out << "( ";
-    //         }
-
 
 }
 
@@ -1069,19 +912,17 @@ void TaskNetwork::print(ostream * out, int tid, int nindent) {
 
     const vector<TCTR> * v;
 
-    if (tid < (int) succ.size()) { // Si no hemos llegado al final
+    if (tid < (int) succ.size()) { // If we have not reached the end
 
-        //Imprimimos el nodo si todos sus padres han sido impresos o si es el nodo raiz
+        //We print the node if all its fathers have been printed or if it is the root node
         if ((!writed[tid] && allFathersPrinted(tid)) || tid == 0) {
-            /*            if(succ[tid]->size()==1)
-            *out << "(";*/
             v = getTConstraints(tid - 1);
             if (!v->empty())
                 *out << "(";
             if (!v->empty())
                 for_each(v->begin(), v->end(), PrintCT(out, 1));
 
-            //Caso base imprimimos la tarea
+            //Base case: we print the task
             if (tid > 0) {
                 if (inmediate[tid - 1])
                     *out << "!";
@@ -1089,24 +930,21 @@ void TaskNetwork::print(ostream * out, int tid, int nindent) {
                     *out << "(bt) " << endl;
             }
             if (tid != 0) {
-                tasklist[tid - 1]->print(out, nindent); // Restamos uno ya que el nodo 0 que nosotros recibimos es una raiz ficticia
+                tasklist[tid - 1]->print(out, nindent); // We subtract one since the node 0 we receive is a fictitious root
             }
             if (!v->empty())
                 *out << ")";
 
-            //             if(succ[*(pred[tid]->begin())]->size()==1)
-            //                 *out << ")";
-
-            writed[tid] = true; // Marcamos como impreso el nodo que acabamos de imprimir
+            writed[tid] = true; // We mark the node we have just printed as printed
 
 
-            //Imprimimos los arcos y los hijos
+            //We print the arcs and the children
             e = succ[tid]->end();
             for (i = succ[tid]->begin(); i != e; i++) {
                 printArc(out, tid, *i, nindent);
                 if ((*i) != 0) {
-                    //Imprimimos el arco que va desde el padre al hijo (de 'tid' a 'i')
-                    //Imprimimos el hijo 'i'
+                    //We print the arc going from the father to the child (from 'tid' to 'i')
+                    //We print the child 'i'
                     print(out, *i, nindent);
                 }
             }
@@ -1129,7 +967,7 @@ void TaskNetwork::toxml(ostream * os, bool primitives, bool compound,
 
 void TaskNetwork::toxml(XmlWriter * writer, bool primitives, bool compound,
         bool inlines) const {
-    // a�adimos ahora las tareas
+    // now we add the tasks
     writer->startTag("tasks");
 
     for (int j = 0; j != (int) tasklist.size(); j++)
@@ -1146,7 +984,7 @@ void TaskNetwork::toxml(XmlWriter * writer, bool primitives, bool compound,
             }
         }
 
-    // cierre del tag tasks
+    // close of the tasks tag
     writer->endTag();
 }
 
@@ -1201,11 +1039,7 @@ void TaskNetwork::printUnifyTask(const char * name,
 }
 
 int TaskNetwork::initializeAgenda(vector<pair<int, bool> > * agenda, int node) const {
-    /*cerr << "Agenda: ";
-    for(vector<int>::const_iterator i = agenda->begin(); i != agenda->end(); i++)
-    cerr << (*i) << " ";
-    cerr << endl << "nodo: " << node << " pos: " << pos << endl; */
-    // inicializacion
+    // initialisation
 
     node++;
     intvrit e = succ[node]->rend();
@@ -1274,7 +1108,6 @@ struct NotWellDefined {
 
     bool operator()(const Task * th) {
         if (th->isTaskHeader()) {
-            //th->print(&cerr);
             vector<Task *> cand;
             Unifier * u;
 
@@ -1296,26 +1129,17 @@ struct NotWellDefined {
             }
 
             if (mt->candidates.size() == 1) {
-                // si solo hay un posible candidato
-                // y la tarea es primitiva puedo adelantar
-                // ya la unificaci�n
+                // if there is only one possible candidate
+                // and the task is primitive I can advance
+                // the unification already
                 u = new Unifier(engine);
-                //cerr << "==============================" << endl;
                 unify3(th->getParameters(), mt->candidates[0]->getParameters(),
                         u);
-                //    u->print(&cerr,0);
-                //      cerr << endl;
-                //      th->print(&cerr,0);
-                //      cerr << endl;
-                //      mt->candidates[0]->printHead(&cerr);
-                //      cerr << endl << "---------------------------" << endl;
                 if (u->hasTypeSubstitutions()) {
                     u->applyTypeSubstitutions(0);
-                    //  cerr << "CAMBIOS" << endl;
                     *changes = true;
                 }
                 delete u;
-                //cerr << "----" << endl;
             }
             if (mt->candidates.empty()) {
                 *err << "There is no action to acomplish: ";
@@ -1337,7 +1161,6 @@ struct NotWellDefined {
                 return true;
             }
         }
-        //cerr << "FIN" << endl;
         return false;
     }
     ;
@@ -1354,38 +1177,20 @@ bool TaskNetwork::isWellDefined(ostream * err, bool * changes) const {
     return wd;
 }
 
-/*void TaskNetwork::addMaintain(Goal * g)
- {
- if(!maintain)
- {
- maintain = new vector< vector<Goal *> >;
- }
-
- int size = tasklist.size();
-
- for(int i=0; i<size; i++) {
- if(!maintain[i]){
- maintain[i] = new vector<Goal *>;
- }
- maintain[i] = g;
- }
- };*/
-
 bool TaskNetwork::before(int a, int b) const {
-    // cerr << "(" << a << "," << b << ")" << endl;
-    // si son iguales se da como true
+    // if they are equal it is taken as true
     if (a == b)
         return true;
-    // si b es menor o igual que 0 nunca puede ir antes que a
+    // if b is less than or equal to 0 it can never go before a
     else if (b <= 0)
         return false;
     else if (a <= 0)
         return false;
-    // si el �ndice de a es mayor que b, a nunca va antes de b
+    // if the index of a is greater than b, a never goes before b
     else if (a > b)
         return false;
 
-    // b tiene que ser alg�n sucesor de a para que a vaya antes que b
+    // b must be some successor of a for a to go before b
     intvit i, e = succ[a]->end();
 
     for (i = succ[a]->begin(); i != e; i++) {
@@ -1393,14 +1198,6 @@ bool TaskNetwork::before(int a, int b) const {
             return true;
     }
 
-    //    if(b < (int) pred.size()){
-    //    intvit i,e = pred[b]->end();
-    //
-    //    for(i=pred[b]->begin();i!=e;i++){
-    //        if(before(a,*i))
-    //        return true;
-    //    }
-    //    }
     return false;
 }
 

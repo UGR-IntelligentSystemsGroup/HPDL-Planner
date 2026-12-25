@@ -15,151 +15,151 @@ typedef CLIDictionary::const_iterator cclid_ite;
 typedef CLIDictionary::iterator clid_ite;
 
 /**
- * Esta clase gestiona la tabla de vínculos causales entre acciones
- * del plan de forma que puedan ser accedidas de una forma fácil y
- * eficiente.
+ * This class manages the causal link table between plan actions
+ * of the plan so that they can be accessed in an easy and
+ * efficient way.
  *
- * Discusión sobre la eficiencia:
+ * Discussion about efficiency:
  *
- * Se usa una doble tabla hash para almacenar las estructura de vínculos
- * causales. Como key para acceder a las tablas hash se usa el puntero
- * de la tarea cuyos vínculos queremos consultar.
- * - La eficiencia de la inserción depende del número de vínculos causales
- *   consumidos por una tarea. Hay que crear nuevas entradas en las tablas hash
- *   y añadir las nuevas referencias.
- * - El borrado es el proceso más lento, ya que requiere el asegurarse
- *   de no cometer inconsistencias. Depende del número de vínculos a borrar.
- * - El acceso a los vínculos tanto producidos como consumidos es de tiempo
- *   constante (acceso hash). Recorrer los vínculos es o(n) donde n es el
- *   número de vínculos.
+ * A double hash table is used to store the causal link structures.
+ * The key used to access the hash tables is the pointer
+ * of the task whose links we want to query.
+ * - The efficiency of insertion depends on the number of causal links
+ *   consumed by a task. New entries must be created in the hash tables
+ *   and the new references added.
+ * - Deletion is the slowest process, since it requires making sure
+ *   not to introduce inconsistencies. It depends on the number of links to delete.
+ * - Access to both produced and consumed links is constant
+ *   time (hash access). Walking through the links is o(n) where n is the
+ *   number of links.
  */
 class CausalTable{
     public:
 	/**
-	 * El destructor de la clase.
+	 * The class destructor.
 	 */
 	~CausalTable(void);
 
 	/**
-	 * Borra todos los enlaces almacenados en la tabla.
-	 * Libera toda la memoria.
+	 * Deletes all the links stored in the table.
+	 * Frees all the memory.
 	 */
 	void clean(void);
 
 	/**
-	 * Añade un vínculo causal.
-	 * NOTA: Esta función y en general esta estructura de datos están diseñadas
-	 * específicamente para encajar dentro del proceso que sigue el planificador.
-	 * Se espera que la CLTable pasada como argumento se haya generado durante un
-	 * proceso de unificación, por lo tanto la memoria usada por esta estructura
-	 * no será liberada (ni copiada) observar que se pasa como un puntero constante.
-	 * Si el unificador libera la cltable en algún momento puede dejar la tabla
-	 * de vínculos causales incosistente. Estos riesgos como siempre se toman
-	 * por motivios de eficiencia.
-	 * @param consumer es la acción que consume los enlaces. Puede ser una tarea 
-	 * primitiva (lo más normal) aunque también podría ser una acción compuesta.
-	 * @param t es la tabla que almacena los vínculos generados tras una unificación
-	 * @return Una estructura con información para poder deshacer los cambios provocados
-	 * sobre la estructura causal.
+	 * Adds a causal link.
+	 * NOTE: This function and in general this data structure are designed
+	 * specifically to fit into the process the planner follows.
+	 * The CLTable passed as argument is expected to have been generated during a
+	 * unification process, therefore the memory used by this structure
+	 * will not be freed (nor copied); note that it is passed as a constant pointer.
+	 * If the unifier frees the cltable at some moment it can leave the causal
+	 * link table inconsistent. These risks are as always taken
+	 * for efficiency reasons.
+	 * @param consumer is the action that consumes the links. It can be a
+	 * primitive task (the most usual) although it could also be a compound action.
+	 * @param t is the table that stores the links generated after a unification
+	 * @return A structure with the information needed to undo the changes caused
+	 * on the causal structure.
 	 */
 	UndoCLinks * addCausalLinks(const Task * consumer, CLTable * t);
 
 	/**
-	 * Borra los vínculos causales consumidos por la acción pasada
-	 * como argumento. Esta operación podría generar inconsistencias en la estructura
-	 * en cuyo caso se abortará.
-	 * @param La acción consumidora de los vínculos.
-	 * @return Devuelve true en caso de que se encontrara la tarea y se eliminara
-	 * correctamente.
+	 * Deletes the causal links consumed by the action passed
+	 * as argument. This operation could generate inconsistencies in the structure
+	 * in which case it will abort.
+	 * @param The consuming action of the links.
+	 * @return Returns true in case the task was found and deleted
+	 * correctly.
 	 */
 	bool eraseCausalLinks(const Task * consumer);
 
 	/**
-	 * Devuelve un vector con los vínculos causales que parten de la
-	 * acción. null en caso de que no existan.
-	 * @param p La acción
-	 * @return el vector null si no tiene
+	 * Returns a vector with the causal links that start at the
+	 * action. null in case they do not exist.
+	 * @param p The action
+	 * @return the vector, null if it has none
 	 */
 	const CLTable * getProducedLinks(const PrimitiveTask * p) const;
 
 	/**
-	 * Devuelve un vector con los vínculos causales que consume la
-	 * acción. null en caso de que no existan.
-	 * @param p La acción
-	 * @return el vector null si no tiene
+	 * Returns a vector with the causal links consumed by the
+	 * action. null in case they do not exist.
+	 * @param p The action
+	 * @return the vector, null if it has none
 	 */
 	const CLTable * getConsumedLinks(const Task * p) const;
 
 	/**
-	 * Imprime la estructura causal por pantalla
-	 * @param os Un flujo de salida.
+	 * Prints the causal structure on screen
+	 * @param os An output stream.
 	 */
 	void print(ostream * os) const;
 
 	/**
-	 * Imprime los vínculos consumidos por una tarea dada
-	 * en un flujo. 
-	 * @param os Un flujo de salida.
+	 * Prints the links consumed by a given task
+	 * to a stream. 
+	 * @param os An output stream.
 	 */
 	void printConsumed(ostream * os, const Task * t) const;
 
 	/**
-	 * Imprime los vínculos producidos por una tarea dada
-	 * en un flujo. 
-	 * @param os Un flujo de salida.
+	 * Prints the links produced by a given task
+	 * to a stream. 
+	 * @param os An output stream.
 	 */
 	void printProduced(ostream * os, const Task * t) const;
 
 	/**
-	 * Escribe la estructura causal en formato interpretable
-	 * por dot, que puede ser visualizado de forma gráfica.
-	 * @param os Un flujo de salida.
+	 * Writes the causal structure in a format interpretable
+	 * by dot, which can be displayed graphically.
+	 * @param os An output stream.
 	 */
 	void plot(ostream * os) const;
 
 	/**
-	 * Determina si hay una relación causal entre dos tareas.
+	 * Determines whether there is a causal relation between two tasks.
 	 */
 	bool hasCausalLinks(const Task * a, const Task * b) const;
 
 	/**
-	 * Devuelve la lista de vínculos que usan un literal determinado.
+	 * Returns the list of links that use a given literal.
 	 */
 	const CLTable * getLinks(const LiteralEffect * e) const;
 
         /**
-         * Testea la consistencia de la estructura causal, util
-         * para depuración, es un proceso lento
+         * Tests the consistency of the causal structure, useful
+         * for debugging, it is a slow process
          **/
         void checkConsistency(void) const;
 
     protected:
 
 	/** 
-	 * Estrurcutra hash que almacena los vínculos causales producidos 
-	 * por una determinada tarea.
+	 * Hash structure that stores the causal links produced 
+	 * by a given task.
 	 */
 	CLDictionary produced;
 
 	/** 
-	 * Estrurcutra hash que almacena los vínculos causales consumidos 
-	 * por una determinada tarea.
+	 * Hash structure that stores the causal links consumed 
+	 * by a given task.
 	 */
 	CLDictionary consumed;
 
 	/**
-	 * Esta estructura mantiene la estructura inversa a los vinculos
-	 * consumidos, se accede por el identificador del literal y te
-	 * da la lista de tareas que consumen ese vínculo.
+	 * This structure maintains the inverse structure of the consumed
+	 * links, it is accessed by the literal identifier and it gives
+	 * back the list of tasks that consume that link.
 	 */
 	CLIDictionary invConsumed;
 
 };
 
 /**
- * La tabla de vínculos causales es declarada como una variable global
- * a todo el programa. Incluyendo este fichero se tiene acceso inmediato
- * a dicha tabla
+ * The causal link table is declared as a global variable
+ * for the whole program. By including this file there is immediate access
+ * to that table
  */
 extern CausalTable causalTable; 
 

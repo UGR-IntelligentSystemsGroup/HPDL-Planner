@@ -18,8 +18,8 @@ typedef vector<Type *>::const_iterator typecit;
 typedef vector<const ConstantSymbol *> vconstants;
 
 /**
- * Clase que representa los tipos definidos por el usuario
- * en el dominio.
+ * Class representing the user-defined types
+ * in the domain.
  */
 class Type {
     public:
@@ -37,26 +37,26 @@ class Type {
     void addSuperTypes(const vector<Type *> * v);
 
     /**
-      @brief devuelve true si this es subtype o es igual a t
+      @brief returns true if this is a subtype of or equal to t
       */
     bool isSubTypeOf(const Type * t) const;
 
     /**
-      @brief Comprueba si dos tipos son iguales 
+      @brief Checks whether two types are equal 
       */
     virtual bool equal(const Type * t) const;
 
     /**
-      @brief Imprime el contenido del objeto por la salida estandard.
-      @param indent el n�mero de espacios a dejar antes de la cadena.
+      @brief Prints the content of the object to the standard output.
+      @param indent the number of spaces to leave before the string.
       */
     virtual void print(ostream * os, int indent=0) const { string s(indent,' '); *os << s << name;};
 
     virtual void printSuperTypes(ostream * os) const;
 
     /**
-     * Devuelve en un documento xml la descripci�n de la tarea.
-     * @param os El flujo en el que escribir.
+     * Returns the task description in an xml document.
+     * @param os The stream to write to.
      **/
     virtual void toxml(ostream * os, bool super = false, bool sub= false) const{
         XmlWriter * writer = new XmlWriter(os);
@@ -66,8 +66,8 @@ class Type {
     };
 
     /**
-     * Devuelve en un documento xml la descripci�n de la tarea.
-     * @param writer El objeto en donde escribir.
+     * Returns the task description in an xml document.
+     * @param writer The object to write to.
      **/
     virtual void toxml(XmlWriter * writer, bool super=false,bool sub = false) const;
 
@@ -110,9 +110,9 @@ class Type {
     protected:
     vector<Type *> parents;
     vector<Type *> children;
-    // este vector sirve para mantener referencias inversas de objetos (constantes) que
-    // tienen asociado este tipo. De esta forma si tengo por ejemplo (forall (?x - tipo))
-    // puedo encontrar r�pidamente las constantes que son de tipo "tipo"
+    // this vector keeps inverse references of objects (constants) that
+    // have this type associated. This way, if for example I have (forall (?x - type))
+    // I can quickly find the constants that are of type "type"
     vconstants referencedBy;
     string name;
     int id;
@@ -120,7 +120,7 @@ class Type {
     int fileId;
 
     /**
-     * A�ade un subtipo a un tipo determinado.
+     * Adds a subtype to a given type.
      */
     void addSubType(Type * t);
 };

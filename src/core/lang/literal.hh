@@ -18,8 +18,8 @@ class Literal: public Header
 
 	/**
 	  @brief Constructor.
-	  @param n nombre del literal.
-	  @param p La polaridad, por defecto positiva.
+	  @param n name of the literal.
+	  @param p The polarity, positive by default.
 	  */
 	Literal(Engine * e, int id, int mid);
 
@@ -32,14 +32,14 @@ class Literal: public Header
 	virtual Literal * cloneL(void) const { return NULL; };
 
 	/**
-	  @brief Imprime el contenido del objeto.
-	  @param os Un flujo de salida.
+	  @brief Prints the content of the object.
+	  @param os An output stream.
 	  */
 	virtual void printL(ostream * os, int indent=0) const;
 
 	/**
-	 * Devuelve en un documento xml la descripci�n del literal.
-	 * @param os El flujo en el que escribir.
+	 * Returns the description of the literal in an xml document.
+	 * @param os The stream to write to.
 	 **/
 	virtual void toxmlL(ostream * os) const{
 	    XmlWriter * writer = new XmlWriter(os);
@@ -49,8 +49,8 @@ class Literal: public Header
 	};
 
 	/**
-	 * Devuelve en un documento xml la descripci�n del literal.
-	 * @param writer el objeto donde escribir.
+	 * Returns the description of the literal in an xml document.
+	 * @param writer the object to write to.
 	 **/
 	virtual void toxmlL(XmlWriter * writer) const;
 
@@ -67,9 +67,9 @@ class Literal: public Header
 	inline void setProducer(const PrimitiveTask * p) {producer=p;};
 
 	/**
-	 * La tarea productora puede no ser v�lida en el caso de los fluents.
-	 * En el caso de los fluents se almacena la �ltima de las tareas que modifico
-	 * el fluent como productora
+	 * The producing task may not be valid in the case of the fluents.
+	 * In the case of the fluents the last of the tasks that modified
+	 * the fluent is stored as the producer
 	 */
 	inline const PrimitiveTask * getProducer(void) const {return producer;};
 
@@ -78,14 +78,14 @@ class Literal: public Header
 	virtual void setPol(bool t) {};
 
 	/**
-	 * Comprueba si el literal se encuentra temporizado.
+	 * Checks whether the literal is timed.
 	 */
 
 	virtual bool isTimeLine(void) const {return false;};
 
     protected:
-	/** Tarea primitiva que a generado el efecto, si el puntero es null
-	 * se considerará que el efecto estaba definido en el estado inicial
+	/** Primitive task that generated the effect, if the pointer is null
+	 * the effect will be considered as defined in the initial state
 	 */
 	const PrimitiveTask * producer;
 };

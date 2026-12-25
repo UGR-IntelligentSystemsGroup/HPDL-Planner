@@ -7,16 +7,16 @@
 using namespace std;
 
 /**
- * Esta clase define meta-propiedades que pueden ser utilizadas por
- * una acción u otro elemento de SIADEX, para incluir conocimiento no necesariamente
- * empleado en el proceso de planificación. Pero útil para, por ejemplo, un análisis 
- * posterior del plan resultante.
+ * This class defines meta-properties that can be used by
+ * an action or another SIADEX element, to include knowledge not necessarily
+ * used in the planning process. But useful for, for example, a later analysis 
+ * of the resulting plan.
  **/
 class Tag{
     public:
 	/**
 	 * Constructor.
-	 * @param n el nombre que tendra la meta-propiedad.
+	 * @param n the name the meta-property will have.
 	 **/
 	Tag(const char * n) {name = n;};
 
@@ -25,11 +25,11 @@ class Tag{
 	inline void setName(const char * n) {name = n;};
 
     protected:
-	/// El nombre de la meta-propiedad
+	/// The name of the meta-property
 	string name;
 };
 
-// Algunos typedefs útiles
+// Some useful typedefs
 typedef vector<Tag *> TagVector;
 typedef TagVector::const_iterator tagv_cite;
 typedef TagVector::iterator tagv_ite;

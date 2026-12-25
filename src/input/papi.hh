@@ -1,5 +1,5 @@
 /**
- * This class define de API for accessing the parser information from an
+ * This class defines the API for accessing the parser information from an
  * external program
  */
 
@@ -25,94 +25,94 @@ using namespace std;
 ifstream * openfile(const char * fileName);
 ofstream * openwfile(const char * fileName);
 
-// Manejo de las unidades de tiempo
+// Time unit handling
 enum TimeUnit {TU_SECONDS=0, TU_MINUTES, TU_HOURS, TU_DAYS, TU_MONTHS, TU_YEARS, TU_UNDEFINED};
 
 /**
- * Convierte una unidad temporal en un string.
+ * Converts a time unit into a string.
  **/
 string TimeUnit2String(const TimeUnit t);
 
 /**
- * Estructura que almacena la api del planificador y del parser.
- * contiene metainformaci�n esencial para el proceso de planificaci�n
- * y el parseado.
- * Es una clase base a partir de la cual se puede extraer toda la informaci�n
- * necesaria.
+ * Structure that stores the planner and parser API.
+ * it contains metainformation essential for the planning process
+ * and for parsing.
+ * It is a base class from which all the necessary information
+ * can be extracted.
 **/
 class PAPI {
     public:
     /**
-    * El constructor de la clase.
-    * Si se pasa una tabla de terminos, el PAPI la usa prestada y el modelo
-    * (dominio, problema y tabla) pasa a ser propiedad de la sesion (Engine);
-    * el PAPI no lo libera. Sin argumento crea su propia tabla y libera todo.
+    * The class constructor.
+    * If a term table is passed, the PAPI uses it borrowed and the model
+    * (domain, problem and table) becomes property of the session (Engine);
+    * the PAPI does not free it. Without argument it creates its own table and frees everything.
     **/
     explicit PAPI(TermTable * shared_termtable = 0);
 
     /**
-    * El destructor.
-    * Libera la memoria ocupada por el dominio y el problema y otras
-    * estructuras de datos
+    * The destructor.
+    * Frees the memory occupied by the domain and the problem and other
+    * data structures
     **/
         virtual ~PAPI(void);
 
     /**
-    * Realiza el parseo del dominio y del problema.
-    * @param domainfile El fichero de dominio.
-    * @param problemfile El fichero de problema.
-    * @param fast si es true hace un parseado r�pido, sin hacer test de alcanzabilidad
-    * ni otros.
-    * @return true si hubo �xito, error en otro caso.
+    * Parses the domain and the problem.
+    * @param domainfile The domain file.
+    * @param problemfile The problem file.
+    * @param fast if true it performs a fast parse, without reachability tests
+    * or others.
+    * @return true on success, error otherwise.
     **/
         bool parse(const char * domainfile, const char * problemfile, bool fast=false);
 
     /**
-    * Realiza el parseo del dominio y del problema.
-    * @param domainfile El flujo de dominio.
-    * @param problemfile El flujo de problema.
-    * @param fast si es true hace un parseado r�pido, sin hacer test de alcanzabilidad
-    * ni otros.
-    * @return true si hubo �xito, error en otro caso.
+    * Parses the domain and the problem.
+    * @param domainfile The domain stream.
+    * @param problemfile The problem stream.
+    * @param fast if true it performs a fast parse, without reachability tests
+    * or others.
+    * @return true on success, error otherwise.
     **/
         bool parse(istream * domainfile, istream * problemfile, bool fast=false);
 
     /**
-    * Realiza el parseo del dominio.
-    * @param domainfile El fichero de dominio.
-    * @param fast si es true hace un parseado r�pido, sin hacer test de alcanzabilidad
-    * ni otros.
-    * @return true si hubo �xito, error en otro caso.
+    * Parses the domain.
+    * @param domainfile The domain file.
+    * @param fast if true it performs a fast parse, without reachability tests
+    * or others.
+    * @return true on success, error otherwise.
     **/
         bool parse_domain(const char * domainfile, bool fast=false);
 
     /**
-    * Realiza el parseo del problema.
-    * Es necesario que se haya cargado el dominio previamente.
-    * @param problemfile El fichero de problema.
-    * @param fast si es true hace un parseado r�pido, sin hacer test de alcanzabilidad
-    * ni otros.
-    * @return true si hubo �xito, error en otro caso.
+    * Parses the problem.
+    * It is necessary that the domain has been loaded previously.
+    * @param problemfile The problem file.
+    * @param fast if true it performs a fast parse, without reachability tests
+    * or others.
+    * @return true on success, error otherwise.
     **/
         bool parse_problem(const char * problemfile, bool fast=false);
 
     /**
-    * Establecer o no el parseado r�pido sin hacer ning�n tipo de test.
+    * Set or not fast parsing without performing any kind of test.
     **/
         inline void setFastMode(bool v=true) {fastMode = v;};
 
     /**
-    * Devuelve si estamos o no en modo de parseado r�pido
+    * Returns whether or not we are in fast parsing mode
     **/
     inline bool isFastMode(void) {return fastMode;};
 
     /**
-    * Devuelve el objeto de dominio cargado a partir de un fichero.
+    * Returns the domain object loaded from a file.
     **/
     inline const Domain * getDomain(void) const {return domain;};
 
     /**
-    * Devuelve el objeto de problema cargado a partir de un fichero.
+    * Returns the problem object loaded from a file.
     **/
     inline const Problem * getProblem(void) const {return problem;};
 
@@ -120,43 +120,43 @@ class PAPI {
     Problem * problem;
     TermTable * termtable;
 
-    // Sesion a la que pertenece el flujo de errores (0 = sin sesion)
+    // Session the error stream belongs to (0 = no session)
     Engine * engine;
     void setEngine(Engine * e) {engine = e; wpython.setEngine(e);}
-    // true si el PAPI es dueno del modelo y debe liberarlo en su destructor
+    // true if the PAPI owns the model and must free it in its destructor
     bool ownsModel;
 
-    // estructura para mantener los ficheros de los cuales
-    // hemos leido la informaci�n
+    // structure to keep the files from which
+    // we have read the information
     vector<string> files;
-    // identificador del fichero actualmente abierto
-    // -1 indica ninguno
+    // identifier of the currently open file
+    // -1 means none
     int fileid;
 
-    // clase que contiene el int�rprete de python
+    // class that contains the python interpreter
     PythonWrapper wpython;
 
 
     /**
-    * Imprime la versi�n de SIADEX utilizada.
+    * Prints the SIADEX version used.
     */
     const char * ver(void) const;
 
-    /** Cadena de version de SIADEX (no necesita instancia de PAPI). */
+    /** SIADEX version string (does not need a PAPI instance). */
     static const char * version(void);
 
     /**
-    * Redirige la salida a pantalla a un flujo interno
+    * Redirects the screen output to an internal stream
     */
     void resetOutStream(void);
 
     /**
-    * Lee lo �ltimo escrito en el flujo de salida interno
+    * Reads the last thing written to the internal output stream
     */
     const char * readOutStream(void);
 
     /**
-    * Devuelve la configuraci�n temporal en el plan actual.
+    * Returns the temporal configuration in the current plan.
     */
     const char * getTFormat(void) const;
 
@@ -165,7 +165,7 @@ class PAPI {
     TimeUnit getTUnit(void) const;
 
     /**
-    * Establece par�metros de la configuraci�n temporal.
+    * Sets temporal configuration parameters.
     **/
     void setFlagTUnit(TimeUnit tu);
 
@@ -178,22 +178,22 @@ class PAPI {
     void setTStart(time_t t);
 
     /**
-    * Registro de adaptadores de entrada (HPDL bison, HDDL nativo). La carga
-    * de dominio/problema los prueba en orden en lugar de ramificar con
-    * hddl::looksLike. Ver input/modelloader.hh.
+    * Registry of input adapters (HPDL bison, HDDL native). Loading
+    * a domain/problem tries them in order instead of branching with
+    * hddl::looksLike. See input/modelloader.hh.
     **/
     ModelLoaderRegistry * loaders;
 
-    /** Anota un fichero como origen actual (fileid = files.size()). */
+    /** Records a file as the current origin (fileid = files.size()). */
     void recordFile(const std::string & name);
 
-    /** Flujo de errores de la sesion (cerr si el PAPI no tiene sesion). */
+    /** Error stream of the session (cerr if the PAPI has no session). */
     ostream * errStream(void);
 
-    /** Parseo HPDL a partir del texto ya leido (lo usa HpdlLoader). */
+    /** HPDL parsing from the already read text (used by HpdlLoader). */
     Domain * parseDomainText(const std::string & text, const std::string & origin);
     Problem * parseProblemText(const std::string & text, const std::string & origin);
-    /** Accesores que usan los adaptadores de entrada (ver modelloader.cpp). */
+    /** Accessors used by the input adapters (see modelloader.cpp). */
     void setDomainCounters(int errors, int warnings) {n_domain_errors = errors; n_domain_warnings = warnings;}
     void setProblemCounters(int errors, int warnings) {n_problem_errors = errors; n_problem_warnings = warnings;}
     void markErrors(void) {errors = true;}
@@ -203,38 +203,38 @@ class PAPI {
     void setDomain(Domain * d) {domain = d;}
     void setProblem(Problem * p) {problem = p;}
 
-    // flag para indicar si hubo alg�n tipo de error durante el parseado
-    // del pddl.
+    // flag to indicate whether there was any kind of error during the parsing
+    // of the pddl.
     bool errors;
 
     /**
-    * Traduccion automatica HDDL -> HPDL (ver input/hddl/hddl.hh). Los ficheros
-    * HDDL se reconocen por su estructura, asi que no hace falta indicar el
-    * formato: se puede pasar indistintamente un .hpdl o un .hddl.
-    * Se desactiva con setHddlInput(false).
+    * Automatic translation HDDL -> HPDL (see input/hddl/hddl.hh). The files
+    * HDDL are recognized by their structure, so it is not necessary to indicate the
+    * format: a .hpdl or a .hddl can be passed indistinctly.
+    * It is disabled with setHddlInput(false).
     */
     inline void setHddlInput(bool v=true) {hddlInput = v; if(loaders) loaders->setHddlEnabled(v);}
 
-    /// true si el ultimo dominio leido venia en HDDL
+    /// true if the last domain read came in HDDL
     inline bool wasHddl(void) const {return hddlDomain;}
 
     /**
-    * Devuelve el n�mero de errores detectados en el fichero de problema
+    * Returns the number of errors detected in the problem file
     **/
     inline int getNProblemErrors(void) const {return n_problem_errors;};
 
     /**
-    * Devuelve el n�mero de warnings detectados en el fichero de problema
+    * Returns the number of warnings detected in the problem file
     **/
     inline int getNProblemWarnings(void) const {return n_problem_warnings;};
 
     /**
-    * Devuelve el n�mero de errores detectados en el fichero de dominio
+    * Returns the number of errors detected in the domain file
     **/
     inline int getNDomainErrors(void) const {return n_domain_errors;};
 
     /**
-    * Devuelve el n�mero de warnings detectados en el fichero de dominio
+    * Returns the number of warnings detected in the domain file
     **/
     inline int getNDomainWarnings(void) const {return n_domain_warnings;};
 
@@ -250,7 +250,7 @@ class PAPI {
     int n_domain_errors;
     int n_domain_warnings;
 
-    // traduccion HDDL (ver input/hddl/hddl.hh)
+    // HDDL translation (see input/hddl/hddl.hh)
     bool hddlInput;
     bool hddlDomain;
     hddl::DomainInfo hddlInfo;

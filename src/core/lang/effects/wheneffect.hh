@@ -24,24 +24,24 @@ class WhenEffect : public Effect
 	WhenEffect(Engine * e, Goal *g, Effect *eff);
 
 	/**
-	  @brief Devuelve el objetivo del when.
+	  @brief Returns the goal of the when.
 	  */
 	inline Goal * getGoal(void) const {return goal;};
 
 	/**
-	  @brief Devuelve el efecto del when.
+	  @brief Returns the effect of the when.
 	  */
 	inline Effect * getEffect(void) const {return effect;};
 
 	/**
-	  @brief Edita el objetivo del when.
-	  @param g el nuevo objetivo.
+	  @brief Edits the goal of the when.
+	  @param g the new goal.
 	  */
 	inline void setGoal(Goal * g) {goal = g;};
 
 	/**
-	  @brief Edita el efecto del when.
-	  @param e el nuevo efecto.
+	  @brief Edits the effect of the when.
+	  @param e the new effect.
 	  */
 	inline void setEffect(Effect * e) {effect = e;};
 
@@ -53,14 +53,14 @@ class WhenEffect : public Effect
 	virtual bool isWhenEffect(void) const {return true;};
 
 	/**
-	  @brief realiza una copia exacta a this.
+	  @brief makes an exact copy to this.
 	  */
 	virtual Expression * clone(void) const;
 
 	/**
-	  @brief Imprime el contenido del objeto.
-	  @param indent el n�mero de espacios a dejar antes de la cadena.
-	  @param os Un flujo de salida por defecto la salida estandard.
+	  @brief Prints the content of the object.
+	  @param indent the number of spaces to leave before the string.
+	  @param os An output stream, standard output by default.
 	  */
 	virtual void print(ostream * os, int nindent=0) const;
 
@@ -78,10 +78,10 @@ class WhenEffect : public Effect
 
     protected:
 
-	/**< @brief Estructura del when: (when <goal> <effect>) */
+	/**< @brief Structure of the when: (when <goal> <effect>) */
 
-	Goal *goal;         /**< @brief Objetivo que debe cumplirse para aplicar el efecto */
-	Effect *effect;     /**< @brief Efecto a aplicar si se cumple el objetivo */
+	Goal *goal;         /**< @brief Goal that must be fulfilled to apply the effect */
+	Effect *effect;     /**< @brief Effect to apply if the goal is fulfilled */
 };
 
 #endif

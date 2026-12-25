@@ -1,7 +1,7 @@
 #include "core/lang/goals/boundGoal.hh"
 #include "core/common/constants.hh"
 
-//Variable para controlar la impresion
+//Variable to control the printing
 extern bool PRINTING_BINDS;
 extern bool PRINT_NUMBERTYPE;
 extern bool PRINT_OBJECTTYPE;
@@ -22,7 +22,7 @@ Expression * BoundGoal::clone(void) const
 UnifierTable * BoundGoal::getUnifiers(const State * state, const Unifier * context, bool inheritPolarity, Protection * p) const
 {
     bool pol = true;
-    // determinar si el predicado est� negado
+    // determine whether the predicate is negated
     if((!getPolarity() || !inheritPolarity) && (!(!getPolarity() && !inheritPolarity)))
         pol = false;
 
@@ -32,10 +32,10 @@ UnifierTable * BoundGoal::getUnifiers(const State * state, const Unifier * conte
 	pkey val = var->eval(state,context);
 	if(res.first != INT_MAX)
 	{
-	    // si la variable ya ha sido ligada por
-	    // una unificaci�n anterior
-	    // comprobar que la unificaci�n coincida
-	    // con la cosa a la que queremos unificar.
+	    // if the variable has already been bound by
+	    // a previous unification
+	    // check that the unification matches
+	    // the thing we want to unify with.
 	    if(val.first != INT_MAX) {
 		if(!(res.first == val.first && res.second == val.second))
 		    return 0;
@@ -51,7 +51,7 @@ UnifierTable * BoundGoal::getUnifiers(const State * state, const Unifier * conte
 		} 
 	    }
 	    else {
-		// en otro caso realizar la sustituci�n
+		// otherwise perform the substitution
 		Unifier * u;
 		if(context)
 		    u = context->clone();
@@ -109,12 +109,12 @@ void BoundGoal::print(ostream* os, int nindent) const
 	PRINTING_BINDS = true;
 	*os << s << "(bind ";
     
-	//Guardamos los valores antiguos
+	//Save the old values
 	PRINT_NUMBERTYPE2 = PRINT_NUMBERTYPE;
 	PRINT_OBJECTTYPE2 = PRINT_OBJECTTYPE;
 	PRINT_DEFINEDTYPES2 = PRINT_DEFINEDTYPES;
 	
-	//Fijamos los nuevos valores
+	//Set the new values
 	PRINT_NUMBERTYPE = false;
 	PRINT_OBJECTTYPE = false;
 	PRINT_DEFINEDTYPES = false;
@@ -124,7 +124,7 @@ void BoundGoal::print(ostream* os, int nindent) const
 	    
 	exp->printEvaluable(os,nindent + NINDENT);
     
-	//Recuperamos los valores anteriores
+	//Restore the previous values
 	PRINT_OBJECTTYPE = PRINT_OBJECTTYPE2;
 	PRINT_DEFINEDTYPES = PRINT_DEFINEDTYPES2;
 	PRINT_NUMBERTYPE = PRINT_NUMBERTYPE2;

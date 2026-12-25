@@ -6,7 +6,7 @@
 #include "core/domain/domain.hh"
 #include "core/common/constants.hh"
 
-//Variable para controlar la impresion
+// Variable to control printing
 extern bool PRINTING_COMPARATIONGOAL;
 extern bool PRINTING_TASKSNETWORK;
 extern bool PRINTING_DURATIONS;

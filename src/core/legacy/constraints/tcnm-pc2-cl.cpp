@@ -8,13 +8,13 @@
 
 using namespace std;
 
-// Devuelve el valor imprimible de una restriccion pero teniendo en cuenta +oo y -oo
+// Returns the printable value of a constraint but taking +oo and -oo into account
 string PrintTConstraint(constr t);
 int cortados = 0;
 int directos = 0;
 int CL = 0;
 
-// Equivalente a la suma pero que tiene en cuenta +oo y -oo
+// Equivalent to addition but taking +oo and -oo into account
 #define Plus(a,b) (a==POS_INF || b==POS_INF)? POS_INF : (a==NEG_INF||b==NEG_INF)? NEG_INF: a+b
 
 STP::STP() {
@@ -50,20 +50,17 @@ struct AddNewConstraint{
 };
 
 int STP::InsertTPoint(const Task * t) {
-    //cerr << "stp->InsertTPoint();" << endl;
-    //cerr << net.size() << endl;
   vector <constr> p;
   constr tc=POS_INF;
 
-  // A�ade una columna nueva desordenada con respecto al nuevo punto
+  // Adds a new column unordered with respect to the new point
   for_each(net.begin(),net.end(),AddNewConstraint());
 
-  // A�ade una fila nueva
+  // Adds a new row
   net.push_back(p);
   net.back().insert(net.back().begin(),net.size(),tc);
 
-  //Pone el valor net[nuevo][nuevo] a <UNORDERED,0>
-  //setValue(Size()-1,Size()-1,0);
+  //Sets the value net[new][new] to <UNORDERED,0>
   net[Size()-1][Size()-1] = 0;
 
   if(table.size() < Size()){
@@ -75,7 +72,6 @@ int STP::InsertTPoint(const Task * t) {
 }
 
 bool STP::AddTConstraint(int i, int j, constr lower, constr upper, bool record) {
-  //cerr << i << " " << j << " " << lower << " " << upper << endl;
     constr l, u;
 
 
@@ -84,7 +80,7 @@ bool STP::AddTConstraint(int i, int j, constr lower, constr upper, bool record) 
     if (-l <=  u && consistent) {
 	setValue(i,j,u);
 	setValue(j,i,l);
-	// Detecta inconsistencias inmediatas.
+	// Detects immediate inconsistencies.
 	last_i = i;
 	last_j = j;
 	if(FlagContextInfo){
@@ -103,9 +99,8 @@ bool STP::AddTConstraint(int i, int j, constr lower, constr upper, bool record) 
 }
 
 
-// Propagaci�n de restricciones
+// Constraint propagation
 bool STP::Closure() {
-  //cerr << "stp->Closure();" << endl;
   bool res=false;
   switch (propagation_method) {
   case FLOYD:
@@ -115,11 +110,10 @@ bool STP::Closure() {
     res = PathConsistency2();
     break;
   }
-  //if(!res) cerr << "cerr << \"Fallo en 2\" << endl; " << endl;
   return res;
 }
 
-// Propagaci�n de restricciones exacta
+// Exact constraint propagation
 bool STP::FloydWarshall() {
   constr aux;
 
@@ -129,45 +123,44 @@ bool STP::FloydWarshall() {
       for (size_t j=0; j<Size() && consistent; j++) {
 	aux=getmin(Query(i,j),Plus(Query(i,k),Query(k,j)));
 	setValue(i,j,aux);
-	// Cuando detecta una inconsistencia sale inmediatamente sin esperar a que los bucles terminen
-	// Mantiene el dato miembro de consistencia actualizado
+	// When it detects an inconsistency it exits immediately without waiting for the loops to finish
+	// Keeps the consistency member up to date
 	consistent = -Query(j,i) <= Query(i,j);
       }
   return consistent;
 }
 
-// Propagaci�n aproximada: path-consistency Algoritmo PC-2, incremental
+// Approximate propagation: path-consistency PC-2 algorithm, incremental
 //
-// oscar: Modificaciones a�adidas
-// El objetivo es quitar el mayor n�mero de instrucciones dentro del bucle,
-// para ello o bien las saco, o bien trato de simplificarlas
-// indudablemente la legibilidad del algoritmo queda da�ada, pero se consiguen
-// rascar algunos valiosos segundos
+// oscar: Added modifications
+// The goal is to remove as many instructions as possible from inside the loop,
+// to do so I either pull them out or try to simplify them
+// the readability of the algorithm is undoubtedly damaged, but a few
+// valuable seconds are gained
 //
 bool STP::PathConsistency2() {
-    vector<pair<int,int> > queue; // Cola de caminos
+    vector<pair<int,int> > queue; // Queue of paths
     unsigned int ite;
 
     int i, j, k, s; // Indices
     bool sumar;
-    constr l1,u1,l2,u2,l3,u3,laux,uaux; // Intervalos
+    constr l1,u1,l2,u2,l3,u3,laux,uaux; // Intervals
     const Task * a, * b;
 
-    // el tama�o de la red es siempre el mismo
-    // el �ndice k al inicializarse siempre vale lo mismo
+    // the size of the network is always the same
+    // the index k always has the same value when initialized
     s=Size();
 
-    // Busca cu�l es la primera restricci�n que no est� actualizada
+    // Looks for the first constraint that is not up to date
     queue.push_back(make_pair(last_i,last_j));
     ite = 0;
 
-    // Inicializa la cola de caminos pendientes q
-    // Inserta los caminos a revisar (k,i,j) y (k,j,i), k!= i != j
+    // Initializes the queue of pending paths q
+    // Inserts the paths to revise (k,i,j) and (k,j,i), k!= i != j
     while(ite < queue.size()){
 	j = queue[ite].first;
 	k = queue[ite].second;
 	i= 0;
-	//cerr << "nuevo" <<  endl;
 	while(i == k || i== j) i++;
 	sumar = false;
 
@@ -180,8 +173,6 @@ bool STP::PathConsistency2() {
 		sumar = false;
 	    }
 
-	   // cerr << i << " " << j << " " << k << " " << endl;
-	   // getchar();
 
 	    u1 = Query(i,j);
 	    l1 = -Query(j,i);
@@ -195,19 +186,16 @@ bool STP::PathConsistency2() {
 	    // [laux,uaux] = [l1,l2] \cap [l2,u2]
 	    uaux = getmin(u1,u2);
 	    laux = getmax(l1,l2);
-	    // Si la intersecci�n es nula, entonces inconsistencia
+	    // If the intersection is empty, then inconsistency
 	    if (uaux < laux)
 		consistent=false;
 	    else {
-		// Si [laux,uaux] cambia con respecto a [l1,u1] entonces actualizar y encolar nuevas propagaciones
+		// If [laux,uaux] changes with respect to [l1,u1] then update and queue new propagations
 		setValue(i,j,uaux);
 		setValue(j,i,-laux);
-		//cerr << i << ": " << j << ": " << uaux << endl;
-		//cerr << j << ": " << i << ": " << laux << endl;;
-		//cerr << u1 << "::" << l1 << endl;
 		if (uaux != u1 || laux != l1) {
 		    if(FlagContextInfo){
-			// comprobar si hay una restricci�n directa
+			// check whether there is a direct constraint
 			vector<int>::const_iterator ri, re = (*constraints)[i].end();
 			bool encontrado = false;
 			for(ri = (*constraints)[i].begin(); ri != re && !encontrado; ri++){
@@ -225,7 +213,7 @@ bool STP::PathConsistency2() {
 			    queue.push_back(make_pair(i,j));
 			    directos++;
 			}
-			// comprobar si hay un v�nculo causal
+			// check whether there is a causal link
 			else {
 			    a = table[i];
 			    b = table[j];
@@ -239,113 +227,34 @@ bool STP::PathConsistency2() {
 		    }
 		    else
 			queue.push_back(make_pair(i,j));
-		    //cerr << i << " -- " << j << endl;
 		}
 	    }
 	    if(!sumar){
 		i++;
 		while(i == k || i== j) i++;
 	    }
-	    //    ite++;
 	}
 	ite++;
     }
-    //cerr << Size() << " tps, Iteraciones: " << ite << endl;
-    //last_update++;
-    // Devuelve el flag interno de consistencia
+	// Returns the internal consistency flag
     return consistent;
 }
 
-/*
-// Propagaci�n aproximada: path-consistency Algoritmo PC-2, incremental
-bool STP::PathConsistency2() {
-  deque <int> q1, q2, q3; // Cola de caminos
-  size_t i, j, k; // Indices
-  constr l1,u1,l2,u2,l3,u3,laux,uaux; // Intervalos
-
-      i = last_i;
-      j = last_j;
-      // Inicializa la cola de caminos pendientes q
-      // Inserta los caminos a revisar (k,i,j) y (k,j,i), k!= i != j
-      for (k=0; k<Size(); k++)
-	if (k != i && k != j) {
-	  // A�ade (k,i,j)
-	  q1.push_back(k);
-	  q2.push_back(i);
-	  q3.push_back(j);
-	  // A�ade (k,j,i)
-	  q1.push_back(k);
-	  q2.push_back(j);
-	  q3.push_back(i);
-	}
-      // Bucle de propagaci�n PC-2
-      while (!q1.empty() && consistent) {
-	//cerr << "PC2-Iteration"<<endl;
-	// Extrae un camino de la cola
-	i=q1.front();
-	k=q2.front();
-	j=q3.front();
-	    //cerr << i << " " << j << " " << k << " " << endl;
-	    //getchar();
-	q1.pop_front();
-	q2.pop_front();
-	q3.pop_front();
-	// Comprueba si las restricciones cambian
-	u1 = Query(i,j);
-	l1 = -Query(j,i);
-	u2 = Query(i,k);
-	l2 = -Query(k,i);
-	u3 = Query(k,j);
-	l3 = -Query(j,k);
-	// [l2,u2] = [l2,u2]+[l3,u3]
-	u2 = Plus(u2,u3);
-	l2 = Plus(l2,l3);
-	// [laux,uaux] = [l1,l2] \cap [l2,u2]
-	uaux = min(u1,u2);
-	laux = getmax(l1,l2);
-	// Si la intersecci�n es nula, entonces inconsistencia
-	if (uaux < laux)
-	  consistent=false;
-	else {
-	  // Si [laux,uaux] cambia con respecto a [l1,u1] entonces actualizar y encolar nuevas propagaciones
-	  setValue(i,j,uaux);
-	  setValue(j,i,-laux);
-		//cerr << i << ": " << j << ": " << uaux << endl;
-		//cerr << j << ": " << i << ": " << laux << endl;;
-		//cerr << u1 << "::" << l1 << endl;
-	  if (uaux != u1 || laux != l1) {
-	    for (size_t l=0; l< Size(); l++)
-	      if (l != i && l != j) {
-		// A�ade (l,i,j)
-		q1.push_back(l);
-		q2.push_back(i);
-		q3.push_back(j);
-		// A�ade (l,j,i)
-		q1.push_back(l);
-		q2.push_back(j);
-		q3.push_back(i);
-	      }
-		//cerr << i << " -- " << j << endl;
-	  }
-	} // if (uaux < laux) else
-      }
-  return consistent;
-}*/
 
 bool STP::Schedule(vector <pair<int,int> > &solution) const {
   size_t i, j;
   constr lower, upper;
   bool result=true;
 
-  // Si no se pasa una solucion parcial, se genera una nueva
+  // If no partial solution is passed, a new one is generated
   if (solution.empty()) {
-    // Pone todos los elementos a -1
+    // Sets all the elements to -1
     for(i=0; i<Size(); i++)
       solution.push_back(make_pair(-1,-1));
   }
-  // El punto inicial es siempre la referencia absoluta 0
+  // The initial point is always the absolute reference 0
   solution[0]=make_pair(0,0);
-  // Calcula la interseccion
+  // Computes the intersection
   for (i=1; i<Size() && result; i++) {
     lower=NEG_INF;
     upper=POS_INF;
@@ -354,18 +263,12 @@ bool STP::Schedule(vector <pair<int,int> > &solution) const {
 	upper = getmin(upper,Plus(solution[j].first,Query(j,i)));
 	lower = getmax(lower,Plus(solution[j].first,-Query(i,j)));
       }
-    //result = (lower <= upper);
-    //cerr << "(" << lower << "," << upper << ")" << endl;
-    //if(lower > upper)
-//	cerr << i << "--------------- @!@ ---------------" << endl;
- //   if(lower != upper)
-//	cerr << i << "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!" << endl;
-    solution[i]=make_pair(lower,upper); // Seg�n el m�todo (eet, let, etc...)
+    solution[i]=make_pair(lower,upper); // Depending on the method (eet, let, etc...)
   }
   return result;
 }
 
-// Imprime valores m�tricos
+// Prints metric values
 void STP::PrintValues(ostream &co, bool classic) {
   for (size_t i=0; i<Size(); i++) {
     for (size_t j=0; j<Size(); j++)
@@ -408,13 +311,12 @@ bool STP::Overlap(int tp1_1, int tp1_2, int tp2_1, int tp2_2) {
 
 
 void STP::SetLevel(void){
-    // crear las filas, sin inicializar
+    // create the rows, without initializing
     AdjMatrix * clon = new AdjMatrix(net.size());
     AdjMatrix::iterator i,j, e =clon->end();
     for(i = clon->begin(), j = net.begin(); i != e; i++,j++)
 	(*i).insert((*i).begin(),(*j).begin(),(*j).end());
     history.push(clon);
-    // guardar el tama�o del vector de re
 
     if(FlagContextInfo){
 	vector<vector<int> > * v;
@@ -441,15 +343,10 @@ void STP::UnSetLevel(void){
 
 bool STP::AddTConstraint2(int i, int j, constr lower, constr upper, bool record)
 {
-    //cerr << "if(!stp->AddTConstraint(" << i << "," << j<< "," << lower<< "," << upper<< "," << record << "))" << endl;
-    //cerr << "\t{cerr << \"Fallo en 1\";}" << endl;
-  //cerr << i << " " << j << " " << lower << " " << upper << endl;
     if(!AddTConstraint(i,j,lower,upper,record)){
-	//cerr << "FALLE" << endl;
 	return false;
     }
     if(!Closure()){
-	//cerr << "FALLE" << endl;
 	return false;
     }
     return true;

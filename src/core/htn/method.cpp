@@ -5,15 +5,15 @@
 #include "core/domain/domain.hh"
 #include "core/common/constants.hh"
 
-//Variable para controlar la impresion
+//Variable to control the printing
 extern bool PRINTING_PRECONDITIONS;
 
 Method::Method(Engine * e, int mid, const CompoundTask *t, TaskNetwork * tn)
     : SessionObject(e), ParameterContainer(e, t)
 {
     Unifier u(e);
-    // se a�aden referencias en la tabla de variables a los par�metros 
-    // recogidos de la tarea a la cual est� asociada el m�todo.
+    // references are added in the variable table for the parameters 
+    // taken from the task to which the method is associated.
     compoundtask = t;
     tasknetwork = tn;
     precondition = 0;
@@ -57,12 +57,12 @@ void Method::print(ostream * os, int indent) const
     PRINTING_PRECONDITIONS = true;
 	
 	
-	//Guardamos los valores antiguos
+	//Save the old values
 	PRINT_NUMBERTYPE2 = PRINT_NUMBERTYPE;
 	PRINT_OBJECTTYPE2 = PRINT_OBJECTTYPE;
 	PRINT_DEFINEDTYPES2 = PRINT_DEFINEDTYPES;	
 	
-	//Fijamos los nuevos valores
+	//Set the new values
 	PRINT_NUMBERTYPE = true;
 	PRINT_OBJECTTYPE = true;
 	PRINT_DEFINEDTYPES = true;	
@@ -73,7 +73,7 @@ void Method::print(ostream * os, int indent) const
 	else
     	*os << s << "( )" << endl;
 	
-	//Recuperamos los valores anteriores
+	//Restore the previous values
 	PRINT_NUMBERTYPE = PRINT_NUMBERTYPE2;
 	PRINT_OBJECTTYPE = PRINT_OBJECTTYPE2;
 	PRINT_DEFINEDTYPES = PRINT_DEFINEDTYPES2;	
@@ -117,7 +117,6 @@ Method * Method::clone(const CompoundTask * ct) const
 
 pkey Method::getTermId(const char * name) const
 {
-    //cerr << name << endl;
     keylistcit i = searchTermName(name);
     if(i != parameters.end())
         return (*i);
@@ -133,7 +132,6 @@ pkey Method::getTermId(const char * name) const
     if(tasknetwork) 
         result =  tasknetwork->getTermId(name);
 
-    //cerr << result.first << endl;
     return result;
 }
 

@@ -13,9 +13,9 @@ class UnifierTable;
 class Engine;
 
 /**
- * Sesion (Engine) a la que pertenecen los tipos siadex expuestos al interprete
- * embebido. La fija el PythonWrapper de la sesion; los callbacks de Python no
- * reciben contexto, asi que lo resuelven por aqui.
+ * Session (Engine) that owns the siadex types exposed to the embedded
+ * interpreter. It is set by the session PythonWrapper; Python callbacks do
+ * not receive a context, so they resolve it through here.
  */
 Engine * pythonEngine(void);
 
@@ -27,7 +27,7 @@ class PythonWrapper
 
 	void setEngine(Engine * e);
 	Engine * getEngine(void) const;
-	/** Flujo de errores de la sesion del wrapper (cerr si no hay sesion). */
+	/** Error stream of the wrapper session (cerr when there is no session). */
 	static ostream * errOf(void);
 
 	~PythonWrapper(void);
@@ -38,53 +38,53 @@ class PythonWrapper
 	bool exec(PyObject * pCode, const Header * func, const Unifier * context, UnifierTable * u, double * res) const;
 
 	/**
-	 * Carga los m�dulos necesarios para la ejecuci�n de ciertos
-	 * algoritmos python
+	 * Loads the modules needed to run certain
+	 * python algorithms
 	 */
 	void loadModule(const char * module);
 
 	/**
-	 * Carga el siguiente fichero python en el interprete y lo ejecuta.
+	 * Loads the next python file into the interpreter and runs it.
 	 */
 	void loadFile(const char * name);
 
 	/**
-	 * Compila el c�digo python pasado como argumento
-	 * y lo encola para su ejecuci�n en el interprete.
-	 * Durante el proceso de parseo hay elementos de SIADEX
-	 * que solo est�n disponibles en tiempo de ejecuci�n.
-	 * Por ello se implementa una cola donde se va almacenando
-	 * el c�digo, hasta el inicio de la fase de planificaci�n
-	 * donde se ejecuta.
+	 * Compiles the python code passed as an argument
+	 * and queues it for execution in the interpreter.
+	 * During the parsing process there are SIADEX elements
+	 * that are only available at run time.
+	 * For that reason a queue is implemented where the code is stored
+	 * until the start of the planning phase
+	 * where it is executed.
 	 */
 	int loadStr(const char * code);
 
 	/**
-	 * Ejecuta el c�digo que est� pendiente de ejecuci�n
-	 * en la cola.
+	 * Runs the code that is pending execution
+	 * in the queue.
 	 */
 	int execQueue(void);
 
     private:
 	void initInterpreter(void);
-	// El diccionario donde python guarda las referencias a los objetos
+	// The dictionary where python keeps the references to the objects
 	PyObject * pDict;
-	// Vector que mantiene las referencias a los m�dulos cargados
+	// Vector holding the references to the loaded modules
 	vector<PyObject *> modules;
-	// Pila de c�digo pendiente para su ejecuci�n.
+	// Stack of code pending execution.
 	vector<string> queue;
-	// Sesion duena del interprete
+	// Session that owns the interpreter
 	Engine * engine;
 
 	/**
-	 * Esta funci�n es de uso interno.
-	 * Dado un objeto python lo a�ade a la tabla de unificadores.
-	 * /param pObj el objeto python
-	 * /param ut la tabla de unificadores
-	 * /param El identificador de la variable para hacer la substituci�n
-	 * /param El tama�o de la tabla de unificadores antes de modificarla.
-	 * /param Flag para mejorar la eficiencia del m�todo, indica si el objeto
-	 * python que se va a a�adir es o no el �ltimo
+	 * This function is for internal use.
+	 * Given a python object it adds it to the unifier table.
+	 * /param pObj the python object
+	 * /param ut the unifier table
+	 * /param The identifier of the variable to make the substitution
+	 * /param The size of the unifier table before modifying it.
+	 * /param Flag to improve the efficiency of the method, tells whether the object
+	 * python that is going to be added is the last one or not
 	 */
 	bool addUnifier(PyObject * pObj, UnifierTable * ut, int v, int size, bool last) const;
 
@@ -112,8 +112,8 @@ class PythonWrapper
 	};
 
     /**
-     * Carga los m�dulos necesarios para la ejecuci�n de ciertos
-     * algoritmos python
+     * Loads the modules needed to run certain
+     * python algorithms
      */
     void loadModule(const char * module) {};
     void loadFile(const char * name) {};

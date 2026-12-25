@@ -7,7 +7,7 @@
 #include "core/common/constants.hh"
 #include "core/planner/plan.hh"
 
-//Variable para controlar la impresion
+//Variable to control the printing
 extern bool PRINTING_COMPARATIONGOAL;
 extern bool PRINTING_COMPARABLE;
 
@@ -67,25 +67,20 @@ void ComparationGoal::print(ostream * os, int indent) const
     PRINTING_COMPARABLE = true;
 
 
-        //Guardamos los valores antiguos
+        //Save the old values
     PRINT_NUMBERTYPE2 = PRINT_NUMBERTYPE;
     PRINT_OBJECTTYPE2 = PRINT_OBJECTTYPE;
     PRINT_DEFINEDTYPES2 = PRINT_DEFINEDTYPES;
 
-    //Fijamos los nuevos valores
+    //Set the new values
     PRINT_NUMBERTYPE = false;
     PRINT_OBJECTTYPE = false;
     PRINT_DEFINEDTYPES = false;
 
-    //*os << endl;
-    //first->printEvaluable(os,indent + NINDENT);
-    //*os << endl;
-    //second->printEvaluable(os,indent + NINDENT);
-    //*os << endl;
     first->printEvaluable(os,1);
     second->printEvaluable(os,1);
 
-    //Recuperamos los valores anteriores
+    //Restore the previous values
     PRINT_NUMBERTYPE = PRINT_NUMBERTYPE2;
     PRINT_OBJECTTYPE = PRINT_OBJECTTYPE2;
     PRINT_DEFINEDTYPES = PRINT_DEFINEDTYPES2;
@@ -93,7 +88,6 @@ void ComparationGoal::print(ostream * os, int indent) const
 
     PRINTING_COMPARABLE = false;
 
-    //*os << s << ")";
     *os << ")";
     if(!getPolarity())
         *os << ")";
@@ -187,7 +181,7 @@ UnifierTable * ComparationGoal::getUnifiers(const State * state, const Unifier *
     bool result;
     Causal * c = 0;
 
-    // determinar mi polaridad
+    // determine my polarity
     if((!getPolarity() || !inheritPolarity) && (!(!getPolarity() && !inheritPolarity)))
         pol = false;
     Compare cmp;
@@ -207,9 +201,6 @@ UnifierTable * ComparationGoal::getUnifiers(const State * state, const Unifier *
         p1 =first->eval(state,context);
         p2 = second->eval(state,context);
     }
-//    print(&cerr,0);
-//    cerr << "c[" << p1.first << "," << p1.second << "]" << endl;
-//    cerr << "c[" << p2.first << "," << p2.second << "]" << endl;
     if(p1.first == INT_MAX || p2.first == INT_MAX){
         return 0;
     }
@@ -222,7 +213,7 @@ UnifierTable * ComparationGoal::getUnifiers(const State * state, const Unifier *
         else
             u = new Unifier(engine);
         UnifierTable * ut = new UnifierTable();
-        // Registrar vi�nculos
+        // Register links
         u->createCLTable();
         if(f1 != 0){
             c = new Causal((Function *)f1,protection);

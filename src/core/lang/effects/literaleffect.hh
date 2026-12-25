@@ -48,8 +48,8 @@ class LiteralEffect : public Effect, public Literal, public TimeStamped
 
         /**
           @brief Constructor.
-          @param n nombre del literal.
-          @param p La polaridad, por defecto positiva.
+          @param n name of the literal.
+          @param p The polarity, positive by default.
          */
         LiteralEffect(Engine * e, int id, int mid, bool p=true);
 
@@ -67,16 +67,16 @@ class LiteralEffect : public Effect, public Literal, public TimeStamped
 	virtual bool isLEffect(void) const {return true;};
 
         /**
-        * @brief realiza una copia exacta a this.
+        * @brief makes an exact copy of this.
         */
         virtual Expression * clone(void) const;
 
         virtual Literal * cloneL(void) const; 
 
         /**
-        @brief Imprime el contenido del objeto.
-        @param indent el n�mero de espacios a dejar antes de la cadena.
-        @param os Un flujo de salida por defecto la salida estandard.
+        @brief Prints the contents of the object.
+        @param indent the number of spaces to leave before the string.
+        @param os An output stream, the standard output by default.
         */
         virtual void print(ostream * os, int indent=0) const;
 
@@ -101,14 +101,14 @@ class LiteralEffect : public Effect, public Literal, public TimeStamped
 	virtual bool provides(const Literal *) const;
 
 	/**
-	  @brief Asignamos un nuevo signo al literal.
-	  @param s: Nuevo signo.
+	  @brief We set a new sign to the literal.
+	  @param s: New sign.
 	  */
 	inline void setPolarity(bool s) {polarity=s;};
 
 	/**
-	  @brief Leemos el signo actual del literal.
-	  @return El signo.
+	  @brief We read the current sign of the literal.
+	  @return The sign.
 	  */
 	inline bool getPolarity(void) const {return polarity;};
 
@@ -122,9 +122,9 @@ class LiteralEffect : public Effect, public Literal, public TimeStamped
 
 	virtual bool invertPolarity(void) {if(polarity) polarity=false; else polarity=true; return polarity;};
     protected:
-	bool polarity; /**< @brief El signo del literal */
+	bool polarity; /**< @brief The sign of the literal */
 
-	/** El literal debe ser mantenido. */
+	/** The literal must be maintained. */
 	bool maintain; 
 
 };

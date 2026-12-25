@@ -72,9 +72,9 @@ void LiteralGoal::toxml(XmlWriter * writer) const{
 };
 
 UnifierTable * LiteralGoal::getUnifiers(const State * state, const Unifier * context, bool inheritPolarity, Protection * protection) const {
-    // literales del estado que coinciden con mi nombre
+    // state literals that match my name
     ISTable_range  r = state->getRange(getId());
-    // axiomas del dominio que coinciden con mi nombre
+    // domain axioms that match my name
     AxiomTableRange ra = engine->getDomain()->getAxiomRange(getId());
 
     UnifierTable * ut = 0, * ut2=0;
@@ -83,7 +83,7 @@ UnifierTable * LiteralGoal::getUnifiers(const State * state, const Unifier * con
     axiomtablecit ba, ea;
 
     bool pol = true;
-    // determinar si el predicado est� negado
+    // determine whether the predicate is negated
     if((!getPolarity() || !inheritPolarity) && (!(!getPolarity() && !inheritPolarity)))
         pol = false;
 
@@ -94,16 +94,12 @@ UnifierTable * LiteralGoal::getUnifiers(const State * state, const Unifier * con
         protection = &p;
     }
 
-    // Esta afirmado
+    // It is affirmed
     if(pol) {
-        //print(&cerr);
-        //cerr << endl;
         ut = new UnifierTable();
         e = r.second;
         for(i = r.first; i != e; i++) {
             if((*i).second->getPol()){
-                //(*i).second->printL(&cerr);
-                //cerr << endl;
                 if(!u) {
                     if(context)
                         u = context->clone();
@@ -111,9 +107,8 @@ UnifierTable * LiteralGoal::getUnifiers(const State * state, const Unifier * con
                         u = new Unifier(engine);
                 }
                 if(unify(getParameters(),(*i).second->getParameters(),u)) {
-                    //cerr << "OK!!" << endl;
 
-                    // registrar el v�nculo causal
+                    // register the causal link
                     u->createCLTable();
                     Causal * c = new Causal((LiteralEffect *)(*i).second,protection);
                     if(c->isNormalLink())
@@ -124,24 +119,21 @@ UnifierTable * LiteralGoal::getUnifiers(const State * state, const Unifier * con
                     mCounter++;
                     u = 0;
                 }
-                //else {
-                //    cerr << "FAIL!" << endl;
-                //}
             }
         }
         if(u){
             delete u;
             u=0;
         }
-        // recorremos los distintos axiomas del dominio
+        // we traverse the different domain axioms
         ea = ra.second;
         for(ba = ra.first; ba!= ea; ba++){
-            // tenemos una unificaci�n con uno de los axiomas.
-            // Testeamos su veracidad
+            // we have a unification with one of the axioms.
+            // We test its truth
             if(unify(engine, getParameters(),(*ba).second->getParameters())){
-                // forzamos la sustituci�n de las variables libres,
-                // del axioma
-                // por las del literal
+                // we force the substitution of the free variables,
+                // of the axiom
+                // by those of the literal
                 bool valid = true;
                 u = new Unifier(engine);
                 const KeyList * par = (*ba).second->getParameters();
@@ -172,15 +164,12 @@ UnifierTable * LiteralGoal::getUnifiers(const State * state, const Unifier * con
                 }
                 if(valid){
                     ut2 = (((*ba).second)->test(state,u,true,protection));
-                    // a�adimos las unificaciones que se han producido
-                    // si las hay.
+                    // we add the unifications that have taken place
+                    // if there are any.
                     if(ut2) {
                         unifierit ite, itend;
                         itend = ut2->getUnifierEnd();
                         for(ite = ut2->getUnifierBegin(); ite != itend; ite++) {
-                            /*cerr << "---------------------" << endl;
-                              (*ite)->print(&cerr,0);
-                              cerr << "---------------------" << endl;*/
                             if(context) {
                                 aux = context->clone();
                             }
@@ -212,7 +201,7 @@ UnifierTable * LiteralGoal::getUnifiers(const State * state, const Unifier * con
             }
         }
     }
-    // Esta negado
+    // It is negated
     else {
         ut = new UnifierTable();
 
@@ -237,7 +226,7 @@ UnifierTable * LiteralGoal::getUnifiers(const State * state, const Unifier * con
                 if(!(*i).second->getPol())
                 {
                     aux->createCLTable();
-                    // Se a�ade un v�nculo causal con el literal negado
+                    // A causal link with the negated literal is added
                     Causal * c = new Causal((LiteralEffect *)(*i).second,protection);
                     if(c->isNormalLink())
                         c->setTime(((LiteralEffect *)(*i).second)->evalTime());
@@ -245,8 +234,8 @@ UnifierTable * LiteralGoal::getUnifiers(const State * state, const Unifier * con
                     mCounter++;
                 }
                 else {
-                    // si hay algo que unifique no negado
-                    // fallamos
+                    // if there is something that unifies non-negated
+                    // we fail
                     delete aux;
                     delete ut;
                     return 0;
@@ -258,16 +247,16 @@ UnifierTable * LiteralGoal::getUnifiers(const State * state, const Unifier * con
             u=0;
         }
 
-        // recorremos los distintos axiomas del dominio
+        // we traverse the different domain axioms
         ea = ra.second;
         for(ba = ra.first; ba!= ea; ba++){
-            // tenemos una unificaci�n con uno de los axiomas.
-            // Testeamos su veracidad
+            // we have a unification with one of the axioms.
+            // We test its truth
             bool unificaciones = false;
             if(unify(engine, getParameters(),(*ba).second->getParameters())){
-                // forzamos la sustituci�n de las variables libres,
-                // del axioma
-                // por las del literal
+                // we force the substitution of the free variables,
+                // of the axiom
+                // by those of the literal
                 unificaciones = true;
                 u = new Unifier(engine);
                 int s = (int)parameters.size();
@@ -299,10 +288,10 @@ UnifierTable * LiteralGoal::getUnifiers(const State * state, const Unifier * con
                     }
                 }
                 if(valid) {
-                    // testamos la veracidad del axioma
+                    // we test the truth of the axiom
                     ut2 = (((*ba).second)->test(state,u,true,protection));
                     if(ut2) {
-                        // hay unificaciones, la negaci�n es falsa
+                        // there are unifications, the negation is false
                         delete u;
                         u = 0;
                         delete ut2;
@@ -315,13 +304,13 @@ UnifierTable * LiteralGoal::getUnifiers(const State * state, const Unifier * con
                     }
                 }
                 else {
-                    // no hay unificaci�n con el axioma porque los par�metros no coinciden
+                    // there is no unification with the axiom because the parameters do not match
                     delete u;
                     u=0;
                 }
             }
             if (unificaciones){
-                // no hay unificaci�n la negaci�n por tanto es cierta.
+                // there is no unification, therefore the negation is true.
                 if(u) {
                     delete u;
                 }
@@ -341,12 +330,12 @@ UnifierTable * LiteralGoal::getUnifiers(const State * state, const Unifier * con
             u=0;
         }
         if(!aux->getCLTable() || aux->getCLTable()->empty()){
-            // Se ha hecho una unificaci�n con un predicado negado del estado
-            // inicial, ese predicado no existe, por lo tanto no puedo hacer
-            // un v�nculo causal con �l. Para solucionarlo a�ado en tiempo de
-            // ejecuci�n un nuevo literal negado al estado inicial.
-            // Pero solo sino tiene variables libres
-            // ESTO ES UN EFECTO COLATERAL !!
+            // A unification has been made with a negated predicate of the
+            // initial state, that predicate does not exist, so I cannot make
+            // a causal link with it. To solve it I add at run
+            // time a new negated literal to the initial state.
+            // But only if it has no free variables
+            // THIS IS A SIDE EFFECT !!
             if(!hasVariables()){
                 LiteralEffect * le = new LiteralEffect(engine, getId(),getMetaId(),getParameters(),false);
                 engine->getCurrentPlan()->addToState(le);
@@ -393,16 +382,16 @@ void LiteralGoal::renameVars(Unifier * u, VUndo * undo)
 
 bool LiteralGoal::isReachable(ostream * err, bool inheritPolarity) const
 {
-    // literales del estado que coinciden con mi nombre
+    // state literals that match my name
     ISTable_range  r = engine->getProblem()->getInitialState()->getRange(getId());
-    // axiomas del dominio que coinciden con mi nombre
+    // domain axioms that match my name
     AxiomTableRange ra = engine->getDomain()->getAxiomRange(getId());
 
     iscit i, e;
     axiomtablecit ba, ea;
 
     bool pol = true;
-    // determinar si el predicado est� negado
+    // determine whether the predicate is negated
     if((!getPolarity() || !inheritPolarity) && (!(!getPolarity() && !inheritPolarity)))
         pol = false;
 
@@ -414,16 +403,16 @@ bool LiteralGoal::isReachable(ostream * err, bool inheritPolarity) const
                     return true;
         }
 
-        // recorremos los distintos axiomas del dominio
+        // we traverse the different domain axioms
         ea = ra.second;
         for(ba = ra.first; ba!= ea; ba++){
-            // tenemos una unificaci�n con uno de los axiomas.
-            // Testeamos su veracidad
+            // we have a unification with one of the axioms.
+            // We test its truth
             if(unify(engine, getParameters(),(*ba).second->getParameters()))
                 return true;
         }
 
-        // testear con las tareas del dominio.
+        // test with the domain tasks.
         tasktablecit i, e = engine->getDomain()->getEndTask();
         for(i = engine->getDomain()->getBeginTask(); i != e; i++)
             if((*i).second->provides(this))

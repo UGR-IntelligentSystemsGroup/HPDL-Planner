@@ -1,5 +1,5 @@
 // --------------------------------------------------------------------------------------------
-// Definición del tipo SdxUTable que equivale al Type para python.
+// Definition of the SdxUTable type, which is equivalent to the Type class for python.
 // --------------------------------------------------------------------------------------------
 
 #include "core/common/constants.hh"
@@ -15,7 +15,7 @@ using namespace std;
 #define SDX_TYPE
 
 /**
- * Estructura que define el tipo
+ * Structure that defines the type
  */
 typedef struct {
     PyObject_HEAD
@@ -25,7 +25,7 @@ typedef struct {
 } SdxUTable;
 
 /**
- * Liberar la memoria ocupada por el tipo
+ * Frees the memory occupied by the type
  */
 static void SdxUTable_dealloc(SdxUTable * self)
 {
@@ -34,7 +34,7 @@ static void SdxUTable_dealloc(SdxUTable * self)
 
 
 /**
- * Inicialización del tipo.
+ * Initialization of the type.
  */
 static PyObject * SdxUTable_new(PyTypeObject *type, PyObject *args, PyObject *kwds)
 {
@@ -50,7 +50,7 @@ static PyObject * SdxUTable_new(PyTypeObject *type, PyObject *args, PyObject *kw
 }
 
 /**
- * Inicialización de la estructura
+ * Initialization of the structure
  */
 static int SdxUTable_init(SdxUTable *self, PyObject *args, PyObject *kwds)
 {
@@ -115,7 +115,7 @@ static PyObject * SdxUTable_get_substitution(SdxUTable * self, PyObject *args){
 		return Py_None;
     }
 
-    // Capturamos la inicialización dada por el usuario
+    // We capture the initialization given by the user
     if (! PyArg_ParseTuple(args, "O", &n)){
 		Py_INCREF(Py_None);
 		return Py_None;
@@ -136,14 +136,11 @@ static PyObject * SdxUTable_get_substitution(SdxUTable * self, PyObject *args){
 	}
     }
     else if(PyUnicode_Check(n)){
-	// Coger el nombre
+	// Get the name
 	name = PyUnicode_AsUTF8(n);
-	// Averiguar si es una variable o un símbolo.
+	// Find out whether it is a variable or a symbol.
 	if(name[0] == '?'){
 	   if((*(self->it))->getSubstitution(name,&term)){
-	       //PyObject * t = (PyObject *) PyObject_New(SdxTerm, &SdxTermType);
-	       //((SdxTerm *)t)->t = term;
-	       //return t;
 	       ostringstream s;
 	       PrintKey pk = PrintKey(&s, pythonEngine());
 	       pk(term);
@@ -193,7 +190,7 @@ static PyTypeObject SdxUTableType = {
 };
 
 /**
- * Inicialización del módulo
+ * Initialization of the module
  */
 static void SdxUTable_initModule(PyObject * m){
     SdxUTableType.tp_name      = "siadex.SdxUTable";

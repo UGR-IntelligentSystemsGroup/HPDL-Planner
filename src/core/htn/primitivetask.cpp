@@ -14,7 +14,7 @@
 
 extern int TU_Transform[6];
 
-//Variable para controlar la impresion
+//Variable to control the printing
 extern bool PRINTING_EFFECT;
 extern bool PRINTING_DURATIONS;
 extern bool PRINTING_CONDITIONS;
@@ -79,12 +79,8 @@ void PrimitiveTask::print(ostream * os, int indent) const {
     string s(indent,' ');
 
     if(getInline()){
-        // El c�digo comentado lo he cambiado ya que da errores al escribir el dominio poniendo !inline
-        // donde tendr�a que poner inline
-        /*            if(isInline())
-         *os << s << "(:!inline " << endl;
-         else
-         *os << s << "(:inline " << endl;*/
+        // I have changed the commented-out code because it gives errors when writing the domain using !inline
+        // where inline should be written
         if(isInline())
             *os << s << "(:inline";
         if(precondition){
@@ -107,12 +103,12 @@ void PrimitiveTask::print(ostream * os, int indent) const {
         }
     }
     else {
-        //Guardamos los valores antiguos
+        //Save the old values
         PRINT_NUMBERTYPE2 = PRINT_NUMBERTYPE;
         PRINT_OBJECTTYPE2 = PRINT_OBJECTTYPE;
         PRINT_DEFINEDTYPES2 = PRINT_DEFINEDTYPES;
 
-        //Fijamos los nuevos valores
+        //Set the new values
         PRINT_NUMBERTYPE = true;
         PRINT_OBJECTTYPE = true;
         PRINT_DEFINEDTYPES = true;
@@ -124,7 +120,7 @@ void PrimitiveTask::print(ostream * os, int indent) const {
         *os <<  endl << s << " :parameters (";
         for_each(parameters.begin(),parameters.end(), PrintKey(os, engine));
         *os << ")";
-        //Recuperamos los valores anteriores
+        //Restore the previous values
         PRINT_OBJECTTYPE = PRINT_OBJECTTYPE2;
         PRINT_DEFINEDTYPES = PRINT_DEFINEDTYPES2;
         PRINT_NUMBERTYPE = PRINT_NUMBERTYPE2;
@@ -135,12 +131,12 @@ void PrimitiveTask::print(ostream * os, int indent) const {
         }
 
         PRINTING_CONDITIONS = true;
-        //Guardamos los valores antiguos
+        //Save the old values
         PRINT_NUMBERTYPE2 = PRINT_NUMBERTYPE;
         PRINT_OBJECTTYPE2 = PRINT_OBJECTTYPE;
         PRINT_DEFINEDTYPES2 = PRINT_DEFINEDTYPES;
 
-        //Fijamos los nuevos valores
+        //Set the new values
         PRINT_NUMBERTYPE = false;
         PRINT_OBJECTTYPE = false;
         PRINT_DEFINEDTYPES = false;
@@ -172,7 +168,7 @@ void PrimitiveTask::print(ostream * os, int indent) const {
         }
         PRINTING_EFFECT = false;
 
-        //Recuperamos los valores anteriores
+        //Restore the previous values
         PRINT_OBJECTTYPE = PRINT_OBJECTTYPE2;
         PRINT_DEFINEDTYPES = PRINT_DEFINEDTYPES2;
         PRINT_NUMBERTYPE = PRINT_NUMBERTYPE2;
@@ -237,11 +233,11 @@ void PrimitiveTask::toxml(XmlWriter * writer, bool complete) const
             writer->endTag();
         }
 
-        // obtener la definici�n de la tarea del dominio, para sacar los par�metros sin instanciar
+        // get the task definition from the domain, to extract the uninstantiated parameters
         const Task * def = engine->getCurrentPlan()->getDomain()->getTaskMetaID(getId(),getMetaId());
 
         writer->startTag("parameters");
-        // imprimir los par�metros
+        // print the parameters
         pkey parameter,def_parameter;
         string name;
         ToXMLKey w(writer, engine);
@@ -258,17 +254,17 @@ void PrimitiveTask::toxml(XmlWriter * writer, bool complete) const
         }
         writer->endTag();
 
-        // A�ado las tareas predecesoras y sucesoras
+        // Add the predecessor and successor tasks
         const Task * t;
-        // Predecesoras desde la red de tareas
+        // Predecessors from the task network
         int indx = tn->getIndexOf(this);
-        // En realidad buscamos los predecesores y los sucesores de la tarea indx+1 ya que al index que tenemos
-        // hay que sumarle uno porque en la red de tareas se mete tarea como nodo inicial ficticia
+        // Actually we look for the predecessors and successors of task indx+1 since to the index we have
+        // we must add one because the task network inserts a task as a fictitious initial node
         indx++;
         intvit b, e;
         e = tn->getPredEnd(indx);
         for(b=tn->getPredBegin(indx);b!=e;b++) {
-            // Al index hay que restarle uno porque la red de tareas mete una tarea como nodo inicial ficticia que no existe
+            // One must subtract one from the index because the task network inserts a task as a fictitious initial node that does not exist
             if(tn->getNumOfNodes() > (*b) && (*b)>0) {
                 int indx_tmp = tn->getIndexOf(tn->getTask(*b));
                 indx_tmp--;
@@ -282,7 +278,7 @@ void PrimitiveTask::toxml(XmlWriter * writer, bool complete) const
         }
 
 
-        // Predecesoras desde los vinculos causales
+        // Predecessors from the causal links
         const CLTable * ct;
         cltcite bt, et;
 
@@ -304,7 +300,7 @@ void PrimitiveTask::toxml(XmlWriter * writer, bool complete) const
                 }
             }
         }
-        // Obtener un listado de los efectos producidos por esta acc�n
+        // Get a list of the effects produced by this action
         if(contextIndex != -1){
             writer->startTag("effect");
             const StackNode * context = engine->getCurrentPlan()->getContext(contextIndex);
@@ -350,7 +346,7 @@ void PrimitiveTask::prettyPrint(ostream * os, pair<unsigned int,unsigned int> tp
     int end = (*sched)[tpoints.second].first;
     char cad[32];
 
-    // obtener la cadena a procesar
+    // get the string to process
     const Tag * t = engine->getDomain()->metainfo[getMetaId()]->getTag("prettyprint");
     if(t == 0){
         *os << ":action (" << getName();
@@ -371,7 +367,7 @@ void PrimitiveTask::prettyPrint(ostream * os, pair<unsigned int,unsigned int> tp
 };
 
 void PrimitiveTask::prettyPrintNoDur(ostream * os) const {
-    // obtener la cadena a procesar
+    // get the string to process
     const Tag * t = engine->getDomain()->metainfo[getMetaId()]->getTag("prettyprint");
     if(t == 0){
         *os << ":action (" << getName();
@@ -397,7 +393,6 @@ const char * PrimitiveTask::replaceVars(string s, const pair<unsigned int,unsign
     else
         plan_start = engine->getCurrentPlan()->getProblem()->FLAG_TIME_START;
 
-    //cout << s << endl;
 
     output = "";
     string var="";
@@ -410,7 +405,7 @@ const char * PrimitiveTask::replaceVars(string s, const pair<unsigned int,unsign
                 var.push_back(*b);
             }
             else {
-                // sustituir por el argumento
+                // substitute by the argument
                 v = atoi(var.c_str());
                 if(v == (int) parameters.size()+1 && tpoints){
                     time_t start = (*sched)[tpoints->first].first;
@@ -455,7 +450,6 @@ const char * PrimitiveTask::replaceVars(string s, const pair<unsigned int,unsign
                         output = output + cad;
                     }
                     else{
-                        //engine->getTermTable()->print(&cerr);
                         output = output + engine->getTermTable()->getTerm(parameters[v - 1].first)->getName();
                     }
                 }
@@ -477,9 +471,9 @@ const char * PrimitiveTask::replaceVars(string s, const pair<unsigned int,unsign
             output.push_back(*b);
         }
     }
-    // evitar el problema de que justamente acabes con una variable.
+    // avoid the problem of ending exactly with a variable.
     if(invar) {
-        // sustituir por el argumento
+        // substitute by the argument
         v = atoi(var.c_str());
         if(v == (int) parameters.size()+1 && tpoints){
             time_t start = (*sched)[tpoints->first].first;
@@ -511,18 +505,17 @@ const char * PrimitiveTask::replaceVars(string s, const pair<unsigned int,unsign
                 output = output + cad;
             }
             else{
-                //engine->getTermTable()->print(&cerr);
                 output = output + engine->getTermTable()->getTerm(parameters[v - 1].first)->getName();
             }
         }
     }
 
-    // sustituci�n de las variables
+    // substitution of the variables
     Unifier * u = getUnifier();
     if (u){
 
-        // hay que llevar las sustituciones en dos cadenas de forma simult�nea
-        // para controlar que el planner no es case-sensitive
+        // substitutions must be carried in two strings simultaneously
+        // to control that the planner is not case-sensitive
         string upper_output;
         unsigned int len;
         unsigned int index;
@@ -538,7 +531,6 @@ const char * PrimitiveTask::replaceVars(string s, const pair<unsigned int,unsign
             upper_output.push_back(toupper(*si));
 
 
-        //cerr << upper_output << endl;
         subsit upos, uend = u->end();
         for(upos=u->begin();upos!=uend;upos++){
             if(upos->second.first == -1){
@@ -547,7 +539,7 @@ const char * PrimitiveTask::replaceVars(string s, const pair<unsigned int,unsign
                 strftime(dbuffer,127,engine->getCurrentPlan()->getProblem()->TFORMAT.c_str(),localtime(&mtime));
                 snprintf(buffer,31,"%f",upos->second.second);
 
-                // capturar el nombre de la variable
+                // capture the name of the variable
                 varname = engine->getTermTable()->getTerm(upos->first)->getName();
 
                 snprintf(upper_var,123,"%s",varname);
@@ -557,7 +549,6 @@ const char * PrimitiveTask::replaceVars(string s, const pair<unsigned int,unsign
                 }
 
                 strncpy(var_buffer,upper_var,123);
-                //cerr << var_buffer << endl;
 
                 index = 0;
                 len = strlen(var_buffer);
@@ -569,7 +560,6 @@ const char * PrimitiveTask::replaceVars(string s, const pair<unsigned int,unsign
                 }
 
                 snprintf(var_buffer,127,"$%%I%s",upper_var);
-                //cerr << var_buffer << endl;
                 index = 0;
                 len = len + 2;
                 index = upper_output.find(var_buffer,index);
@@ -580,7 +570,6 @@ const char * PrimitiveTask::replaceVars(string s, const pair<unsigned int,unsign
                 }
 
                 var_buffer[2] = 'D';
-                //cerr << var_buffer << endl;
                 index = 0;
                 index = upper_output.find(var_buffer,index);
                 while (index < output.size()){
@@ -591,15 +580,13 @@ const char * PrimitiveTask::replaceVars(string s, const pair<unsigned int,unsign
             }
             else{
                 varname = engine->getTermTable()->getTerm(upos->first)->getName();
-                // capturar el nombre de la variable
+                // capture the name of the variable
                 sname = engine->getTermTable()->getTerm(upos->second.first)->getName();
-                //cerr << varname << endl;
 
                 snprintf(var_buffer,127,"%s",varname);
                 len = strlen(var_buffer);
                 for(unsigned int i=0; i<len; i++)
                     var_buffer[i] = toupper(var_buffer[i]);
-                //cerr << var_buffer << endl;
                 index = 0;
                 index = upper_output.find(var_buffer,index);
                 while (index < output.size()){
@@ -631,7 +618,7 @@ const char * PrimitiveTask::replaceVars2(string s, const pair<unsigned int,unsig
                 var.push_back(*b);
             }
             else {
-                // sustituir por el argumento
+                // substitute by the argument
                 v = atoi(var.c_str());
                 if(v == (int)parameters.size()+1){
                     if (start >= 0){
@@ -660,7 +647,6 @@ const char * PrimitiveTask::replaceVars2(string s, const pair<unsigned int,unsig
                         output = output + cad;
                     }
                     else{
-                        //engine->getTermTable()->print(&cerr);
                         output = output + engine->getTermTable()->getTerm(parameters[v - 1].first)->getName();
                     }
                 }
@@ -676,9 +662,9 @@ const char * PrimitiveTask::replaceVars2(string s, const pair<unsigned int,unsig
             output.push_back(*b);
         }
     }
-    // evitar el problema de que justamente acabes con una variable.
+    // avoid the problem of ending exactly with a variable.
     if(invar) {
-        // sustituir por el argumento
+        // substitute by the argument
         v = atoi(var.c_str());
         if(v == (int)parameters.size()+1){
             if (start >= 0){
@@ -707,7 +693,6 @@ const char * PrimitiveTask::replaceVars2(string s, const pair<unsigned int,unsig
                 output = output + cad;
             }
             else{
-                //engine->getTermTable()->print(&cerr);
                 output = output + engine->getTermTable()->getTerm(parameters[v - 1].first)->getName();
             }
         }
@@ -720,42 +705,7 @@ void PrimitiveTask::prettyPrint(ostream * os, pair<unsigned int,unsigned int> tp
     time_t start = (*sched)[tpoints.first].first;
     time_t end = (*sched)[tpoints.second].first;
 
-    //time_t lstart = (*sched)[tpoints.first].second;
-    //time_t lend = (*sched)[tpoints.second].second;
-
-    //if(start == 0){
-    //    output = output + "[inf,";
-    //}
-    //else{
-    //    strftime(cad,127,engine->getCurrentPlan()->getProblem()->TFORMAT.c_str(),localtime(&start));
-    //    output = output + "[" + cad + ",";
-    //}
-
-    //if(end == 0){
-    //    output = output + "inf] ";
-    //}
-    //else{
-    //    strftime(cad,127,engine->getCurrentPlan()->getProblem()->TFORMAT.c_str(),localtime(&end));
-    //    output = output + cad + "] ";
-    //}
-
-    //if(lstart == 0){
-    //    output = output + "[inf,";
-    //}
-    //else{
-    //    strftime(cad,127,engine->getCurrentPlan()->getProblem()->TFORMAT.c_str(),localtime(&lstart));
-    //    output = output + "[" + cad + ",";
-    //}
-
-    //if(lend == 0){
-    //    output = output + "inf] ";
-    //}
-    //else{
-    //    strftime(cad,127,engine->getCurrentPlan()->getProblem()->TFORMAT.c_str(),localtime(&lend));
-    //    output = output + cad + "] ";
-    //}
-
-    // obtener la cadena a procesar
+    // get the string to process
     const Tag * t = engine->getDomain()->metainfo[getMetaId()]->getTag("prettyprint");
     char cad[128];
     if(t == 0){
@@ -792,16 +742,16 @@ bool PrimitiveTask::applyEffects(State * sta, VUndo * undo, Unifier * uf)
 
 void PrimitiveTask::commitEffects(State * sta, VUndo * undo, const PrimitiveTask * producer)
 {
-    // los efectos no insertan nada en el estado s�lo eliminan, esto es
-    // as� porque he detectado errores cuando la inserci�n se realiza
-    // antes del borrado. Se pueden borrar cosas que acabas de insertar
-    // Sup�n por ejemplo el siguiente efecto
+    // the effects do not insert anything in the state, they only delete, this happens
+    // this way because I have detected errors when the insertion is performed
+    // before the deletion. Things you have just inserted can be deleted
+    // Suppose for example the following effect
     // (and (literal ?a) (not literal ?b))
-    // si ?a y ?b han unificado a la misma constante llamese c,
-    // si la inserci�n se hace antes del borrado (lo que ocurr�a con el
-    // antiguo algoritmo recursivo que resolv�a los efectos por orden)
-    // puedes eliminar (literal c) lo que no esperas en la mayor�a
-    // de los casos cuando escribes el dominio.
+    // if ?a and ?b have unified to the same constant called c,
+    // if the insertion is done before the deletion (what happened with the
+    // old recursive algorithm that resolved the effects in order)
+    // you can delete (literal c) which you do not expect in most
+    // cases when you write the domain.
     ISTable_mrange range;
     Literal * l;
     isit j;
@@ -814,7 +764,7 @@ void PrimitiveTask::commitEffects(State * sta, VUndo * undo, const PrimitiveTask
                     l = ((UndoARLiteralState *) *i)->getLiteral();
                     range = sta->getModificableRange(l->getId());
                     j=find_if(range.first,range.second,EqualLit(l->getParameters()));
-                    /* El literal no est� en el estado,  lo a�ado */
+                    /* The literal is not in the state, I add it */
                     while((j=find_if(range.first,range.second,EqualLit(l->getParameters()))) != range.second){
                         if((*j).second->isLEffect()){
                             if(((LiteralEffect *)(*j).second)->isMaintain())
@@ -853,12 +803,12 @@ void PrimitiveTask::commitEffects(State * sta, VUndo * undo, const PrimitiveTask
             }
             else if((*i)->isUndoChangeValue()){
                 l = (Function *) ((UndoChangeValue *) *i)->getTarget();
-                // necesito registrar los cambios de productor de las funciones
-                // para posteriormente deshacerlos. Al contrario que los literales
-                // que se generan/borran cada vez que se introducen en el estado, las
-                // funciones (fluents) permanecen durante toda la ejecuci�n, por eso
-                // es importante restaurarlas completamente a sus estado original tras
-                // un backtracking.
+                // I need to register the producer changes of the functions
+                // to undo them later. Unlike literals
+                // that are generated/deleted every time they are introduced in the state,
+                // functions (fluents) remain during the whole execution, that is why
+                // it is important to restore them completely to their original state after
+                // a backtracking.
                 undos2Add.push_back(new UndoChangeProducer(producer->getEngine(), l,l->getProducer()));
                 l->setProducer(producer);
             }
@@ -871,7 +821,7 @@ void PrimitiveTask::commitEffects(State * sta, VUndo * undo, const PrimitiveTask
                 l = ((UndoARLiteralState *) *e)->getLiteral();
                 if(!((UndoARLiteralState *) *e)->wasAdded()) {
                     range = sta->getModificableRange(l->getId());
-                    // si no se ha a�adido nada que anule la negaci�n del literal
+                    // if nothing has been added that cancels the negation of the literal
                     if((j=find_if(range.first,range.second,EqualLit(l->getParameters()))) == range.second){
                         LiteralEffect * notl = (LiteralEffect *) ((LiteralEffect *)l)->clone();
                         notl->setPolarity(false);

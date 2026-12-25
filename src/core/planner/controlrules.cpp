@@ -18,68 +18,64 @@ Controlrules::~Controlrules(void) {
 }
 
 
-// CONTROL SOBRE EL PUNTO DE DECISION BT1
+// CONTROL OVER DECISION POINT BT1
 int Controlrules::selectPermutableTask(StackNode *context) {
 	
-	//Obtenemos las distintas opciones
+	// Get the different options
 	int sucount;
 	sucount = context->agenda.size();
 	
-	//Hacemos la seleccion
+	// Make the selection
 	int suselected;
 	suselected = context->agenda.at(sucount-1).first;
 
-	//*err << "Numero de Selecciones unordered: " << sucount << " elegimos la " << suselected << endl;
 	
 	return suselected;
 }
 
-// CONTROL SOBRE EL PUNTO DE DECISION BT2
+// CONTROL OVER DECISION POINT BT2
 int Controlrules::selectTaskExpansion(StackNode *context) {
 
-	//Obtenemos las distintas opciones
+	// Get the different options
 	int ecount;
 	ecount = context->offspring->size();
 	
-	//Hacemos la seleccion
+	// Make the selection
 	int eselected;
 	eselected = ecount - 1;
 	
-	//*err << "Numero de Expansiones Posibles: " << ecount << " elegimos la " << eselected << endl;
 	
 	return eselected;
 
 }
 
-// CONTROL SOBRE EL PUNTO DE DECISION BT3
+// CONTROL OVER DECISION POINT BT3
 int Controlrules::selectMethod(StackNode *context) {
 	
-	// Obtenemos las distintas opciones
+	// Get the different options
 	int mcount;
 	mcount = context->methods->size();
 	
-	//Hacemos la seleccion
+	// Make the selection
 	int mselected;
 	mselected = 0;
 	
-	//*err << "Numero de Metodos Posibles: " << mcount << " elegimos el " << mselected << endl;
 	
 	return mselected;
 }
 
 
-// CONTROL SOBRE EL PUNTO DE DECISION BT4
+// CONTROL OVER DECISION POINT BT4
 int Controlrules::selectUnification(StackNode *context) {
 	
-	//Obtenemos las distintas opciones
+	// Get the different options
 	int ucount;
 	ucount = context->utable->countUnifiers();
 		
-	//Hacemos la seleccion
+	// Make the selection
 	int uselected;
 	uselected = 0;	
 		
-	//*err << "Numero de Unificaciones Posible: " << ucount << " elegimos la " << uselected << " Tarea(" << context->task << " " << context->taskid << ")" << endl;
 	
 	return uselected;
 }

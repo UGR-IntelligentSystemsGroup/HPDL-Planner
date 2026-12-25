@@ -10,11 +10,6 @@ UndoARLiteralState::UndoARLiteralState(Engine * e, Literal * l, bool v)
     added=v;
     ref=l;
     time = -1;
-    //deleted = false;
-    //cerr << l->getPol() << " " << v << endl;
-    //l->printL(&cerr);
-    //cerr << "---------------------" << endl;
-    //assert(l->getPol() == v);
 };
 
 void UndoARLiteralState::print(ostream * os) const
@@ -49,28 +44,20 @@ void UndoARLiteralState::toxml(XmlWriter * writer) const{
 
 void UndoARLiteralState::undo(void)
 {
-    // si fue a�adido eliminar del estado
+    // if it was added, remove it from the state
     if(wasAdded()){
 	engine->getCurrentPlan()->deleteFromState(ref);
-	//deleted=true;
     }
     else 
 	engine->getCurrentPlan()->addToState(ref);
 };
 
-// Si yo lo a�ado yo lo quito.
-// Si yo lo quito que lo quite el que lo a�adi� ;)
+// If I add it, I remove it.
+// If I remove it, let the one who added it remove it ;)
 UndoARLiteralState::~UndoARLiteralState(void) 
 {
     if(wasAdded()) {
 	if(ref){
-	    //if(!deleted){
-	    //    cerr << "Warning: Destroying a literal not deleted from the state";
-	    //    ref->printL(&cerr);
-	    //}
-	    //cerr << "("<< ref << ")" << " ---@@@@@ ----------------" << endl;
-	    //ref->printL(&cerr);
-	    //cerr << endl;
 	    engine->getCurrentPlan()->deleteFromState(ref);
 	    delete ref;
 	}

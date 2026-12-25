@@ -6,50 +6,50 @@
 
 class Engine;
 
-/** Esta funci�n verifica si hay unificaci�n entre dos vectores de keys.
- Es asim�trica, es decir, el orden de los par�metros afecta al resultado.
- Para que se produzca unificaci�n el tipo de un elemento de v1 debe ser
- subtipo de un tipo del elemento con el que estamos comparando de v2.
- /param v1 primer vector
- /param v2 segundo vector
+/** This function verifies whether there is unification between two vectors of keys.
+ It is asymmetric, that is, the order of the parameters affects the result.
+ For unification to happen the type of an element of v1 must be a
+ subtype of a type of the element we are comparing it with in v2.
+ /param v1 first vector
+ /param v2 second vector
  */
 bool unify(Engine * engine, const vector<pkey> * v1, const vector<pkey> * v2);
 bool unify(Engine * engine, const vector<Term *> * v1, const vector<pkey> * v2);
-/** Esta variante devuelve una tabla de unificaciones con las sustituciones que
- es necesario aplicar para realizar la unficaci�n.
- Esta unificaci�n supone que los elementos del vector v2 son constantes o n�meros.
- La funci�n no altera u si no hay una unificaci�n correcta.
- Las substituciones de variables son del tipo substituye elemento de v1 por elemento de v2
- No hay sustituci�n de tipos.
- Si hay alguna sustituci�n pendiente en u, sobre una variable que vamos a usar se aplica
- con anterioridad.
- /param v1 primer vector
- /param v2 segundo vector
- /param u unificador
+/** This variant returns a unification table with the substitutions that
+ must be applied to perform the unification.
+ This unification assumes that the elements of vector v2 are constants or numbers.
+ The function does not alter u if there is no correct unification.
+ The variable substitutions are of the kind: substitute an element of v1 by an element of v2
+ There is no substitution of types.
+ If there is any pending substitution in u, on a variable that we are going to use it is applied
+ beforehand.
+ /param v1 first vector
+ /param v2 second vector
+ /param u unifier
 */
 bool unify(const vector<pkey> * v1, const vector<pkey> * v2, Unifier * u);
-/** Por �ltimo esta �ltima variante permite hacer unificaciones con un vector v2
- en el que pueden existir variables. �Ojo! es menos eficiente que las anteriores
- y nuevamente no es lo mismo escribir unify(v1,v2) que unify(v2,v1), nuevamente los elementos
- de v1 elemento a elemento deben ser de un subtipo del elemento de v2.
- La funci�n puede alterar el contenido de u incluso si no hay una unificaci�n v�lida.
- Las substituciones de tipos afectan a las variables de v2.
- Las substituciones de variables son del tipo substituye elemento de v1 por elemento de v2
- /param v1 primer vector
- /param v2 segundo vector
- /param u unificador
+/** Finally this last variant allows making unifications with a vector v2
+ in which variables may exist. Warning! it is less efficient than the previous ones
+ and again it is not the same to write unify(v1,v2) as unify(v2,v1), again the elements
+ of v1 element by element must be a subtype of the element of v2.
+ The function can alter the content of u even if there is no valid unification.
+ The type substitutions affect the variables of v2.
+ The variable substitutions are of the kind: substitute an element of v1 by an element of v2
+ /param v1 first vector
+ /param v2 second vector
+ /param u unifier
  */
 bool unify2(const vector<pkey> * v1, const vector<pkey> * v2, Unifier * u);
-/** esta unificaci�n es un poco especial. 
- Se suponen que todos los elementos de v2 son variables.
- Si el elemento que toca de v1 es una constante tiene que ser subtipo del elemento de v1.
- Si el elemento que toca de v1 es una variable, se realiza la intersecci�n de sus tipos.
- Esta unificacion solo almacena substituciones de tipos en u.
- Las substituciones de tipos afectan a las variables de v1.
- El contenido de u puede ser alterado incluso si no hay una unificaci�n v�lida.
- /param v1 primer vector
- /param v2 segundo vector
- /param u unificador
+/** this unification is a bit special. 
+ It is assumed that all the elements of v2 are variables.
+ If the element of v1 at hand is a constant it must be a subtype of the element of v1.
+ If the element of v1 at hand is a variable, the intersection of its types is performed.
+ This unification only stores type substitutions in u.
+ The type substitutions affect the variables of v1.
+ The content of u can be altered even if there is no valid unification.
+ /param v1 first vector
+ /param v2 second vector
+ /param u unifier
  */
 bool unify3(const vector<pkey> * v1, const vector<pkey> * v2, Unifier * u);
 

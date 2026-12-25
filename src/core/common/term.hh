@@ -13,15 +13,15 @@ using namespace std;
 class Unifier;
 
 /**
- * Esta clase abstracta implementa la funcionalidad b�sica de los elementos
- * de tipo t�rmino. Constantes y Variables.
+ * This abstract class implements the basic functionality of the elements
+ * of term type. Constants and Variables.
  */
 class Term : public virtual SessionObject
 {
     public:
 
 	/**
-	  @brief Constructor de t�rminos
+	  @brief Term constructor
 	  */
 	Term(Engine * e, int id) : SessionObject(e) {this->id=id;};
 
@@ -34,36 +34,36 @@ class Term : public virtual SessionObject
 	virtual ~Term(void) {};
 
 	/**
-	 * @brief Comprueba si el t�rmino es una variable
+	 * @brief Checks whether the term is a variable
 	 */
 	virtual bool isVariable(void) const {return false;};
 
 	/**
-	 * @brief Comprueba si el t�rmino es una constante
+	 * @brief Checks whether the term is a constant
 	 */
 	virtual bool isConstant(void) const {return false;};
 
 	/**
-	  @brief Crea un duplicado del t�rmino
+	  @brief Creates a duplicate of the term
 	  */
 	virtual Term * clone(void) const=0;
 
 	/**
-	  @brief Especifica un tipo compatible con el t�rmino
+	  @brief Specifies a type compatible with the term
 	  */
 	inline void addType(Type * t) {assert(t != 0); types.push_back(t);};
 
 	/**
-	 * Realiza la uni�n de los tipos del t�rmino con los de el vector pasado como argumento.
-	 * @param vt El vector de tipos a a�adir.
+	 * Performs the union of the term's types with those of the vector passed as argument.
+	 * @param vt The vector of types to add.
 	 * @see addTypes2
 	 */
 	inline void addTypes(const vector<Type *> * vt) {types.insert(types.end(),vt->begin(),vt->end());};
 
 	/**
-	 * Realiza la uni�n de los tipos del t�rmino con los de el vector pasado como argumento.
-	 * El m�todo comprueba que al a�adir los nuevos tipos no se generen duplicados.
-	 * @param vt El vector de tipos a a�adir.
+	 * Performs the union of the term's types with those of the vector passed as argument.
+	 * The method checks that when adding the new types no duplicates are generated.
+	 * @param vt The vector of types to add.
 	 * @see addTypes
 	 */
 	inline void addTypes2(vector<Type *> * vt)
@@ -77,12 +77,12 @@ class Term : public virtual SessionObject
 	};
 
 	/**
-	 * Realiza la especializaci�n de los tipos del t�rmino.
-	 * Los tipos contenidos en la estructura vt, deben ser subtipos del
-	 * tipo actual del t�rmino.
-	 * @param vt El vector de tipos a los que queremos especializar.
+	 * Performs the specialization of the term's types.
+	 * The types contained in the vt structure must be subtypes of the
+	 * current type of the term.
+	 * @param vt The vector of types to which we want to specialize.
 	 * @see addTypes
-	 * @return Se devolver� true en caso de �xito.
+	 * @return It will return true on success.
 	 */
 	bool specializeTypes(vector<Type *> * vt)
 	{
@@ -110,11 +110,11 @@ class Term : public virtual SessionObject
 	};
 
 	/**
-	 * Realiza la especializaci�n de los tipos del t�rmino.
-	 * El tipo t debe ser subtipo de alguno de los tipos actuales del t�rmino.
-	 * @param t El tipo al que queremos especializar.
+	 * Performs the specialization of the term's types.
+	 * The type t must be a subtype of one of the current types of the term.
+	 * @param t The type to which we want to specialize.
 	 * @see addTypes
-	 * @return Se devolver� true en caso de �xito.
+	 * @return It will return true on success.
 	 */
 	bool specializeTypes(Type * t)
 	{
@@ -135,30 +135,30 @@ class Term : public virtual SessionObject
 	};
 
 	/**
-	  @brief Devuelve el primer tipo del t�rmino.
-	  @return el primer tipo o getEndType() si el t�rmino es de tipo object.
+	  @brief Returns the first type of the term.
+	  @return the first type or getEndType() if the term is of type object.
 	  */
 	inline typecit getBeginType(void) const {return types.begin();};
 
 	/**
-	  @brief Devuelve un iterador uno despu�s del �ltimo elemento.
+	  @brief Returns an iterator one past the last element.
 	  */
 	inline typecit getEndType(void) const {return types.end();};
 
 	/**
-	  @brief Devuelve el tipo apuntado por el iterador.
+	  @brief Returns the type pointed to by the iterator.
 	  */
 	inline const Type * getType(typecit i) const {return (*i);};
 
 	inline vctype * getTypes(void) {return &types;};
 
 	/**
-	  @brief Algo es de tipo object si no tiene tipos asociados.
+	  @brief Something is of type object if it has no associated types.
 	  */
 	inline bool isObjectType(void) const {return types.empty();};
 
 	/**
-	  @brief Devuelve true si el t�rmino es del tipo indicado, false en otro caso
+	  @brief Returns true if the term is of the given type, false otherwise
 	  */
 	virtual bool isType(const Type *t) const {for(typecit i=types.begin(); i!= types.end(); i++) if((*i)->isSubTypeOf(t)) return true; return false;};
 
@@ -167,7 +167,7 @@ class Term : public virtual SessionObject
 	virtual bool hasTypeId(int id) const {for(typecit i=types.begin(); i!= types.end(); i++) if((*i)->getId()== id) return true; return false;};
 
 	/**
-	  @brief Elimina los tipos asociados al t�rmino
+	  @brief Removes the types associated with the term
 	  */
 	inline void clearTypes(void) {types.clear();};
 
@@ -184,8 +184,8 @@ class Term : public virtual SessionObject
 	virtual const char * toString(void) const {static string s; ostringstream os; print(&os,0); s = os.str(); return s.c_str();};
 
 	/**
-	 * Devuelve en un documento xml la descripci�n de la tarea.
-	 * @param os El flujo en el que escribir.
+	 * Returns in an xml document the description of the task.
+	 * @param os The stream to write to.
 	 **/
 	virtual void toxml(ostream * os) const{
 	    XmlWriter * writer = new XmlWriter(os);
@@ -195,8 +195,8 @@ class Term : public virtual SessionObject
 	};
 
 	/**
-	 * Devuelve en un documento xml la descripci�n de la tarea.
-	 * @param writer El objeto en donde escribir.
+	 * Returns in an xml document the description of the task.
+	 * @param writer The object to write to.
 	 **/
 	virtual void toxml(XmlWriter * writer) const = 0;
 

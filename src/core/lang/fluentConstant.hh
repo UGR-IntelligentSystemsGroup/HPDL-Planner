@@ -9,11 +9,11 @@
 using namespace std;
 
 /**
- * Esta clas representa constantes que pudieran ser
- * utilizadas dentro de expresiones aritm�ticas o de
- * comparaci�n. Normalmente una constante no puede
- * ser utilizada dentro de una expresi�n aritm�tica pero
- * podr�a tener sentido dentro de una expresi�n de comparaci�n.
+ * This class represents constants that could be
+ * used inside arithmetic or comparison
+ * expressions. Normally a constant cannot
+ * be used inside an arithmetic expression but
+ * it could make sense inside a comparison expression.
  */
 class FluentConstant :public Evaluable 
 {
@@ -38,37 +38,37 @@ class FluentConstant :public Evaluable
         virtual bool compHasTerm(int i) const {if(value.first==i)return true; else return false;};
 
 	/**
-	 * Realiza la evaluaci�n de un objeto evaluable con el fin de hacer una 
-	 * comparaci�n o una asignaci�n.
-	 * En caso de error durante la evaluaci�n el primer elemento del par 
-	 * devuelto tendr� valor INT_MAX
-	 * @param state El estado actual de planificaci�n.
-	 * @param contex El contexto de planificaci�n.
-	 * @return un pkey con el resultado de la evaluaci�n.
+	 * Performs the evaluation of an evaluable object in order to make a 
+	 * comparison or an assignment.
+	 * In case of error during the evaluation the first element of the returned
+	 * pair will have value INT_MAX
+	 * @param state The current planning state.
+	 * @param contex The planning context.
+	 * @return a pkey with the result of the evaluation.
 	 */
         virtual pkey eval(const State * state, const Unifier * context) const {return value;};
 
 	/**
-	 * Realiza la evaluaci�n de un objeto evaluable con el fin de hacer una 
-	 * comparaci�n o una asignaci�n. 
-	 * Esta evaluaci�n es especial para dar tratamiento a los time points.
-	 * En caso de error durante la evaluaci�n el primer elemento del par 
-	 * devuelto tendr� valor INT_MAX
-	 * @param state El estado actual de planificaci�n.
-	 * @param contex El contexto de planificaci�n.
-	 * @param tp Es un par�metro de salida. Contendr� un time point si
-	 * durante la evaluaci�n se encuentra una referencia a dicho elemento.
-	 * (espera inicializado a (-1,0))
-	 * @param pol Es un par�metro de salida. Si es true el tp no va afectado
-	 * por un signo negativo, false en otro caso. (espera inicializado a true)
-	 * @return un pkey con el resultado de la evaluaci�n.
+	 * Performs the evaluation of an evaluable object in order to make a 
+	 * comparison or an assignment. 
+	 * This evaluation is special to handle the time points.
+	 * In case of error during the evaluation the first element of the returned
+	 * pair will have value INT_MAX
+	 * @param state The current planning state.
+	 * @param contex The planning context.
+	 * @param tp It is an output parameter. It will contain a time point if
+	 * during the evaluation a reference to that element is found.
+	 * (expects it initialized to (-1,0))
+	 * @param pol It is an output parameter. If it is true the tp is not affected
+	 * by a negative sign, false otherwise. (expects it initialized to true)
+	 * @return a pkey with the result of the evaluation.
 	 */
         virtual pkey evaltp(const State * state, const Unifier * context, pkey * tp, bool * pol) const {return value;};
 
 	virtual void compRenameVars(Unifier*, VUndo*) {};
 
 	/**
-	  @brief Devuelve true si el t�rmino es del tipo indicado, false en otro caso
+	  @brief Returns true if the term is of the indicated type, false otherwise
 	  */
 	virtual bool isType(const Type *t) const {for(typecit i=getConstantTypes()->begin(); i!=getConstantTypes()->end(); i++) if((*i)->isSubTypeOf(t)) return true; return false;};
 

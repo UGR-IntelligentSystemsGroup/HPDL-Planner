@@ -15,8 +15,8 @@ Engine::Engine(void)
     : api(0), domain(0), problem(0), termtable(0), plan(0), current(0),
       err_stream(&cerr), next_id(0)
 {
-    // La tabla de terminos y el modelo son de la sesion; el adaptador de
-    // parsing trabaja sobre ellos y solo presta los punteros (ver PAPI).
+    // The term table and the model belong to the session; the parsing
+    // adapter works on them and only lends the pointers (see PAPI).
     termtable = new TermTable(this);
     api = new PAPI(termtable);
     api->setEngine(this);
@@ -26,9 +26,9 @@ Engine::~Engine(void)
 {
     current = 0;
 
-    // El modelo se destruye antes que la tabla de terminos: los destructores
-    // de literales y parametros (ParameterContainer) resuelven la termtable a
-    // traves de la sesion del propio objeto (SessionObject).
+    // The model is destroyed before the term table: the destructors
+    // of literals and parameters (ParameterContainer) resolve the termtable
+    // through the session of the object itself (SessionObject).
     if (problem) {
         delete problem;
         problem = 0;
@@ -42,10 +42,10 @@ Engine::~Engine(void)
         delete api;
         api = 0;
     }
-    // El Plan no se libera aqui: su destructor (StackNode -> Task ->
-    // ParameterContainer) toca variables que la busqueda ya recolecto en la
-    // tabla de terminos. Antes de F1 tampoco se liberaba (el binario salia sin
-    // borrarlo); liberar el plan requiere arreglar antes ese uso colgante.
+    // The Plan is not freed here: its destructor (StackNode -> Task ->
+    // ParameterContainer) touches variables that the search already collected in the
+    // term table. Before F1 it was not freed either (the binary exited without
+    // deleting it); freeing the plan requires fixing that dangling use first.
     plan = 0;
     if (termtable) {
         delete termtable;
@@ -106,9 +106,9 @@ void Engine::setErrorStream(ostream * os)
 
 Plan * Engine::createPlan(void)
 {
-    // Un Plan por sesion; si ya existe se devuelve (no se libera el anterior
-    // por el mismo motivo que en ~Engine: su destructor toca variables ya
-    // recolectadas de la tabla de terminos).
+    // One Plan per session; if it already exists it is returned (the previous one is not freed
+    // for the same reason as in ~Engine: its destructor touches variables already
+    // collected from the term table).
     if (!plan && domain && problem) {
         plan = new Plan(this, domain, problem);
         plan->setTermTable(termtable);

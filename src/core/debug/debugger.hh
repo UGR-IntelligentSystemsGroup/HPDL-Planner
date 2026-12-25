@@ -26,9 +26,6 @@ using namespace std;
 
 
 
-/*!
- * Esta clase implementa una analizador lexico, usando flex.
- */
 class Debugger: public Selector, public SessionObject
 {
     public:
@@ -36,8 +33,8 @@ class Debugger: public Selector, public SessionObject
         ~Debugger();
 
         /**
-          @brief Imprime un mensaje de error.
-          @param msg  El mensaje de error
+          @brief Prints an error message.
+          @param msg  The error message
           @return */
         void printError(const char* msg);
 
@@ -52,14 +49,14 @@ class Debugger: public Selector, public SessionObject
         void printTermtable(void) const;
 
 	/**
-	 * Imprime todas las cosas que haya en el estado
-	 * que unifiquen con el literal dado como argumento.
-	 * @param lg El literal a buscar
+	 * Prints all the things in the state
+	 * that unify with the literal given as argument.
+	 * @param lg The literal to search for
 	 */
         void printLiteral(const LiteralGoal * lg) const;
 
 	/**
-	 * Imprime el contenido del display.
+	 * Prints the content of the display.
 	 */
         void printSymbol(const DisplayElement * de) const;
 
@@ -96,22 +93,22 @@ class Debugger: public Selector, public SessionObject
         void plotCausal(void);
 
 	/**
-	 * Pone un breakpoint donde parar al depurador.
+	 * Sets a breakpoint where the debugger must stop.
 	 */
 	void setBreakpoint(DisplayElement * exp);
 
 	/**
-	 * Reactiva un breakpoint previamente deshabilitado. 
+	 * Re-enables a previously disabled breakpoint. 
 	 */
 	void enableBreakpoint(int index);
 
 	/**
-	 * Reactiva un breakpoint previamente deshabilitado. 
+	 * Disables a previously enabled breakpoint. 
 	 */
 	void disableBreakpoint(int index);
 
 	/**
-	 * Testea si un breakpoint se ha disparado.
+	 * Tests whether a breakpoint has been triggered.
 	 */
 	bool testBreakpoints(Stage s, const StackNode * n);
 
@@ -130,20 +127,20 @@ class Debugger: public Selector, public SessionObject
 	void setFReadLine(char * (* fptr) (const char *)){read_line = fptr;};
 
 	/**
-	 * Establece la lista de opciones que puede seleccionar el usuario desde la consola.
+	 * Sets the list of options that the user can select from the console.
 	 */
 	inline void setOptions(const vector<string> * tmp) {options = tmp;};
 	// ---------------------------------------
-	// Variables de uso interno, no tocar.
+	// Internal use variables, do not touch.
 	// ---------------------------------------
-        // flag para hacer que el debuger termine y continue
-        // la ejecuci�n
+        // flag to make the debugger stop and continue
+        // the execution
         bool cont;
 
-        // flag para comprobar si se ejecuto la orden next
+        // flag to check whether the next command was executed
         bool next;
 	
-        // flag para comprobar si se ejecuto la orden nextexp
+        // flag to check whether the nextexp command was executed
         bool nexp;
 
         string tmpdir;
@@ -156,7 +153,7 @@ class Debugger: public Selector, public SessionObject
 
     private:
         /*
-            Gesti�n de las entradas del usuario
+            Management of the user input
         */
         istream * preprocessLine(void);
 
@@ -165,19 +162,18 @@ class Debugger: public Selector, public SessionObject
         vector<bool> enabledDisplays;
         vector<bool> enabledBreakpoints;
 
-	/** Mantiene la lista de opciones vigentes */
+	/** Holds the list of current options */
 	const vector<string> * options;
 
 	/**
-	 * Una copia local del plan.
+	 * A local copy of the plan.
 	 */
 	Plan * plan;
 
 	/**
-	 * Este puntero a funci�n se utiliza por el debugger para capturar una �rden,
-	 * desde la l�nea de comandos o desde cualquier otro lugar. La funci�n recibe como
-	 * argumentos el prompt, y espera recibir una cadena con la orden escrita.
-	 * Por defecto usa la librer�a readline para hacer la captura.
+	 * This function pointer is used by the debugger to capture a command,
+	 * from the command line or from anywhere else. The function receives as
+	 * arguments the prompt, and expects to receive a string with the command written.
 	 **/
 	char * (* read_line) (const char *);
 };

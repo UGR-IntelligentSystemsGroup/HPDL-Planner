@@ -16,8 +16,8 @@ class TimeLineLiteralEffect : public LiteralEffect
 
         /**
           @brief Constructor.
-          @param n nombre del literal.
-          @param p La polaridad, por defecto positiva.
+          @param n name of the literal.
+          @param p The polarity, positive by default.
          */
         TimeLineLiteralEffect(Engine * e, int id, int mid, bool p=true);
 
@@ -31,16 +31,16 @@ class TimeLineLiteralEffect : public LiteralEffect
         virtual ~TimeLineLiteralEffect() {};
 
         /**
-        * @brief realiza una copia exacta a this.
+        * @brief makes an exact copy to this.
         */
         virtual Expression * clone(void) const;
 
         virtual Literal * cloneL(void) const;
 
         /**
-        @brief Imprime el contenido del objeto.
-        @param indent el n�mero de espacios a dejar antes de la cadena.
-        @param os Un flujo de salida por defecto la salida estandard.
+        @brief Prints the content of the object.
+        @param indent the number of spaces to leave before the string.
+        @param os An output stream, standard output by default.
         */
         virtual void print(ostream * os, int indent=0) const;
 
@@ -53,54 +53,54 @@ class TimeLineLiteralEffect : public LiteralEffect
         virtual void toxml(XmlWriter * writer) const;
 
 	/**
-	 * Comprueba si el literal se encuentra temporizado.
+	 * Checks whether the literal is timed.
 	 */
 	virtual bool isTimeLine(void) const {return true;};
 	
 	/**
-	 * Establece la diferencia entre el inicio y el fin del intervalo.
+	 * Sets the difference between the start and the end of the interval.
 	 */
 	inline void setInterval(int s, int e) {start = s; duration = (e-s);};
 
 	inline pair<int,int> getInterval(int n=0) const {if(gap <=0) assert(n==0); return make_pair(start + n*(duration+gap),start+duration + n*(duration+gap));};
 
 	/**
-	 * Establece el tiempo tras el cual se vuelve a hacer cierto el intervalo.
+	 * Sets the time after which the interval becomes true again.
 	 */
 	inline void setGap(int g) {gap = g;};
 
 	inline int getGap(void) const {return gap;};
 	
 	/** 
-	 * Realiza la intersecci�n de dos series de intervalos
-	 * determinado.
-	 * @param other El intervalo con el que intersectar, estar� vacio la primera vez.
-	 * @param min El valor m�nimo para el intervalo.
-	 * @param max El valor m�ximo para el intervalo.
+	 * Performs the intersection of two series of intervals
+	 * given.
+	 * @param other The interval to intersect with, it will be empty the first time.
+	 * @param min The minimum value for the interval.
+	 * @param max The maximum value for the interval.
 	 */
 	void merge(VIntervals & other,int  min, int max);
 
 	/**
-	 * Devuelve el �ndice del intervalo que corresponde
-	 * al tiempo t.
+	 * Returns the index of the interval that corresponds
+	 * to time t.
 	 */
 	int getIndexInterval(int t) const;
 
 	/**
-	 * Devuelve el tpoint asociado al intervalo n.
-	 * -1 en caso de que no exista
+	 * Returns the tpoint associated with interval n.
+	 * -1 in case it does not exist
 	 */
 	pair<int,int> getTPoint(int n) const;
 
 	/**
-	 * Registra un tp contra el literal del tl.
-	 * @param n el �ndice del intervalo contra el que vamos a registrar.
-	 * @param tp el �ndice del timepoint
+	 * Registers a tp against the literal of the tl.
+	 * @param n the index of the interval against which we are going to register.
+	 * @param tp the index of the timepoint
 	 */
 	void addTPoint(int n, pair<int,int> tp);
 
 	/**
-	 * Borra todos los timepoints con �ndice mayor que el dado.
+	 * Deletes all the timepoints with an index greater than the given one.
 	 */
 	void eraseTPoint(int t);
 
@@ -114,19 +114,19 @@ class TimeLineLiteralEffect : public LiteralEffect
 	int nmax;
 	
 	/**
-	 * Generar intervalos desde min hasta max, basandonos en el valor de n (numero de intervalo)
+	 * Generate intervals from min to max, based on the value of n (interval number)
 	 */
 	void generateNIntervals(int min,int max);
 
 	/**
-	 * Generar intervalos desde min hasta max, en un intervalo de tiempo. 
+	 * Generate intervals from min to max, within a time interval. 
 	 */
 	void generateTIntervals(int min,int max);
 
 	VIntervals intervals;
 
 	/**
-	 * Vector para almacenar los timepoints registrados contra este literal del tl
+	 * Vector to store the timepoints registered against this literal of the tl
 	 */
 	vector<pair<int,pair<int,int> > > tpoints;
 };

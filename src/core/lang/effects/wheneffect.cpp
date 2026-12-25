@@ -84,7 +84,7 @@ bool WhenEffect::provides(const Literal* l) const
 bool WhenEffect::apply(State *sta, VUndo * undo, Unifier * uf)
 {
   bool ret=true;;
-  // Si existe el objetivo, obtenemos todas las instanciaciones que lo cumplen
+  // If the goal exists, we obtain all the instantiations that satisfy it
   if (goal) {
       UnifierTable * v;
       Unifier c(engine);
@@ -92,21 +92,21 @@ bool WhenEffect::apply(State *sta, VUndo * undo, Unifier * uf)
 
       v = goal->getUnifiers(sta, &c,true,0);
       if(v) {
-	  // En v tenemos todos los Unifiers obtenidos (todas las unificaciones posibles)
-	  // Aplicamos el efecto para cada una de ellas
+	  // In v we have all the Unifiers obtained (all the possible unifications)
+	  // We apply the effect for each one of them
 	  e=v->getUnifierEnd();
 	  VUndo vu;
 	  for (i=v->getUnifierBegin(); i != e && ret; i++) {
-	      // realizar la unificaci�n
+	      // perform the unification
 	      (*i)->apply(&vu);
-	      // registro de los v�nculos causales necesitados para alcanzar el goal
+	      // registry of the causal links needed to reach the goal
 	      if(uf)
 		  uf->addCLTable((*i));
-	      // aplicar el efecto
+	      // apply the effect
 	      ret = effect->apply(sta,undo,uf);
-	      // restaurar a antes de la unificacion
+	      // restore to before the unification
 	      for_each(vu.begin(),vu.end(),[](UndoElement * u){u->undo();});
-	      // limpiar el vector
+	      // clear the vector
 	      vu.clear();
 	  }
       delete v;

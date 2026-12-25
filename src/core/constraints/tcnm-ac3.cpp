@@ -95,7 +95,6 @@ constr STP::Query(int i, int j){
 
 
 int STP::InsertTPoint() {
-    //cerr << "InsertTPoint();" << endl;
   timepoint_row newr;
   newr.lower = 0;
   if (Size() > 0)
@@ -110,7 +109,6 @@ int STP::InsertTPoint() {
 
 
 void STP::AddTConstraint(int i, int j, constr lower, constr upper) {
-  //cerr << i << " " << j << " " << lower << " " << upper << endl;
   constraint_row newr;
   newr.i = i;
   newr.j = j;
@@ -122,7 +120,6 @@ void STP::AddTConstraint(int i, int j, constr lower, constr upper) {
 }
 
 bool STP::AddTConstraint2(int i, int j, constr lower, constr upper, bool record) {
-  //cerr << "AddTConstraint2(" << i << "," << j << "," << DPrint(lower) << "," << DPrint(upper) << ");" << endl;
   AddTConstraint(i,j,lower,upper);
   return Closure();
 }
@@ -131,7 +128,7 @@ bool STP::ReviseConstraints(size_t constraint, bool &bi, bool &bj) {
   constraint_row c=Constraints[constraint];
 
   bi=false; bj = false;
-  // Explora los l�mites inferiores
+  // Explores the lower bounds
   if (TimePoints[c.j].lower < TimePoints[c.i].lower+c.lower) {
     bj = true;
     if (TimePoints[c.j].lb != NIL) {
@@ -151,7 +148,7 @@ bool STP::ReviseConstraints(size_t constraint, bool &bi, bool &bj) {
       TimePoints[c.i].lb = constraint;
       Constraints[constraint].lb=c.i;
     }
-  // Explora los l�mites superiores
+  // Explores the upper bounds
   if (TimePoints[c.j].upper > TimePoints[c.i].upper+c.upper) {
     bj = true;
     if (TimePoints[c.j].ub != NIL) {
@@ -179,13 +176,11 @@ bool STP::ReviseConstraints(size_t constraint, bool &bi, bool &bj) {
 bool STP::Closure() {
   queue <size_t> q;
 
-  // Mete en la cola las constraints sin procesar
+  // Pushes the unprocessed constraints into the queue
   for (size_t i=constraints_processed; i<Constraints.size(); i++)
     q.push(i);
 
   consistent = Closure(q);
-//   if (consistent)
-//     constraints_processed = Constraints.size();
   return consistent;
 }
 
@@ -195,17 +190,17 @@ bool STP::Closure(queue <size_t> & source) {
   queue <size_t> q;
   bool from_source;
 
-  // Bucle principal
+  // Main loop
   while ((!q.empty() || !source.empty())  and consistent) {
-    // Va sacando las restricciones en la cola source una a una y propagandolas por
-    // completo antes de pasar a la siguiente
+    // Takes the constraints out of the source queue one by one and propagates them
+    // completely before moving on to the next one
     if (q.empty()) {
       c = cs = source.front();
       source.pop();
       constraints_processed++;
-      // Hace copia de seguridad de los valores de la red
-      // Si la restriccion c da una inconsistencia
-      // Ser� posible recuperar la red muy r�pido
+      // Backs up the values of the network
+      // If constraint c yields an inconsistency
+      // It will be possible to recover the network very quickly
       Backup();
       from_source=true;
     }
@@ -215,7 +210,7 @@ bool STP::Closure(queue <size_t> & source) {
       from_source=false;
     }
     consistent = ReviseConstraints (c, revisei, revisej);
-    // Dependencias
+    // Dependencies
 
     // Shorcut Amedeo
     if (!from_source && cq == cs) {
@@ -236,7 +231,7 @@ bool STP::Closure(queue <size_t> & source) {
     }
       }
     }
-    // Propagacion al resto de timepoints
+    // Propagation to the rest of timepoints
     for (size_t i=0; i<constraints_processed && consistent; i++)
       if (i != c) {
     if (revisei and
@@ -250,17 +245,16 @@ bool STP::Closure(queue <size_t> & source) {
   return consistent;
 }
 
-// Inicializar visited a todo false
+// Initialize visited to all false
 bool STP::Follow_lb(size_t node, vector <bool> &visited) {
   bool found = false;
   size_t c;
-  // Comprueba que node no est� visitado
+  // Checks that node has not been visited
   found = visited[node];
-  // Explora sus hijos en la lista de sucesores
+  // Explores its children in the successor list
   if (!found) {
     visited[node] = true;
-    //    cerr << "(" << node << ")";
-    // Si tiene padres por el lb los sigue
+    // If it has parents through the lb it follows them
     c = TimePoints[node].lb;
     if ((int) c != NIL) {
       if (Constraints[c].i == (int) node)
@@ -272,17 +266,16 @@ bool STP::Follow_lb(size_t node, vector <bool> &visited) {
   return found;
 }
 
-// Inicializar visited a todo false
+// Initialize visited to all false
 bool STP::Follow_ub(size_t node, vector <bool> &visited) {
   bool found = false;
   size_t c;
-  // Comprueba que node no est� visitado
+  // Checks that node has not been visited
   found = visited[node];
-  // Explora sus hijos en la lista de sucesores
+  // Explores its children in the successor list
   if (!found) {
     visited[node] = true;
-    //    cerr << "(" << node << ")";
-    // Si tiene padres por el lb los sigue
+    // If it has parents through the lb it follows them
     c = TimePoints[node].ub;
     if ((int) c != NIL) {
       if (Constraints[c].i == (int) node)
@@ -302,7 +295,7 @@ bool STP::ReviseSchedule(size_t constraint, bool &bi, bool &bj) {
   constraint_row c=Constraints[constraint];
 
   bi=false; bj = false;
-  // Explora los l�mites inferiores
+  // Explores the lower bounds
   if (TimePoints[c.j].earliest < TimePoints[c.i].earliest+c.lower) {
     bj = true;
     TimePoints[c.j].earliest = TimePoints[c.i].earliest+c.lower;
@@ -312,7 +305,7 @@ bool STP::ReviseSchedule(size_t constraint, bool &bi, bool &bj) {
       bi = true;
       TimePoints[c.i].earliest = TimePoints[c.j].earliest-c.upper;
     }
-  // Explora los l�mites superiores
+  // Explores the upper bounds
   if (TimePoints[c.j].latest > TimePoints[c.i].latest+c.upper) {
     bj = true;
     TimePoints[c.j].latest = TimePoints[c.i].latest+c.upper;
@@ -326,19 +319,19 @@ bool STP::ReviseSchedule(size_t constraint, bool &bi, bool &bj) {
 }
 
 
-// Propaga las restricciones en el schedule
+// Propagates the constraints in the schedule
 bool STP::ClosureSchedule(queue <size_t> & q) {
   bool revisei, revisej;
   size_t c;
   bool consistent_schedule = true;
 
-  // Bucle principal
+  // Main loop
   while (!q.empty() and consistent_schedule) {
     c = q.front();
     q.pop();
     consistent_schedule = ReviseSchedule (c, revisei, revisej);
 
-    // Propagacion al resto de timepoints
+    // Propagation to the rest of timepoints
     for (size_t i=0; i<Constraints.size(); i++)
       if (i != c) {
     if (revisei and
@@ -356,34 +349,34 @@ bool STP::ClosureSchedule(queue <size_t> & q) {
 bool STP::Schedule(vector <pair<constr, constr> > &solution) {
   size_t i, j;
   bool result=true;
-  queue <size_t> q; // Cola de restricciones afectadas por la (posible) asignaci�n
+  queue <size_t> q; // Queue of constraints affected by the (possible) assignment
 
-  // Si no se pasa una solucion parcial, se genera una nueva
+  // If no partial solution is passed, a new one is generated
   if (solution.empty()) {
-    // Pone todos los elementos a -1
+    // Sets all the elements to -1
     for(i=0; i<Size(); i++)
       solution.push_back(pair<constr,constr>(-1,-1));
   }
 
-  // El punto inicial es siempre la referencia absoluta 0
+  // The initial point is always the absolute reference 0
   solution[0]=pair<constr,constr>(0,0);
-  // Selecciona los arcos que pueden verse alterados
-  // Por cada punto fijo en solution[] se a�aden a la cola de propagaci�n
-  // Todos los arcos que acaben o empiecen en un punto fijo
-  // O solo los arcos que est�n activos para el valor que se haya fijado
+  // Selects the arcs that may be altered
+  // For each fixed point in solution[] they are added to the propagation queue
+  // All the arcs that end or start at a fixed point
+  // Or only the arcs that are active for the value that has been fixed
   for (i=1; i<Size(); i++)
-    if (solution[i].first >= 0) { // Si es un punto fijo
-      // Pasarlo al schedule
+    if (solution[i].first >= 0) { // If it is a fixed point
+      // Move it to the schedule
       TimePoints[i].earliest = TimePoints[i].latest = solution[i].first;
-      // A�ade todas las restricciones que sean adyacentes y que est�n activas
+      // Adds all the constraints that are adjacent and that are active
       for(j=0; j<Constraints.size(); j++)
     if (Constraints[j].i == (int) i || Constraints[j].j == (int) i)
     q.push(j);
     }
-  // Propaga los cambios originados por la existencia de puntos fijos
+  // Propagates the changes caused by the existence of fixed points
   result=ClosureSchedule(q);
 
-  // Ahora fija el resto de puntos y los propaga
+  // Now fixes the rest of the points and propagates them
   for(i=0; i<Size() && result; i++)
     if (solution[i].first==-1) {
       solution[i].first = TimePoints[i].earliest;
@@ -405,10 +398,7 @@ void STP::ResetSchedule() {
 }
 
 size_t STP::SetLevel() {
-    //cerr << "SetLevel();" << endl;
   history.push_back(pair<size_t,size_t>(TimePoints.size(), Constraints.size()));
-  //for(int i=0;i<(int)Size();i++)
-  //    cerr << i << " -- " << DPrint(Query(i).first) << "," << DPrint(Query(i).second) << endl;
 
   return getUndoLevels();
 }
@@ -418,18 +408,17 @@ size_t STP::getUndoLevels(void) {
 }
 
 void STP::UnSetLevel() {
-    //cerr << "UnSetLevel();" << endl;
   if (history.size() > 1) {
-    // Si la red es inconsistente por la ultima restriccion impuesta
-    // deshacer este ultimo cambio antes de proceder
+    // If the network is inconsistent because of the last constraint imposed
+    // undo this last change before proceeding
     if (!IsConsistent()) {
       constraints_processed --;
       Restore();
       consistent=true;
       Constraints.pop_back();
     }
-    // Una vez restaurada al estado anterior a la inconsistencia
-    // proceder al undo seg�n DYNASTP sobre una red consistente
+    // Once restored to the state prior to the inconsistency
+    // proceed with the undo according to DYNASTP on a consistent network
     while (Constraints.size() > history.back().second)
       PopConstraint();
     while (TimePoints.size() > history.back().first)
@@ -454,10 +443,7 @@ void STP::PopConstraint() {
     c = Constraints.size()-1;
     lb = Constraints[c].lb;
     ub = Constraints[c].ub;
-//     cerr << endl << "***(387) [" << Query(387).first << ", " << Query(387).second << "]" << endl;
-//     cerr << "PopConstraint(): ";
-//     cerr << Constraints[c].lb << " " << Constraints[c].ub << endl;
-    // Si la constraint est� activa
+    // If the constraint is active
     if (lb != NIL || ub != NIL) {
       Constraints.pop_back();
       if (lb != NIL) {
@@ -471,9 +457,7 @@ void STP::PopConstraint() {
     sub_net_arc_ub((size_t) ub,sub_net_arcs);
       }
 
-//       PintaCola("Cola de revisi�n: ", sub_net_arcs);
       UpdateSubNetwork(sub_net_arcs);
-//       cerr << "***(387) [" << Query(387).first << ", " << Query(387).second << "]" << endl;
 
     }
     else
@@ -482,7 +466,7 @@ void STP::PopConstraint() {
 }
 
 
-//Obtiene la subrama de lb que tiene como root a node
+//Gets the lb subtree that is rooted at node
 void STP::sub_net_arc_lb(size_t node, queue <size_t> &q) {
   size_t i;
 
@@ -508,7 +492,7 @@ void STP::sub_net_arc_lb(size_t node, queue <size_t> &q) {
   }
 }
 
-// Obtiene la subrama de ub que tiene como root a node
+// Gets the ub subtree that is rooted at node
 void STP::sub_net_arc_ub(size_t node, queue <size_t> &q) {
   size_t i;
 
@@ -540,13 +524,13 @@ void STP::UpdateSubNetwork(queue <size_t> & q) {
   bool revisei, revisej;
   size_t c;
 
-  // Bucle principal
+  // Main loop
   while (!q.empty()) {
     c = q.front();
     q.pop();
     ReviseConstraints (c, revisei, revisej);
 
-    // Propagacion al resto de timepoints
+    // Propagation to the rest of timepoints
     for (size_t i=0; i<Constraints.size() && consistent; i++)
       if (i != c) {
     if (revisei and
@@ -592,13 +576,13 @@ void STP::toxml(ostream &co) const {
 }
 
 void STP::toxml(XmlWriter * writer) const{
-    // Marcamos el inicio de la descripci�n XML de la red
+    // Mark the start of the XML description of the network
     writer->startTag("tcnm")
     ->addAttrib("size",(int)Size())
     ->addAttrib("pos_inf",(int)POS_INF)
     ->addAttrib("neg_inf",(int)NEG_INF);
 
-    // A�adimos todas las restricciones que han sido impuestas en la red
+    // Add all the constraints that have been imposed in the network
     for(size_t i=0;i<Constraints.size();i++) {
     writer->startTag("constraint")
         ->addAttrib("p1",(int)Constraints[i].i)
@@ -608,7 +592,7 @@ void STP::toxml(XmlWriter * writer) const{
         ->endTag();
     }
 
-    // Marcamos el final de la descripci�n XML de la red
+    // Mark the end of the XML description of the network
     writer->endTag();
 }
 

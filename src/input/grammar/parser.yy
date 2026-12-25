@@ -56,36 +56,36 @@
     #define PYTHON_FLAG 0
 #endif
 
-// variables globales
-// estas variables sirven para ir almacenando los valores
-// que vamos capturando
+// global variables
+// these variables are used to store the values
+// we capture
 ParameterContainer * container=0;
 LDictionary * context=0;
 LDictionary * oldContext=0;
 vector<ContainerGoal *> gcontainer;
 vector<ContainerEffect *> econtainer;
 CompoundTask * cbuilding=0;
-// Espera encontrar un n�mero
+// Expects to find a number
 bool isNumber = false;
-// Espera encontrar un at
+// Expects to find an at
 bool AtExpected=false;
-// determina si la acci�n que estamos parseando es o no durativa
+// determines whether the action being parsed is durative or not
 bool isDurative = false;
 
-// variable para construir los mensajes de error
+// variable to build the error messages
 char parerr[256];
-// imprimir o no errores de tipos
+// whether to print type errors or not
 bool errtypes=true;
 
 int contador=0;
 
-// Usar este objeto como interfaz con el debugger
+// Use this object as the interface to the debugger
 extern Debugger * debugger;
-// esperar o no tokens del debugger
+// whether to wait for debugger tokens or not
 bool inDebugContext= false;
 
-// flags del parser
-// evitar o no la mayor�a de los chequeos
+// parser flags
+// whether to skip most of the checks or not
 bool fast_parsing = false;
 
 inline int yylex(void)
@@ -135,8 +135,8 @@ struct SearchLineInfo
     }
 };
 
-// este operador verifica que no se dan definiciones
-// de tipos redundantes
+// this operator checks that no redundant type definitions
+// are given
 struct TestTypeTree {
     PAPI * papi;
     TestTypeTree(PAPI * p) : papi(p) {};
@@ -176,13 +176,13 @@ struct TestTypeTree {
 };
 
 
-// este operador verifica que un tipo est� correctamente
-// definido
+// this operator checks that a type is correctly
+// defined
 struct TestType {
    PAPI * papi;
    TestType(PAPI * p) : papi(p) {};
    void operator()(Type * t) const {
-       // Se trata del tipo number
+       // This is the number type
        if(t->getId() == 0)
         return;
 
@@ -233,7 +233,7 @@ struct TestType {
 %token PDDL_TYPES
 %token PDDL_HYPHEN
 %token PDDL_EITHER
-// Esta es la lista de requires standard de pddl
+// This is the list of standard pddl requires
 %token PDDL_STRIPS
 %token PDDL_TYPING
 %token PDDL_NEGATIVE_PRECONDITIONS
@@ -400,7 +400,7 @@ struct TestType {
 %type <type_number> time_unit
 
 // ---------------------------------------------------------------------
-// A partir de aqu� todo son tokens del debugger.
+// From here on everything is debugger tokens.
 %token DBG_DEBUG
 %token DBG_QUIT
 %token DBG_BREAKPOINT
@@ -487,9 +487,9 @@ domain_definition_6:            functions_def domain_definition_7
 
 domain_definition_7:            structure_def_list RIGHTPAR
                                 {
-                                // tras la declaraci�n de acciones
-                                // comprobar que las tareas definidad en la
-                                // red de tareas realmente est�n definidas
+                                // after the action declarations
+                                // check that the tasks defined in the
+                                // task network are really defined
                                 tasktablecit i,e =engine->getDomain()->getEndTask();
                                 methodcit j, em;
                                 bool errors=false;
@@ -614,7 +614,7 @@ types_def:                      LEFTPAR PDDL_TYPES typed_list RIGHTPAR
                                         engine->getDomain()->errtyping = true;
                                         yyerror(engine, papi, "Using a clause that requires `:typing' and is not declared in requirements clause");
                                     }
-                                // verificamos que los tipos han sido definidos correctamente
+                                // check that the types have been correctly defined
                                 if(!fast_parsing){
                                         typetablecit b = engine->getDomain()->getBeginType();
                                         typetablecit e = engine->getDomain()->getEndType();
@@ -698,11 +698,11 @@ constant_list:                  /* empty */
                                 vector<ConstantSymbol *> * ptr = (vector<ConstantSymbol *> *) $1;
                                 vector<Type *> * types = (vector<Type *> *) $3;
                                 if(types){
-                                        // Definimos el tipo para cada una de las constantes
+                                        // Define the type for each of the constants
                                         for_each(ptr->begin(),ptr->end(),[types](Term * t){t->addTypes(types);});
-                                        // Para cada tipo a�adimos referencias inversas a las constantes
-                                        // Esto sirve para por ejemplo en un forall obtener todas las constantes
-                                        // de un tipo dado.
+                                        // For each type we add inverse references to the constants
+                                        // This is useful for example to get in a forall all the constants
+                                        // of a given type.
                                         for_each(types->begin(),types->end(),[ptr](Type * t){t->addRefsBy(ptr);});
                                         delete types;
                                 }
@@ -713,11 +713,11 @@ constant_list:                  /* empty */
 constant_def_list:              PDDL_NAME
                                 { vector<ConstantSymbol *> * ptr = new vector<ConstantSymbol *>;
                                   ConstantSymbol * n = new ConstantSymbol(engine, $1);
-                                  // comprobamos que la constante no se encuentre ya definida
+                                  // check that the constant is not already defined
                                   ConstantSymbol * f = engine->getTermTable()->getConstantFromName(n->getName());
                                   if(f != 0){
-                                    // Comprobar que los tipos sean iguales a la hora de generar un
-                                    // error o bien un warning
+                                    // Check that the types are equal when reporting an
+                                    // error or a warning
                                     SearchLineInfo sli(papi, f);
                                     snprintf(parerr,256,"Redefinition of the constant `%s'. (previous definition before or in line %d [%s]).",n->getName(),sli.lineNumber,sli.fileName.c_str());
                                     yywarning(engine, papi, parerr);
@@ -734,11 +734,11 @@ constant_def_list:              PDDL_NAME
                                 | constant_def_list PDDL_NAME
                                 { vector<ConstantSymbol *> * ptr = (vector<ConstantSymbol *> *) $1;
                                   ConstantSymbol * n = new ConstantSymbol(engine, $2);
-                                  // comprobamos que la constante no se encuentre ya definida
+                                  // check that the constant is not already defined
                                   ConstantSymbol * f = engine->getTermTable()->getConstantFromName(n->getName());
                                   if(f != 0){
-                                      // Comprobar que los tipos sean iguales a la hora de generar un
-                                      // error o bien un warning
+                                      // Check that the types are equal when reporting an
+                                      // error or a warning
                                       SearchLineInfo sli(papi, f);
                                       snprintf(parerr,256,"Redefinition of the constant `%s'. (previous definition before or in line %d [%s]).",n->getName(),sli.lineNumber,sli.fileName.c_str());
                                       yywarning(engine, papi, parerr);
@@ -804,7 +804,7 @@ type_def_list:                        PDDL_NAME
 
 type_ref:                        term_name
                                 {
-                                // buscamos la referencia al tipo en el dominio
+                                // look up the type reference in the domain
                                 string * s = (string *) $1;
                                 if(strcasecmp(s->c_str(),"object") == 0) {
                                 delete s;
@@ -814,10 +814,10 @@ type_ref:                        term_name
                                 Type * t = engine->getDomain()->getModificableType(s->c_str());
                                 const Type * nt;
                                 if(!t){
-                                        // cuando ocurre esto el tipo se crea de todas las maneras
-                                        // pero posiblemente se trate de un error que deber�n gestionar
-                                        // las reglas padre. Observar que en caso de que se cree como
-                                        // nuevo el tipo no tendr� ni fichero ni l�nea asociados.
+                                        // when this happens the type is created anyway
+                                        // but it is probably an error that the parent rules
+                                        // should handle. Note that if the type is created as
+                                        // new it will have neither file nor line associated.
                                         nt = engine->getDomain()->addType(s->c_str());
                                         t = engine->getDomain()->getModificableType(nt->getId());
                                         if(errtypes){
@@ -857,8 +857,8 @@ atomic_formula_skeleton:        LEFTPAR term_name
                                   string * nameLit = (string *) $2;
                                   LiteralEffect * lit=0;
                                   Meta * mt=0;
-                                  // buscamos si el literal ya est� definido en el diccionario de
-                                  // nombres de literales
+                                  // check whether the literal is already defined in the dictionary of
+                                  // literal names
                                   ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),(const char *) nameLit->c_str());
                                   if(posit != (engine->getDomain()->ldictionary).end()) {
                                       lit = new LiteralEffect(engine, posit->second,engine->getDomain()->metainfo.size());
@@ -880,15 +880,15 @@ atomic_formula_skeleton:        LEFTPAR term_name
                                   container = 0;
                                   delete context;
                                   context=0;
-                                  // buscar predicados duplicados
+                                  // look for duplicate predicates
                                   int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
                                   LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                   bool duplicated=false;
                                   literaltablecit ite;
                                   for(ite = r.first; ite != r.second && !duplicated; ite++) {
                                       if(lit->sizep() == (*ite).second->sizep()) {
-                                              // tenemos dos definiciones de predicado con el mismo nombre
-                                              // y n�mero de argumentos ��No se como distinguirlos!!
+                                              // we have two predicate definitions with the same name
+                                              // and number of arguments -- I do not know how to tell them apart!!
                                               duplicated = true;
                                       }
                                   }
@@ -911,8 +911,8 @@ derived_formula_skeleton:       LEFTPAR term_name
                                   string * nameLit = (string *) $2;
                                   Axiom * lit=0;
                                   Meta * mt=0;
-                                  // buscamos si el literal ya est� definido en el diccionario de
-                                  // nombres de literales
+                                  // check whether the literal is already defined in the dictionary of
+                                  // literal names
                                   ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),(const char *) nameLit->c_str());
                                   if(posit != (engine->getDomain()->ldictionary).end()) {
                                       lit = new Axiom(engine, posit->second,engine->getDomain()->metainfo.size());
@@ -932,10 +932,10 @@ derived_formula_skeleton:       LEFTPAR term_name
                                 {
                                   Axiom * lit= (Axiom *) container;
                                   container = 0;
-                                  // comprobaciones de correctitud
-                                  // busco en el dominio los literales con el nombre capturado
-                                  // y el n�mero de argumentos adecuado
-                                  // Esto sirve para poner los tipos seg�n est�n definidos en la tabla de literales.
+                                  // correctness checks
+                                  // look up in the domain the literals with the captured name
+                                  // and the right number of arguments
+                                  // This is used to set the types as defined in the literal table.
                                   int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
                                   LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                   bool unificacion=false;
@@ -978,13 +978,13 @@ variable_typed_list:            {contador = 0;} var_typel
 var_typel:                        /* empty */
                                 | var_typel variable
                                 {
-                                  // si tenemos un contenedor donde meter la variable
-                                  // la a�adimos
+                                  // if we have a container to put the variable in
+                                  // we add it
                                   if(!container)
                                       *engine->err() << "(mensaje recordatorio) (-- Aqui deber�a haber un container --)" << endl;
                                   if(container){
                                       if(container->searchTermId($2->first) != container->parametersEnd()){
-                                          // es raro que se tenga una variable repetida
+                                          // it is rare to have a repeated variable
                                           snprintf(parerr,256,"Duplicated variable: `%s'.",engine->getTermTable()->getVariable(*$2)->getName());
                                           yywarning(engine, papi, parerr);
                                       }
@@ -996,9 +996,9 @@ var_typel:                        /* empty */
                                   if(!container)
                                       *engine->err() << "(mensaje recordatorio) (-- Aqui deber�a haber un container --)" << endl;
                                   if(container && $3) {
-                                      // recorremos hacia atr�s todas las variables insertadas anteriormente,
-                                      // hasta encontrar la primera que no tiene tipo asignado.
-                                      // A partir de este asignamos type
+                                      // walk backwards through all the previously inserted variables,
+                                      // until we find the first one with no type assigned.
+                                      // From there on we assign type
                                       vector<Type *> * vt = (vector<Type *> *)$3;
                                       if(!vt->empty()) {
                                           (TestTypeTree(papi))(vt);
@@ -1030,7 +1030,7 @@ functions_def:                  LEFTPAR PDDL_FUNCTIONS function_typed_list RIGHT
                                 ;
 
 function_typed_list:            /* empty */
-                                // gestionar contexto
+                                // manage the context
                                 | function_typed_list function_def
                                 ;
 
@@ -1039,8 +1039,8 @@ function_def:                 LEFTPAR term_name
                                 string * nameLit = (string *) $2;
                                 PyDefFunction * lit=0;
                                 Meta * mt=0;
-                                // buscamos si el literal ya est� definido en el diccionario de
-                                // nombres de literales
+                                // check whether the literal is already defined in the dictionary of
+                                // literal names
                                 ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),(const char *) nameLit->c_str());
                                 if(posit != (engine->getDomain()->ldictionary).end()) {
                                 lit = new PyDefFunction(engine, posit->second,engine->getDomain()->metainfo.size());
@@ -1064,7 +1064,7 @@ function_def:                 LEFTPAR term_name
                                 container = 0;
                                 delete context;
                                 context=0;
-                                // buscar predicados duplicados
+                                // look for duplicate predicates
                                 int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
                                 LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                 bool duplicated=false;
@@ -1072,8 +1072,8 @@ function_def:                 LEFTPAR term_name
                                 for(ite = r.first; ite != r.second && !duplicated; ite++)
                                 {
                                 if(lit->sizep() == (*ite).second->sizep())
-                                        // tenemos dos definiciones de predicado con el mismo nombre
-                                        // y n�mero de argumentos ��No se como distinguirlos!!
+                                        // we have two predicate definitions with the same name
+                                        // and number of arguments -- I do not know how to tell them apart!!
                                         duplicated = true;
                                 }
 
@@ -1094,9 +1094,9 @@ function_def:                 LEFTPAR term_name
                                 }
                                 vector<Type *> * types = (vector<Type *> *) $6;
                                 if(types){
-                                        // en pddl estandard se supone que el tipo es un n�mero
-                                        // pero lo dejamos abierto para la extensi�n. De momento
-                                        // se ignora el tipo en las funciones.
+                                        // in standard pddl the type is assumed to be a number
+                                        // but we leave it open for the extension. For now
+                                        // the type is ignored in functions.
                                         lit->addTypes(types);
                                         delete types;
                                 }
@@ -1155,8 +1155,8 @@ action_def:                     LEFTPAR
                                 string * name = (string *) $3;
                                 PrimitiveTask * priTask=0;
                                 Meta * mt = 0;
-                                // buscamos en el diccionario si la acci�n ya tiene un identificador
-                                // asociado, en cuyo caso lo reutilizamos
+                                // look in the dictionary whether the action already has an id
+                                // associated, and if so we reuse it
                                 ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),name->c_str());
                                       if(posit != (engine->getDomain()->ldictionary).end()) {
                                         priTask = new PrimitiveTask(engine, posit->second,engine->getDomain()->metainfo.size());
@@ -1177,7 +1177,7 @@ action_def:                     LEFTPAR
                                     PDDL_PARAMETERS LEFTPAR variable_typed_list RIGHTPAR
                                 meta_list
                                 {
-                                        // si hay alg�n tag
+                                        // if there is any tag
                                         if($9){
                                         TagVector * tv = (TagVector *) $9;
                                         tagv_ite tb, te = tv->end();
@@ -1210,8 +1210,8 @@ htn_task_def:                   LEFTPAR
                                 string * name = (string *) $3;
                                 CompoundTask * compTask=0;
                                 Meta * mt=0;
-                                // buscamos en el diccionario si la acci�n ya tiene un identificador
-                                // asociado, en cuyo caso lo reutilizamos
+                                // look in the dictionary whether the action already has an id
+                                // associated, and if so we reuse it
                                 ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),name->c_str());
                                       if(posit != (engine->getDomain()->ldictionary).end()) {
                                         compTask = new CompoundTask(engine, posit->second,engine->getDomain()->metainfo.size());
@@ -1420,7 +1420,7 @@ method_body:                    LEFTPAR
                                 {container=0;}
                                 {
                                 string * name = (string *) $3;
-                                // comprobar que el m�todo no se haya definido con anterioridad
+                                // check that the method has not been defined before
                                 methodcit i,e = cbuilding->getEndMethod();
                                 bool definido=false;
                                 for(i=cbuilding->getBeginMethod();i!=e && !definido;i++)
@@ -1448,10 +1448,10 @@ method_body:                    LEFTPAR
                                 }
                                 delete name;
 
-                                // forzamos a que cada m�todo tenga su propio contexto
+                                // force every method to have its own context
                                 oldContext = context;
                                 context = new LDictionary();
-                                // A�adimos al contexto las variables que tengo
+                                // Add to the context the variables I have
                                 keylistcit j, k = method->parametersEnd();
                                 for(j=method->parametersBegin();j!=k;j++)
                                         context->insert(make_pair(engine->getTermTable()->getVariable((*j))->getName(),(*j).first));
@@ -1505,7 +1505,7 @@ tag_element:                        LEFTPAR TAG PDDL_NAME
                                 TextTag * mt = (TextTag *) $<otype>4;
                                     string text = (const char *) $5;
 
-                                // Fijar el valor
+                                // Set the value
                                 if(container){
                                         string value = processTextTag(engine, text, container);
                                         mt->setValue(value.c_str());
@@ -1535,8 +1535,8 @@ inlinetask:                        LEFTPAR HTN_INLINE
                                 {
                                 PrimitiveTask * priTask=0;
                                 Meta * mt = 0;
-                                // buscamos en el diccionario si la acci�n ya tiene un identificador
-                                // asociado, en cuyo caso lo reutilizamos
+                                // look in the dictionary whether the action already has an id
+                                // associated, and if so we reuse it
                                 ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),":inline");
                                       if(posit != (engine->getDomain()->ldictionary).end()) {
                                         priTask = new PrimitiveTask(engine, posit->second,engine->getDomain()->metainfo.size());
@@ -1564,8 +1564,8 @@ inlinetask:                        LEFTPAR HTN_INLINE
                                 {
                                 PrimitiveTask * priTask=0;
                                 Meta * mt = 0;
-                                // buscamos en el diccionario si la acci�n ya tiene un identificador
-                                // asociado, en cuyo caso lo reutilizamos
+                                // look in the dictionary whether the action already has an id
+                                // associated, and if so we reuse it
                                 ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),":!inline");
                                       if(posit != (engine->getDomain()->ldictionary).end()) {
                                         priTask = new PrimitiveTask(engine, posit->second,engine->getDomain()->metainfo.size());
@@ -1615,8 +1615,8 @@ atomic_task_formula:            LEFTPAR term_name
                                 }
                                 term_list RIGHTPAR
                                 {
-                                // se deja para una comprobaci�n posterior el ver
-                                // si el th se corresponde con alguna tarea del dominio
+                                // leave for a later check whether
+                                // the th corresponds to some task of the domain
                                 TaskHeader * th= (TaskHeader *) container;
                                 container = 0;
                                 $$ = th;
@@ -1629,7 +1629,7 @@ task_network:                   task_element
                                 }
                                 | LEFTPAR RIGHTPAR
                                 {
-                                // esto es una noop
+                                // this is a noop
                                 Meta * mt = 0;
                                 PrimitiveTask * priTask;
                                 ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),":!inline");
@@ -1821,8 +1821,8 @@ goal_def:                       LEFTPAR RIGHTPAR
                                 SortGoal * sg = (SortGoal *) $<otype>3;
                                 Goal * g = (Goal *) $6;
                                 sg->setGoal(g);
-                                // Buscamos que la variable por la que queremos ordenar al menos
-                                // aparezca en la precondicion.
+                                // We require the variable we want to sort by to at least
+                                // appear in the precondition.
                                 keylistcit i, e = sg->endp();
                                 for(i=sg->beginp();i!=e;i++){
                                         if(!g->hasTerm((*i).first)) {
@@ -1961,8 +1961,8 @@ simple_goal_def:                LEFTPAR PDDL_AND
                                 }
                                 | LEFTPAR PDDL_FORALL
                                 {
-                                // creamos el forall, y lo ponemos como
-                                // el elemento que va a contener a las variables
+                                // create the forall and put it as
+                                // the element that will contain the variables
                                 ForallGoal * fag = new ForallGoal(engine);
                                 container = fag;
                                 $<otype>$ = fag;
@@ -2059,8 +2059,8 @@ literal_effect:                        LEFTPAR term_name
                                 string * nameLit = (string *) $2;
                                 LiteralEffect * lit=0;
                                 Meta * mt=0;
-                                // buscamos si el literal ya est� definido en el diccionario de
-                                // nombres de literales (deber�a estarlo)
+                                // check whether the literal is already defined in the dictionary of
+                                // literal names (it should be)
                                 ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),nameLit->c_str());
                                 if(posit != (engine->getDomain()->ldictionary).end()) {
                                 lit = new LiteralEffect(engine, posit->second,engine->getDomain()->metainfo.size());
@@ -2082,10 +2082,10 @@ literal_effect:                        LEFTPAR term_name
                                 {
                                 LiteralEffect * lit= (LiteralEffect *) container;
                                 container = 0;
-                                // comprobaciones de correctitud
-                                // busco en el dominio los literales con el nombre capturado
-                                  // y el n�mero de argumentos adecuado
-                                  // Esto sirve para poner los tipos seg�n est�n definidos en la tabla de literales.
+                                // correctness checks
+                                // look up in the domain the literals with the captured name
+                                  // and the right number of arguments
+                                  // This is used to set the types as defined in the literal table.
                                 int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
                                   LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                 bool unificacion=false;
@@ -2122,8 +2122,8 @@ atomic_formula_term_goal:       LEFTPAR term_name
                                 string * nameLit = (string *) $2;
                                 LiteralGoal * lit=0;
                                 Meta * mt = 0;
-                                // buscamos si el literal ya est� definido en el diccionario de
-                                // nombres de literales (deber�a estarlo)
+                                // check whether the literal is already defined in the dictionary of
+                                // literal names (it should be)
                                 ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),nameLit->c_str());
                                 if(posit != (engine->getDomain()->ldictionary).end()) {
                                 lit = new LiteralGoal(engine, posit->second,engine->getDomain()->metainfo.size());
@@ -2145,10 +2145,10 @@ atomic_formula_term_goal:       LEFTPAR term_name
                                 {
                                 LiteralGoal * lit= (LiteralGoal *) container;
                                 container = 0;
-                                // comprobaciones de correctitud
-                                // busco en el dominio los literales con el nombre capturado
-                                  // y el n�mero de argumentos adecuado
-                                  // Esto sirve para poner los tipos seg�n est�n definidos en la tabla de literales.
+                                // correctness checks
+                                // look up in the domain the literals with the captured name
+                                  // and the right number of arguments
+                                  // This is used to set the types as defined in the literal table.
                                 int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
                                   LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                 bool unificacion=false;
@@ -2191,11 +2191,11 @@ term:                           term_name
                                 if(!container)
                                 *engine->err() << "(mensaje recordatorio) (-- Aqui deber�a haber un container --)" << endl;
                                 if(container){
-                                // la constante deber�a haberse definido con anterioridad, en otro caso
-                                // se trata de un error
+                                // the constant should have been defined earlier, otherwise
+                                // it is an error
                                 ldictionaryit posit = (engine->getDomain()->cdictionary).find(c->c_str());
                                 if(posit != (engine->getDomain()->ldictionary).end()) {
-                                        // devolver el pkey de la constante
+                                        // return the constant's pkey
                                         container->addParameter(make_pair((*posit).second, 0));
                                         contador = container->getModificableParameters()->size()+1;
                                 }
@@ -2226,9 +2226,9 @@ term:                           term_name
                                 if(!container)
                                 *engine->err() << "(mensaje recordatorio) (-- Aqui deber�a haber un container --)" << endl;
                                 if(container && $3){
-                                // recorremos hacia atr�s todas las variables insertadas anteriormente,
-                                // hasta encontrar la primera que no tiene tipo asignado.
-                                // A partir de este asignamos type
+                                // walk backwards through all the previously inserted variables,
+                                // until we find the first one with no type assigned.
+                                // From there on we assign type
                                 if(container->getModificableParameters()->empty())
                                         contador = 0;
                                 container->addParameter(*$1);
@@ -2292,11 +2292,11 @@ var:                                PDDL_VAR
 
 variable:                       var
                                 {
-                                  // miramos si la variable se define en un contexto en concreto
-                                  // para dar el mismo identificador, por ejemplo en el literal
-                                  // (l ?x ?y ?x) en el contexto del literal las dos variables ?x
-                                  // que aparecen tienen el mismo identificador. Esto sirve para
-                                  // que cuando cambie el valor de una de las ?x se cambien todas.
+                                  // see whether the variable is defined in a specific context
+                                  // to give it the same identifier, for example in the literal
+                                  // (l ?x ?y ?x) in the literal context both variables ?x
+                                  // that appear get the same identifier. This is used so that
+                                  // when the value of one of the ?x changes, all of them change.
                                   static pkey id;
                                   id.first=-1;
                                   id.second=0;
@@ -2305,8 +2305,8 @@ variable:                       var
                                       ldictionaryit posit = context->find($1);
 
                                       if(posit==context->end()){
-                                          // no se encontr� ninguna variable igual en el contexto
-                                          // se crea una nueva
+                                          // no equal variable was found in the context
+                                          // a new one is created
                                           VariableSymbol * v = new VariableSymbol(engine, -1,engine->getDomain()->metainfo.size());
                                           Meta * mt = new Meta($1,lexer->getLineNumber(),papi->fileid);
                                           id = engine->getTermTable()->addVariable(v);
@@ -2323,7 +2323,7 @@ variable:                       var
                                        id = engine->getTermTable()->addVariable(v);
                                        engine->getDomain()->metainfo.push_back(mt);
                                   }
-                                  // devolvemos la variable
+                                  // return the variable
                                   $$ = &id;
                                 }
                                 ;
@@ -2434,9 +2434,9 @@ fluent_exp:                      number
                                 | variable
                                 {
                                 FluentVar * v = new FluentVar(engine, $1);
-                                // comprobar que la variable sea de tipo number
+                                // check that the variable is of type number
                                 if(!v->isType(engine->getDomain()->getType("number"))){
-                                        // Dar warning si es objeto.
+                                        // Warn if it is an object.
                                         if(v->isObjectType()) {
                                         engine->getTermTable()->getVariable(v->getId())->specializeTypes(engine->getDomain()->getModificableType("number"));
                                         snprintf(parerr,256,"Seting type of `%s' to number.",engine->getTermTable()->getVariable(v->getId())->getName());
@@ -2453,7 +2453,7 @@ fluent_exp:                      number
                                 FluentConstant * f;
                                 ldictionaryit posit = (engine->getDomain()->cdictionary).find(c->c_str());
                                 if(posit != (engine->getDomain()->ldictionary).end()) {
-                                        // devolver el pkey de la constante
+                                        // return the constant's pkey
                                         f = new FluentConstant(engine, make_pair((*posit).second, 0));
                                 }
                                 else {
@@ -2530,10 +2530,10 @@ f_head:                                /*term_name
                                 (engine->getDomain()->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
                                 }
                                 delete nameLit;
-                                // comprobaciones de correctitud
-                                // busco en el dominio los literales con el nombre capturado
-                                  // y el n�mero de argumentos adecuado
-                                  // Esto sirve para poner los tipos seg�n est�n definidos en la tabla de literales.
+                                // correctness checks
+                                // look up in the domain the literals with the captured name
+                                  // and the right number of arguments
+                                  // This is used to set the types as defined in the literal table.
                                 int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
                                   LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                 bool unificacion=false;
@@ -2594,10 +2594,10 @@ f_head:                                /*term_name
                                 {
                                 Function * lit= (Function *) container;
                                 container = 0;
-                                // comprobaciones de correctitud
-                                // busco en el dominio los literales con el nombre capturado
-                                  // y el n�mero de argumentos adecuado
-                                  // Esto sirve para poner los tipos seg�n est�n definidos en la tabla de literales.
+                                // correctness checks
+                                // look up in the domain the literals with the captured name
+                                  // and the right number of arguments
+                                  // This is used to set the types as defined in the literal table.
                                 int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
                                   LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                 bool unificacion=false;
@@ -2652,10 +2652,10 @@ f_head_ref:                        /*LEFTPAR term_name RIGHTPAR
                                 (engine->getDomain()->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
                                 }
                                 delete nameLit;
-                                // comprobaciones de correctitud
-                                // busco en el dominio los literales con el nombre capturado
-                                  // y el n�mero de argumentos adecuado
-                                  // Esto sirve para poner los tipos seg�n est�n definidos en la tabla de literales.
+                                // correctness checks
+                                // look up in the domain the literals with the captured name
+                                  // and the right number of arguments
+                                  // This is used to set the types as defined in the literal table.
                                 int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
                                   LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                 bool unificacion=false;
@@ -2712,10 +2712,10 @@ f_head_ref:                        /*LEFTPAR term_name RIGHTPAR
                                 {
                                 FluentLiteral * lit= (FluentLiteral *) container;
                                 container = 0;
-                                // comprobaciones de correctitud
-                                // busco en el dominio los literales con el nombre capturado
-                                // y el n�mero de argumentos adecuado
-                                // Esto sirve para poner los tipos seg�n est�n definidos en la tabla de literales.
+                                // correctness checks
+                                // look up in the domain the literals with the captured name
+                                // and the right number of arguments
+                                // This is used to set the types as defined in the literal table.
                                 int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
                                   LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                 bool unificacion=false;
@@ -2798,8 +2798,8 @@ timed_effect:                        LEFTPAR time_point p_effect RIGHTPAR
 c_effect:                       LEFTPAR
                                     PDDL_FORALL
                                 {
-                                // creamos el forall, y lo ponemos como
-                                // el elemento que va a contener a las variables
+                                // create the forall and put it as
+                                // the element that will contain the variables
                                 ForallEffect * fae = new ForallEffect(engine);
                                 container = fae;
                                 $<otype>$ = fae;
@@ -2969,8 +2969,8 @@ init_el:                        literal_name
                                 }
                                 | LEFTPAR {isNumber = false;} number_time_point literal_name RIGHTPAR
                                 {
-                                /* Comprobar que la expresi�n dada por el time specifier
-                                * es un n�mero */
+                                /* Check that the expression given by the time specifier
+                                * is a number */
                                 Evaluable * n = (Evaluable *) $3;
                                 LiteralEffect * l = (LiteralEffect *) $4;
                                 if(!isNumber){
@@ -3051,8 +3051,8 @@ goal:                           LEFTPAR PDDL_GOAL goal_def RIGHTPAR
                                 delete tv;
                                 }
 
-                                // verificar que todos los objetivos expuestos en
-                                // la red de tareas son alcanzables.
+                                // verify that all the goals exposed in
+                                // the task network are reachable.
                                 bool changes=true;
                                 while(changes){
                                 changes = false;
@@ -3081,8 +3081,8 @@ atomic_formula_name:            LEFTPAR term_name
                                 string * nameLit = (string *) $2;
                                 LiteralEffect * lit=0;
                                 Meta * mt = 0;
-                                // buscamos si el literal ya est� definido en el diccionario de
-                                // nombres de literales (deber�a estarlo)
+                                // check whether the literal is already defined in the dictionary of
+                                // literal names (it should be)
                                 ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),nameLit->c_str());
                                 if(posit != (engine->getDomain()->ldictionary).end()) {
                                 lit = new LiteralEffect(engine, posit->second,engine->getDomain()->metainfo.size());
@@ -3104,10 +3104,10 @@ atomic_formula_name:            LEFTPAR term_name
                                 {
                                 LiteralEffect * lit= (LiteralEffect *) container;
                                 container = 0;
-                                // comprobaciones de correctitud
-                                // busco en el dominio los literales con el nombre capturado
-                                  // y el n�mero de argumentos adecuado
-                                  // Esto sirve para poner los tipos seg�n est�n definidos en la tabla de literales.
+                                // correctness checks
+                                // look up in the domain the literals with the captured name
+                                  // and the right number of arguments
+                                  // This is used to set the types as defined in the literal table.
                                 int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
                                   LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                 bool unificacion=false;
@@ -3145,8 +3145,8 @@ durative_action_def:            LEFTPAR
                                 PrimitiveTask * priTask=0;
                                 Meta * mt = 0;
                                 isDurative = true;
-                                // buscamos en el diccionario si la acci�n ya tiene un identificador
-                                // asociado, en cuyo caso lo reutilizamos
+                                // look in the dictionary whether the action already has an id
+                                // associated, and if so we reuse it
                                 ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),name->c_str());
                                       if(posit != (engine->getDomain()->ldictionary).end()) {
                                         priTask = new PrimitiveTask(engine, posit->second,engine->getDomain()->metainfo.size());
@@ -3168,7 +3168,7 @@ durative_action_def:            LEFTPAR
                                 meta_list
                                 {
                                     container = 0;
-                                    // si hay alg�n tag
+                                    // if there is any tag
                                     if($9){
                                         TagVector * tv = (TagVector *) $9;
                                         tagv_ite tb, te = tv->end();
@@ -3324,8 +3324,8 @@ derived_body:                   derived_formula_skeleton goal_def
                                 }
 
 // ------------------------------------------------------------------------------------
-// A partir de aqu� todo son reglas para el parser del debugger
-// integrado
+// From here on everything is rules for the integrated
+// debugger parser
 debug_sentence:                    {inDebugContext=true;} DBG_DEBUG command {inDebugContext=false;}
                         {
                                 YYACCEPT;
@@ -3734,8 +3734,8 @@ simple_formula_term_goal:   LEFTPAR term_name
                                 string * nameLit = (string *) $2;
                                 LiteralGoal * lit=0;
                                 Meta * mt = 0;
-                                // buscamos si el literal ya est� definido en el diccionario de
-                                // nombres de literales (deber�a estarlo)
+                                // check whether the literal is already defined in the dictionary of
+                                // literal names (it should be)
                                 ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),nameLit->c_str());
                                 if(posit != (engine->getDomain()->ldictionary).end()) {
                                 lit = new LiteralGoal(engine, posit->second,engine->getDomain()->metainfo.size());
@@ -3759,10 +3759,10 @@ simple_formula_term_goal:   LEFTPAR term_name
                                 {
                                 LiteralGoal * lit= (LiteralGoal *) container;
                                 container = 0;
-                                // comprobaciones de correctitud
-                                // busco en el dominio los literales con el nombre capturado
-                                  // y el n�mero de argumentos adecuado
-                                  // Esto sirve para poner los tipos seg�n est�n definidos en la tabla de literales.
+                                // correctness checks
+                                // look up in the domain the literals with the captured name
+                                  // and the right number of arguments
+                                  // This is used to set the types as defined in the literal table.
                                 int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
                                   LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                 bool unificacion=false;

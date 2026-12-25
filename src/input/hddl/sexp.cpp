@@ -36,7 +36,7 @@ bool parse(const std::string & text, std::vector<Node> * forms, std::string * er
     size_t i = 0, n = text.size();
     while (i < n) {
         char c = text[i];
-        if (c == ';') { // comentario hasta fin de linea
+        if (c == ';') { // comment to end of line
             while (i < n && text[i] != '\n')
                 i++;
         }

@@ -9,7 +9,7 @@ using namespace std;
 
 /**
   * @author  Oscar
-  * @description Esta clase representa la base para todos los posibles objetivos del planificador.
+  @description This class represents the base for all possible planner goals.
 */
 
 class ContainerGoal : public Goal

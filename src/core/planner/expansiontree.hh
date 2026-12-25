@@ -21,41 +21,41 @@ typedef TaskTreeDict::iterator ttdite;
 typedef TaskTreeDict::const_iterator ttdcite;
 
 /**
- * Esta clase codifica el árbol de expansión, tras obtener un plan correcto después
- * del proceso de planificación.
+ * This class encodes the expansion tree, after obtaining a correct plan after
+ * the planning process.
  */
 class ExpansionTree : public SessionObject {
     public:
 	/**
-	 * Constructor de la clase. Se le pasan como parámetros, el plan
-	 * obtenido, y la red de tareas resultante tras la expansión.
+	 * Class constructor. It is passed as parameters the
+	 * obtained plan, and the task network resulting from the expansion.
 	 */
 	ExpansionTree(Engine * e, const TPlan * plan, const TaskNetwork * tn);
 
 	/**
-	 * Destructor, libera la memoria ocupada por el objeto.
+	 * Destructor, frees the memory occupied by the object.
 	 */
 	~ExpansionTree();
 
 	/**
-	 * Devuelve el número de raíces del árbol de expansión.
+	 * Returns the number of roots of the expansion tree.
 	 */
 	inline int getNumberOfRoots(void) const {return roots.size();};
 
 	/**
-	 * Devuelve la raíz iésima del árbol de expansión.
+	 * Returns the i-th root of the expansion tree.
 	 */
 	inline const Task * getRoot(int i) const {if(i<0||i>=(int)roots.size()) return 0; return roots[i];};
 
 	/**
-	 * Devuelve un nodo dada una clave.
+	 * Returns a node given a key.
 	 */
 	const NodeTaskTree * getNode(int k) const;
 
     protected:
 	/**
-	 * En este diccionario se almacenan los índices de las tareas
-	 * para un rápido acceso sobre las mismas.
+	 * This dictionary stores the indices of the tasks
+	 * for fast access to them.
 	 */
 	TaskTreeDict tree;
 	vector<const Task *> roots;

@@ -5,7 +5,7 @@
 #include "input/hpdl/MyLexer.hh"
 #include "core/common/constants.hh"
 
-//Variables globales para controlar la impresion
+//Global variables to control the printing
 bool PRINTING_FUNCTIONS = false;
 bool PRINTING_BINDS = false;
 bool PRINTING_COMPARATIONGOAL = false;
@@ -83,7 +83,7 @@ Domain::Domain(Engine * e, const char * n)
 };
 
 void Domain::initTypes(void) {
-    // antes de gestionar los tipos a�ado el tipo number
+    // before handling the types I add the type number
     Type * t = new Type();
     t->setName("number");
     t->setFileId(-1);
@@ -213,13 +213,13 @@ const Type * Domain::addType(Type * type) {
     ldictionaryit i;
     i = tdictionary.find(type->getName());
     if((i != tdictionary.end())){
-        // el tipo ya se defini� con anterioridad
+        // the type was already defined previously
         return typetable[(*i).second];
     }
-    // es la primera vez que aparece el tipo
+    // it is the first time the type appears
     else {
         type->setId(typetable.size());
-        // inserci�n en la tabla de tipos, y en el diccionario de tipos
+        // insertion in the type table, and in the type dictionary
         typetable.push_back(type);
         tdictionary.insert(make_pair(type->getName(),type->getId()));
         return (const Type *) type;
@@ -260,19 +260,16 @@ vector<Task *> * Domain::getUnifyTask(TaskHeader * th,
     if(mt->candidates.size() == 1) {
         if(mt->candidates[0]->isPrimitiveTask()) {
             tcopy = (Task *) mt->candidates[0]->clone();
-            // en el preprocesamiento (ver Tasknetwork->isWellDefined), ya
-            // se comprob� que hab�a unificaci�n, y se comprob� que los tipos
-            // encajaban.
-            // A�ado las sustituciones necesarias.
+            // in the preprocessing (see Tasknetwork->isWellDefined), unification was
+            // already checked, and it was checked that the types
+            // matched.
+            // Add the necessary substitutions.
             u = new Unifier(engine);
             keylistcit p,e = th->endp();
             keylistcit b = mt->candidates[0]->beginp();
             for(p = th->beginp();p!= e; p++,b++){
                 u->addSubstitution((*b).first,(*p));
             }
-            //    VUndo * vr = new VUndo ;
-            //    tcopy->renameVars(u,vr);
-            //    undo->push_back(vr);
             tcopy->renameVars(u,0);
             undo->push_back(0);
             delete u;
@@ -286,15 +283,10 @@ vector<Task *> * Domain::getUnifyTask(TaskHeader * th,
         if((*i)->isPrimitiveTask()){
             u = new Unifier(engine);
             if(unify2((*i)->getParameters(),th->getParameters(),u)) {
-                //    cerr << "###############################################" << endl;
-                //    u->print(&cerr,0);
-                //    cerr << "###############################################" << endl;
                 tcopy = (Task *) (*i)->clone();
                 VUndo * vr = new VUndo ;
-                //tcopy->renameVars(u,vr);
                 tcopy->renameVars(u,0);
                 u->applyTypeSubstitutions(vr);
-                //tcopy->print(&cerr,0);
                 vt->push_back(tcopy);
                 undo->push_back(vr);
             }
@@ -302,12 +294,8 @@ vector<Task *> * Domain::getUnifyTask(TaskHeader * th,
         }
         else {
             if(unify(engine, th->getParameters(),(*i)->getParameters())) {
-                //    cerr << "###############################################" << endl;
-                //    u->print(&cerr,0);
-                //    cerr << "###############################################" << endl;
                 tcopy = (Task *) (*i)->clone();
                 VUndo * vr = new VUndo ;
-                //tcopy->print(&cerr,0);
                 vt->insert(vt->begin(),tcopy);
                 undo->insert(undo->begin(),vr);
             }
@@ -363,7 +351,7 @@ void Domain::print(ostream * out, int nindent) const
     for_each(requirements.begin(),requirements.end(),Print<string>(out,nindent + 2*NINDENT));
     *out << s << "   )\n\n";
 
-    //print de types definitition
+    //print the types definition
 
     PRINTING_TYPELIST = true;
     *out << s << "   (:types\n";
@@ -372,7 +360,7 @@ void Domain::print(ostream * out, int nindent) const
     *out << s << "   )\n\n";
     PRINTING_TYPELIST = false;
 
-    // A partir de aqui no se indica mas el tipo de dato object
+    // From here on the object data type is no longer indicated
     PRINT_OBJECTTYPE = false;
 
 
@@ -476,16 +464,6 @@ void Domain::toxml(XmlWriter * writer) const {
 };
 
 ldictionaryit SearchDictionary(LDictionary * dict, const char * key) {
-//    ldictionaryit it;
-//    it = dict->find(key);
-//    if(it==dict->end()) {
-//        cerr << "Fallo buscando: " << key << endl;
-//        ldictionaryit b = dict->begin(), e = dict->end();
-//        while(b!=e) {
-//            cerr << b->first << ":" << b->second << endl;
-//            b++;
-//        }
-//    }
     return dict->find(key);
 };
 
@@ -499,10 +477,10 @@ struct MakeRelations{
         vector<Type *>::const_iterator beg,end;
 
         if((*typerelations)[ref->getId()*ntypes + ref->getId()])
-            // este ya se ha explorado
+            // this one has already been explored
             return;
 
-        // relacion reflexiva
+        // reflexive relation
         (*typerelations)[ref->getId()*ntypes + ref->getId()] = 1;
 
         MakeRelations mk(typerelations,ntypes);
@@ -510,11 +488,11 @@ struct MakeRelations{
         end = ref->getParentsEnd();
         beg = ref->getParentsBegin();
         for(;beg != end; beg++){
-            // relaci�n directa
+            // direct relation
             (*typerelations)[ref->getId()*ntypes+(*beg)->getId()] = 1;
-            // construyo las relaciones de mi padre
+            // build the relations of my parent
             mk((*beg));
-            // a�ado las relaciones inferidas
+            // add the inferred relations
             for(int i =0;i<ntypes;i++)
                 if((*typerelations)[(*beg)->getId()*ntypes+i])
                     (*typerelations)[ref->getId()*ntypes+i] = 1;
@@ -527,7 +505,6 @@ void Domain::buildTypeRelations(void){
     typerelations.clear();
     typerelations.insert(typerelations.begin(),this->ntypes*this->ntypes,0);
     for_each(typetable.begin(),typetable.end(),MakeRelations(&typerelations,this->ntypes));
-    //printTypeRelations(&cerr);
 };
 
 struct Internal_Print{
@@ -579,7 +556,6 @@ struct Internal_Print{
 
 void Domain::printTypeRelations(ostream * os) const{
     for_each(typetable.begin(),typetable.end(),Internal_Print(os));
-    //for_each(typerelations.begin(),typerelations.end(),Internal_Print(os));
 };
 
 const Task * Domain::getTaskMetaID(int id, int metaID) const{

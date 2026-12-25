@@ -4,7 +4,7 @@
 #include "core/common/header.hh"
 #include "core/common/constants.hh"
 
-//Variables para controlar la impresion
+//Variables to control the printing
 extern bool PRINTING_FORALLPARAMETERS;
 extern bool PRINT_NUMBERTYPE;
 extern bool PRINT_OBJECTTYPE;
@@ -58,12 +58,12 @@ void ForallGoal::print(ostream * os, int indent) const
     }
 
     PRINTING_FORALLPARAMETERS = true;
-    //Guardamos los valores antiguos
+    //Save the old values
     PRINT_NUMBERTYPE2 = PRINT_NUMBERTYPE;
     PRINT_OBJECTTYPE2 = PRINT_OBJECTTYPE;
     PRINT_DEFINEDTYPES2 = PRINT_DEFINEDTYPES;
 
-    //Fijamos los nuevos valores
+    //Set the new values
     PRINT_NUMBERTYPE = true;
     PRINT_OBJECTTYPE = true;
     PRINT_DEFINEDTYPES = true;
@@ -72,7 +72,7 @@ void ForallGoal::print(ostream * os, int indent) const
     for_each(parameters.begin(),parameters.end(),PrintKey(os, engine));
     *os << ") " << endl;
 
-    //Recuperamos los valores anteriores
+    //Restore the previous values
     PRINT_OBJECTTYPE = PRINT_OBJECTTYPE2;
     PRINT_DEFINEDTYPES = PRINT_DEFINEDTYPES2;
     PRINT_NUMBERTYPE = PRINT_NUMBERTYPE2;
@@ -153,7 +153,7 @@ UnifierTable *ForallGoal::getUnifiers(const State * sta, const Unifier *context,
     bool result = test(sta,aux,inheritPolarity,protection,0);
 
     bool pol = true;
-    // determinar mi polaridad
+    // determine my polarity
     if((!getPolarity() || !inheritPolarity) && (!(!getPolarity() && !inheritPolarity)))
         pol = false;
 
@@ -177,26 +177,17 @@ UnifierTable *ForallGoal::getUnifiers(const State * sta, const Unifier *context,
 
 bool ForallGoal::test(const State * sta, Unifier * context, bool inheritPolarity, Protection * p, int pos) const
 {
-    // Condici�n de parada de la recursividad
+    // Stopping condition of the recursion
     if(pos >= (int) parameters.size())
     {
-    //cerr << "probando" << endl;
-    //goal->print(&cerr,0);
-    //cerr << endl;
-    //context->print(&cerr,0);
-    //cerr << endl << "###############" << endl;
         UnifierTable * ret = goal->getUnifiers(sta,context,inheritPolarity,p);
     if(!ret || ret->isEmpty()){
-        //cerr << "FALSE!!" << endl;
-        //exit(EXIT_FAILURE);
         if(ret)
         delete ret;
         return false;
     }
         else
         {
-        //cerr << "TRUE!!" << endl;
-        //exit(EXIT_FAILURE);
             delete ret;
             return true;
         }
@@ -205,10 +196,10 @@ bool ForallGoal::test(const State * sta, Unifier * context, bool inheritPolarity
     if(!engine->getTermTable()->isVariable(parameters[pos]))
     test(sta,context,inheritPolarity,p,pos+1);
     else{
-    // para la variable cuantificada que toque en la llamada recursiva
+    // for the quantified variable corresponding to the recursive call
     VariableSymbol * v = (VariableSymbol *) engine->getTermTable()->getVariable(parameters[pos]);
 
-    // obtener todas las constantes que son del tipo de la variable
+    // obtain all the constants that are of the type of the variable
     if(v->isObjectType())
     {
         if(engine->getTermTable()->constants.empty())

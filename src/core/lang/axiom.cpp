@@ -26,19 +26,19 @@ void Axiom::print(ostream * os, int indent) const
 	*os << endl;
 	if(goal) {
     
-		//Guardamos los valores antiguos
+		//Save the old values
 		PRINT_NUMBERTYPE2 = PRINT_NUMBERTYPE;
 		PRINT_OBJECTTYPE2 = PRINT_OBJECTTYPE;
 		PRINT_DEFINEDTYPES2 = PRINT_DEFINEDTYPES;
 		
-		//Fijamos los nuevos valores
+		//Set the new values
 		PRINT_NUMBERTYPE = false;
 		PRINT_OBJECTTYPE = false;
 		PRINT_DEFINEDTYPES = false;
 		
 		goal->print(os,indent+NINDENT);
 		
-		//Recuperamos los valores anteriores
+		//Restore the previous values
 		PRINT_NUMBERTYPE = PRINT_NUMBERTYPE2;
 		PRINT_OBJECTTYPE = PRINT_OBJECTTYPE2;
 		PRINT_DEFINEDTYPES = PRINT_DEFINEDTYPES2;

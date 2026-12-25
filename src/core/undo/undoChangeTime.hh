@@ -6,18 +6,18 @@
 #include "core/constraints/timeStamped.hh"
 
 /** 
- * Esta clase almacena la informaci�n necesaria para deshacer los cambios
- * provocados sobre el time stamp de un objeto 
- * una variable o un literal.
+ * This class stores the information needed to undo the changes
+ * caused on the time stamp of an object 
+ * a variable or a literal.
  */
 class UndoChangeTime :public UndoElement 
 {
     public:
 	/**
-	 * Constructor de la clase.
-	 * @param o El objeto sobre el cual se aplican cambios de tiempo.
-	 * @param time Es el tiempo antiguo que se pretende recuperar 
-	 * tras hacer el undo.
+	 * Class constructor.
+	 * @param o The object on which the time changes are applied.
+	 * @param time It is the old time to be recovered 
+	 * after doing the undo.
 	 */
 	UndoChangeTime(Engine * e, TimeStamped * o, Evaluable * time, const Evaluable * new_time) : SessionObject(e) {
 	    obj=o; 
@@ -37,10 +37,10 @@ class UndoChangeTime :public UndoElement
 	}
 
 	/**
-	 * La funci�n que realiza el undo.
+	 * The function that performs the undo.
 	 */
         virtual void undo(void){
-	    // se borra el valor actual del time si hay alguno
+	    // the current time value is deleted if there is one
 	    obj->resetTime();
 	    obj->setTime(oldTime);
 	    oldTime = 0;
@@ -66,11 +66,11 @@ class UndoChangeTime :public UndoElement
 	};
 
     protected:
-	/** objeto sobre el que aplicar el undo. */
+	/** object on which to apply the undo. */
 	TimeStamped * obj;
-	/** El tiempo antiguo */
+	/** The old time */
 	Evaluable * oldTime;
-	/** El nuevo tiempo */
+	/** The new time */
 	Evaluable * newTime;
 };
 

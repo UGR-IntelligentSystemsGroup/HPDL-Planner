@@ -15,7 +15,7 @@ typedef std::vector<pkey> KeyList;
 typedef KeyList::const_iterator keylistcit;
 typedef KeyList::iterator keylistit;
 
-//Variable para controlar la impresion
+//Variable to control the printing
 extern bool PRINTING_COMPARATIONGOAL;
 extern bool PRINTING_TASKSNETWORK;
 extern bool PRINTING_EFFECT;
@@ -26,11 +26,11 @@ extern bool PRINTING_PARAMETERS;
 
 extern bool PRINT_NUMBERTYPE;
 
-// Definici�n de funciones gen�ricas.
-// De esta forma tengo los algoritmos centralizados y accesibles desde
-// cualquier parte del c�digo. La idea es evitar tener el mismo trozo
-// de c�digo replicado en muchos lugares. De esta forma la correcci�n
-// de un error se hace sobre todos los objetos simult�neamente. 
+// Definition of generic functions.
+// In this way the algorithms are centralized and accessible from
+// any part of the code. The idea is to avoid having the same piece
+// of code duplicated in many places. In this way the correction
+// of a bug is done on all the objects simultaneously. 
 struct PrintKey {
     PrintKey(ostream * os, Engine * e) {this->os=os; this->engine=e;};
     void operator()(pkey k) const
@@ -124,26 +124,26 @@ class ParameterContainer: public virtual SessionObject, public ValueChangeable
 	virtual ~ParameterContainer(void);
 
         /**
-        @brief Devuelve un iterador constante al primer elemento de los argumentos
-        para recorrer los mismos
+        @brief Returns a constant iterator to the first element of the arguments
+        to traverse them
         */
         inline keylistcit beginp(void) const {return parameters.begin();};
 
         /**
-        @brief Devuelve un iterador constante un elemento despu�s del �ltimo de los argumentos
-        para recorrer los mismos
+        @brief Returns a constant iterator one element past the last of the arguments
+        to traverse them
         */
         inline keylistcit endp(void) const {return parameters.end();};
 
         /**
-          @brief Leemos el numero de parametros del literal.
-          @return Numero de parametros.
+          @brief We read the number of parameters of the literal.
+          @return Number of parameters.
          */
         inline int sizep(void) const {return parameters.size();};
 
         /**
-          @brief Anade un nuevo par�metro a la cabecera.
-          @param name el nombre del par�metro. 
+          @brief Adds a new parameter to the header.
+          @param name the name of the parameter. 
          */
         inline void addParameter(pkey k) {parameters.push_back(k); };
 

@@ -11,24 +11,24 @@
 enum FOperation {FASSIGN,FSCALEUP,FSCALEDOWN,FINCREASE,FDECREASE};
 
 /**
- * Esta clase define operaciones realizadas sobre objetos de tipo fluent
- * com el assign el increase o el decrease
+ * This class defines operations performed on objects of fluent type
+ * like assign, increase or decrease
  */
 class FluentEffect: public Effect, public TimeStamped
 {
     public:
 	/**
-	 * Constructor por defecto
+	 * Default constructor
 	 */
 	FluentEffect(Engine * e, FOperation o, FluentLiteral * fhead, Evaluable * fexp);
 
 	/**
-	 * El constructor de copia
+	 * The copy constructor
 	 */
 	FluentEffect(Engine * e, const FluentEffect * fo);
 
 	/**
-	 * Destructor de la clase.
+	 * Class destructor.
 	 */
 	virtual ~FluentEffect(void) {delete f; delete exp;}
 
@@ -57,11 +57,11 @@ class FluentEffect: public Effect, public TimeStamped
 
 
     protected:
-	// el operador a realizar
+	// the operator to perform
 	FOperation op;
-	// el literal sobre el que realizarlo
+	// the literal to perform it on
 	FluentLiteral * f;
-	// la expresion con cuyo resultado operaremos
+	// the expression whose result we will operate with
 	Evaluable * exp;
 };
 

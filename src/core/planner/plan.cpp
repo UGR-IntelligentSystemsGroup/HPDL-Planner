@@ -44,7 +44,7 @@ struct RandURBG {
     result_type operator()() { return (result_type)rand(); }
 };
 
-// Excepci�n lanzada al incurrir en error en la red de restricciones temporales
+// Exception thrown when an error occurs in the temporal constraint network
 class Temporal_Exception: public exception {
     virtual const char* what() const noexcept {
         return "STN Exception";
@@ -52,7 +52,7 @@ class Temporal_Exception: public exception {
 } TException;
 
 Plan::Plan(Engine * e, const Domain * domain, const Problem * problem) : SessionObject(e) {
-    // Inicializar las estructuras de datos.
+    // Initialise the data structures.
     assert(domain != 0);
     assert(problem != 0);
     this->domain = domain;
@@ -190,132 +190,20 @@ void Plan::init(void) {
     assert(domain != 0);
     assert(problem != 0);
     reset();
-    // Digo que soy el plan actualmente en ejecuci�n
+    // Tell the engine that I am the plan currently being executed
     engine->setCurrentPlan(this);
-    // Crear el estado inicial
+    // Create the initial state
     state = problem->getInitialState()->clone();
-    // Inicializar la pila de contextos
+    // Initialise the context stack
     stack.push_back(new StackNode(engine));
-    // Copiar la red de tareas objetivo
+    // Copy the goal task network
     tasknetwork = problem->getInitialGoal()->clone();
-    // inicializar la agenda
+    // initialise the agenda
     tasknetwork->initializeAgenda(&(stack.front()->agenda), -1);
 }
 ;
 
 void Plan::printStatistics(ostream * flow) const {
-//     *flow
-//         << "-----------------------------------------------------------------"
-//         << endl;
-//     *flow << "Number of actions: " << getNumberOfActions() << " ("
-//         << plan.size() << ")" << endl;
-//     *flow << "Expansions: " << eCounter << endl;
-//     *flow << "Generated nodes: " << nodeCounter << endl;
-//     *flow << "Inferences: " << mCounter << endl;
-//     *flow << "Time in seconds: " << (float) ((TEND - TSTART) * 1.0)
-//         / (CLOCKS_PER_SEC * 1.0) << endl;
-//     *flow << c1.Description() << ": " << c1.Time() << endl;
-//     *flow << c2.Description() << ": " << c2.Time() << endl;
-//     *flow << c3.Description() << ": " << c3.Time() << endl;
-// #ifdef __tcnm_pc2_cl
-//     cerr << "Cortados: " << cortados << endl;
-//     cerr << "Directos: " << directos << endl;
-//     cerr << "CL: " << CL << endl;
-// #endif
-//     *flow
-//         << "-----------------------------------------------------------------"
-//         << endl;
-
-    // // MODIFICACION ------------------------------------------------------------
-    // // Red de tareas
-    // *flow
-    //     << "Red de tareas" << endl
-    //     << "-----------------------------------------------------------------"
-    //     << endl;
-    // tasknetwork->printDebug(flow);
-
-    // *flow
-    //     << "-----------------------------------------------------------------"
-    //     << endl;
-
-    // // Red de tareas
-    // *flow
-    //     << "Red de tareas - 2" << endl
-    //     << "-----------------------------------------------------------------"
-    //     << endl;
-
-    // int counter=0;
-    // for(tasklistcit i = getTaskNetwork()->getBeginTask(); i!= getTaskNetwork()->getEndTask(); i++)
-    // {
-    //     if((*i)->isTaskHeader())
-    //     {
-    //         *flow << "n" << counter << "[label=\"" << (*i)->getName() << "\",color=red]" << endl;
-    //     }
-    //     else if((*i)->isPrimitiveTask())
-    //     {
-    //         *flow << "n" << counter << "[label=\"" << (*i)->getName() << "\",color=green,shape=box]" << endl;
-    //     }
-    //     counter++;
-    // }
-
-    // int size = getTaskNetwork()->getNumOfNodes();
-    // for(int k =0; k<size; k++)
-    //     for(int j =0; j<size; j++)
-    //     {
-    //         if( getTaskNetwork()->inmediatelyAfter(k,j))
-    //             *flow << "n" << k << "->" << "n" << j << endl;
-    //     }
-
-    // for(int k =0; k<size; k++)
-    //     for(int j =0; j<size; j++)
-    //     {
-    //         if( getTaskNetwork()->inmediatelyBefore(k,j))
-    //             *flow << "n" << k << "<-" << "n" << j << endl;
-    //     }
-
-    // *flow << "}";
-
-    // *flow
-    //     << "-----------------------------------------------------------------"
-    //     << endl;
-
-    // // Tabla de vínculos causuales
-    // *flow
-    //     << "Tabla de vínculos causales" << endl
-    //     << "-----------------------------------------------------------------"
-    //     << endl;
-
-    // causalTable.plot(flow);
-
-    // *flow
-    //     << "-----------------------------------------------------------------"
-    //     << endl;
-
-    // // Nodos hoja del arbol de expansión
-    // *flow
-    //     << "Número de nodos hoja del árbol de expansión" << endl
-    //     << "-----------------------------------------------------------------"
-    //     << endl;
-
-    // ExpansionTree * etree = new ExpansionTree(engine, &plan, tasknetwork);
-    // *flow << etree->getNumberOfRoots() << endl;
-
-    // *flow
-    //     << "-----------------------------------------------------------------"
-    //     << endl;
-
-    // // Matriz de adyacencia
-    // *flow
-    //     << "Matriz de adyacencia" << endl
-    //     << "-----------------------------------------------------------------"
-    //     << endl;
-
-    // TaskNetwork * task = getTaskNetwork()->clone();
-    // task->print(flow);
-
-    // *flow
-    //     << "-----------------------------------------------------------------"
-    //     << endl;
 }
 
 int Plan::deleteFromState(int id, const KeyList * params) {
@@ -372,7 +260,7 @@ struct PrintUndoElementln {
 
 struct MarkParent {
     /**
-     * OJO!! t deber�a ser una tarea compuesta.
+     * WARNING!! t should be a compound task.
      */
     MarkParent(Task * t, Method * m) {
         task = (CompoundTask *) t;
@@ -411,14 +299,14 @@ bool Plan::solve(void) {
     engine->getAPI()->wpython.execQueue();
 #endif
 
-    // Si la agenda est� vac�a tenemos que realizar la red de
-    // tareas vac�a. Hemos terminado
+    // If the agenda is empty we have to carry out the empty task
+    // network. We are done
     if (stack.back()->agenda.empty()) {
         hasplan = true;
         return true;
     }
 
-    // si es necesario inicializar la red temporal
+    // initialise the temporal network if necessary
     if (domain->isTimed()) {
         stp = new STP();
 #ifdef __tcnm
@@ -447,11 +335,9 @@ bool Plan::solve(void) {
         // end point
         stp->InsertTPoint();
 #endif
-        // hacer que el fin del plan siempre vaya despu�s del inicio
+        // make the end of the plan always come after the start
         stp->AddTConstraint2(0, 1, 0, POS_INF);
 
-        //generateTPoints(tasknetwork);
-        //cerr << "insertando tpoints para inicializacion " << stp->Size() << endl;
     }
 
     // The search algorithm is a port (core/planner/search/searchstrategy.hh);
@@ -472,7 +358,7 @@ bool Plan::solve(void) {
             int mpos = stack_copy.at(i)->mpos;
             int explored_size = stack_copy.at(i)->explored.size();
 
-            // Sigue habiendo tareas-basura al final, se puede comprobar con explored            
+            // There are still garbage tasks at the end, it can be checked with explored
             if (explored_size > 0) {
                 if (FLAG_TREE) {
                     *errStream() << "\n===" << endl;
@@ -483,7 +369,7 @@ bool Plan::solve(void) {
                         << endl;
                 }
                     
-                // Si no es una primitiva
+                // If it is not a primitive
                 if (FLAG_TREE) {
                     if (mpos != -1) {    
                         *errStream() << endl;
@@ -499,9 +385,9 @@ bool Plan::solve(void) {
                 int mpos = stack_copy.at(i)->mpos;
                 int explored_size = stack_copy.at(i)->explored.size();
 
-                // Sigue habiendo tareas-basura al final, se puede comprobar con explored            
+                // There are still garbage tasks at the end, it can be checked with explored
                 if (explored_size > 0) {
-                    // Si existen unificaciones (>=)
+                    // If there are unifications (>=)
                     if (stack_copy.at(i)->unif >= 0) {
                         Unifier * uf = stack_copy.at(i)->utable->getUnifierAt(stack_copy.at(i)->unif);
                         vSubstitutions substitutions = uf->substitutions;
@@ -527,27 +413,27 @@ bool Plan::solve(void) {
     }
 }
 
-// Poda de ciclos en el arbol de descomposicion.
+// Cycle pruning in the decomposition tree.
 //
-// Comprueba si la tarea 'th' -que se va a expandir- es identica (mismo
-// identificador de tarea declarada y mismos argumentos) a alguno de sus
-// ancestros en la rama que se esta explorando Y el estado no ha cambiado
-// desde que ese ancestro se expandio.
+// Checks whether task 'th' - the one to be expanded - is identical (same
+// declared task identifier and same arguments) to any of its
+// ancestors in the branch being explored AND the state has not changed
+// since that ancestor was expanded.
 //
-// Lo primero evita la recursion infinita cuando el metodo se llama a si
-// mismo sin avanzar (p.ej. m-drive-to-via del Transport); lo segundo es lo
-// que deja vivir a la recursion legitima de una tarea HTN que modela un
-// procedimiento iterativo: la tarea se repite con los mismos argumentos, pero
-// entre iteracion e iteracion se han ejecutado acciones y el estado ya no es
-// el mismo. Solo se poda cuando tarea, argumentos y estado coinciden: ahi la
-// descomposicion es exactamente la misma que ya se intento.
+// The first avoids infinite recursion when the method calls itself
+// without making progress (e.g. m-drive-to-via of Transport); the second is
+// what lets the legitimate recursion of an HTN task live on, one that models an
+// iterative procedure: the task repeats with the same arguments, but
+// between one iteration and the next actions have been executed and the state is no
+// longer the same. Pruning only happens when task, arguments and state match: there the
+// decomposition is exactly the same one already attempted.
 //
-// La cadena de ancestros se recorre con Task::getParent(), que apunta a la
-// tarea del metodo que genero a la actual; para cada eslabon se compara la
-// instancia ya instanciada (getParentHeader(), con argumentos en firme).
+// The ancestor chain is walked with Task::getParent(), which points to the
+// task of the method that generated the current one; for each link the
+// already instantiated instance is compared (getParentHeader(), with settled arguments).
 
-// Huella del estado: FNV-1a de 64 bits sobre los literales de la tabla del
-// estado, ordenados para que no dependa del orden de iteracion de los buckets.
+// State fingerprint: 64-bit FNV-1a over the literals of the state
+// table, sorted so that it does not depend on the bucket iteration order.
 static unsigned long long stateFingerprint(State * st) {
     const unsigned long long FNV_OFFSET = 1469598103934665603ULL;
     const unsigned long long FNV_PRIME = 1099511628211ULL;
@@ -584,14 +470,14 @@ static unsigned long long stateFingerprint(State * st) {
 static bool isRepeatedInBranch(const Task * th, unsigned long long currentState) {
     const KeyList * params = th->getParameters();
     const Task * p = th->getParent();
-    // Cota de seguridad por si la cadena de ancestros estuviera corrupta
+    // Safety bound in case the ancestor chain were corrupted
     for (int guard = 0; p != 0 && guard < 100000; guard++) {
         const TaskHeader * instance = p->getParentHeader();
         if (instance != 0 && instance != th
                 && instance->getId() == th->getId()
                 && *(instance->getParameters()) == *params) {
-            // Sin huella registrada (ancestro no expandido por selectTask) se
-            // mantiene la poda conservadora de siempre.
+            // Without a recorded fingerprint (ancestor not expanded by selectTask)
+            // the usual conservative pruning is kept.
             if (!instance->hasExpansionState()
                     || instance->getExpansionState() == currentState)
                 return true;
@@ -607,36 +493,34 @@ static bool isRepeatedInBranch(const Task * th, unsigned long long currentState)
     return false;
 }
 
-// Esta funcion va devolviendo tareas por expandir, devolviendo una de las posibles
-// cada vez que se la llama. Si no hay mas posibilidades devuelve 0.
+// This function returns tasks to expand, returning one of the possible ones
+// each time it is called. If there are no more possibilities it returns 0.
 //
-// Internamente usa las estructuras de datos context->taskid y context->offspring.
-// La funcion se encarga de (reservar/liberar) memoria segun sea conveniente.
-// Se supone que en la ultima llamada (cuando devuelve 0) se a liberado toda la memoria
-// ocupada por sus estructuras.
+// Internally it uses the data structures context->taskid and context->offspring.
+// The function takes care of (allocating/freeing) memory as convenient.
+// It is assumed that in the last call (when it returns 0) all the memory used
+// by its structures has been freed.
 //
 bool Plan::selectTask(StackNode * context) {
-    // *errStream() << "Current Agenda (ini):" << endl;
-    // for_each(context->agenda.begin(),context->agenda.end(),Print<int>(errStream()));
 
     if (domain->isTimed())
         context->undoSTP(stp);
 
-    // Quedan metodos por explorar
-    // dejamos que se generen sus unificaciones
+    // There are methods left to explore
+    // we let their unifications be generated
     if (context->methods)
         return true;
 
     if (context->offspring) {
-        // hay cosas en la estructura de datos, eliminamos la ultima tarea
-        // que se uso, deshacemos sus posibles modificaciones
+        // there are things in the data structure, we remove the last task
+        // that was used and undo its possible modifications
 
-        // deshacer las unificaciones y sustituciones provocadas por el
-        // uso de la tarea
+        // undo the unifications and substitutions caused by the
+        // use of the task
         context->undoTaskSelection(context->task);
         context->undoCLchanges();
 
-        // cargarse la ultima tarea usada
+        // get rid of the last used task
         context->removeTask(context->task);
         context->task = -1;
 
@@ -650,13 +534,13 @@ bool Plan::selectTask(StackNode * context) {
         }
     }
 
-    // si no hay tareas generadas las generamos si quedan cosas pendientes en la agenda
+    // if there are no generated tasks we generate them if there are still things pending in the agenda
     while (!context->offspring) {
         if (FLAG_VERBOSE)
             *errStream() << "(*** " << stack.size()
                 << " ***) Selecting task to expand from agenda." << endl;
 
-        // Sacamos de la agenda una de las posibles alternativas que podemos expandir
+        // Take from the agenda one of the possible alternatives we can expand
         if (context->agenda.empty()) {
             if (FLAG_VERBOSE)
                 *errStream() << "(### " << stack.size()
@@ -665,15 +549,14 @@ bool Plan::selectTask(StackNode * context) {
         }
 
         if (context->backtrack) {
-            // Comprobar que la tarea que se escogio con anterioridad era permutable
+            // Check that the task chosen earlier was permutable
             VAgenda::iterator f;
             f = find_if(context->explored.begin(), context->explored.end(),
                     EQPAIRFIRST<int, bool> (context->taskid));
             if ((*f).second) {
-                // se ha llegado hasta aqui por un backtracking
-                // eliminar de la agenda aquellas tareas que no sean
-                // permutables,(tengan el bit de backtracking a 1)
-                //context->agenda.erase(context->agenda.begin(),remove_if(context->agenda.begin(),context->agenda.end(),EQPAIRSECOND<int,bool>(false)));
+                // we have got here through a backtracking
+                // remove from the agenda those tasks that are not
+                // permutable (they have the backtracking bit set to 1)
                 if (context->agenda.empty()) {
                     if (FLAG_VERBOSE)
                         *errStream() << "(### " << stack.size()
@@ -690,14 +573,14 @@ bool Plan::selectTask(StackNode * context) {
             }
         }
 
-        // @!@ Punto de Bactracking 1. Seleccion de la agenda de la siguiente tarea "unordered"
-        // a expandir.
+        // @!@ Backtracking Point 1. Selection from the agenda of the next "unordered"
+        // task to expand.
         stage = SelectAgenda;
         context->taskid = select->selectFromAgenda(this);
 
         Task * father = tasknetwork->getModificableTask(context->taskid);
 
-        // borrar de la agenda la tarea seleccionada
+        // remove the selected task from the agenda
         VAgenda::iterator bit = context->agenda.begin(), finded;
         finded = find_if(bit, context->agenda.end(), EQPAIRFIRST<int, bool> (
                     context->taskid));
@@ -726,9 +609,9 @@ bool Plan::selectTask(StackNode * context) {
                 *errStream() << endl;
             }
 
-            // Poda de ciclos: si esta tarea repite un ancestro de la rama con
-            // el mismo estado no se expande. Se trata igual que una tarea sin
-            // candidatos, para que el bucle elija otra tarea de la agenda.
+            // Cycle pruning: if this task repeats an ancestor of the branch with
+            // the same state it is not expanded. It is treated like a task without
+            // candidates, so that the loop picks another task from the agenda.
             unsigned long long hereState = stateFingerprint(state);
             if (isRepeatedInBranch(thfather, hereState)) {
                 if (FLAG_VERBOSE) {
@@ -740,12 +623,12 @@ bool Plan::selectTask(StackNode * context) {
                 continue;
             }
 
-            // Se guarda el estado en el que se expande: los descendientes
-            // comparan contra el para no confundir progreso con ciclo.
+            // The state in which it is expanded is saved: the descendants
+            // compare against it so as not to confuse progress with a cycle.
             thfather->setExpansionState(hereState);
 
-            // obtenemos las tareas del dominio que unifican con la definicion
-            // de tarea en la red de tareas.
+            // we get the tasks of the domain that unify with the task
+            // definition in the task network.
             context->offspring = domain->getUnifyTask(thfather,
                     &(context->undoTask));
 
@@ -766,9 +649,9 @@ bool Plan::selectTask(StackNode * context) {
                 << endl;
             exit(EXIT_FAILURE);
         }
-    } // del while
+    } // of the while loop
 
-    // Se supone que tras los ifs anteriores hay "algo" en la estructura context->offspring
+    // It is assumed that after the previous ifs there is "something" in the context->offspring structure
     if (FLAG_VERBOSE) {
         *errStream() << "(*** " << stack.size()
             << " ***) Selecting a candidate task." << endl;
@@ -801,8 +684,8 @@ bool Plan::selectTask(StackNode * context) {
             debugger->setOptions(vs);
     }
 
-    // @!@ Punto de Bactracking 2. De entre las distintas posibilidades de
-    // expansion para la tarea seleccionamos una
+    // @!@ Backtracking Point 2. Among the different expansion possibilities for
+    // the selected task we choose one
     stage = SelectTask;
     context->task = select->selectTask(this);
 
@@ -816,7 +699,7 @@ bool Plan::selectTask(StackNode * context) {
 
 bool Plan::selectUnification(StackNode * context) {
     if (context->intervals && !context->intervals->empty()) {
-        // volver a ir hacia adelante cuando quedan cosas en el tl
+        // go forward again while there are things left in the tl
         if ((context->tcnpos = searchTimeLine(context, *(context->intervals),
                         context->tcnpos)) != -1) {
             if (FLAG_VERBOSE)
@@ -839,8 +722,8 @@ bool Plan::selectUnification(StackNode * context) {
     if (context->offspring == 0 || context->task == -1)
         return false;
 
-    // si no quedan unificaciones pendientes, es necesario seleccionar otra tarea
-    // de las disponibles
+    // if there are no pending unifications left, another task has to be selected
+    // from the available ones
     Task * t = (*(context->offspring))[context->task];
 
     if (context->utable) {
@@ -861,7 +744,7 @@ bool Plan::selectUnification(StackNode * context) {
 
     else if (!context->utable) {
         if (t->isPrimitiveTask()) {
-            // generamos las unificaciones
+            // we generate the unifications
             if (FLAG_VERBOSE) {
                 *errStream() << "(*** " << stack.size() << " ***) Solving action:"
                     << endl;
@@ -924,7 +807,7 @@ bool Plan::selectUnification(StackNode * context) {
                 }
             }
         } else if (t->isCompoundTask()) {
-            // si es una tarea compuesta
+            // if it is a compound task
             CompoundTask * ct = (CompoundTask *) t;
 
             if (FLAG_VERBOSE) {
@@ -936,8 +819,8 @@ bool Plan::selectUnification(StackNode * context) {
             }
 
             if (!context->methods) {
-                // es la primera vez que se llega hasta aqui
-                // se genera la lista de metodos...
+                // this is the first time we get here
+                // the list of methods is generated...
                 context->methods = new VMethods;
                 methodcit em, j;
                 em = ct->getEndMethod();
@@ -945,7 +828,7 @@ bool Plan::selectUnification(StackNode * context) {
                     context->methods->push_back((*j));
                 }
                 if (ct->isRandom()) {
-                    // reordenar los metodos de forma aleatoria
+                    // reorder the methods randomly
                     std::shuffle(context->methods->begin(),context->methods->end(),RandURBG());
                 }
             } else
@@ -995,8 +878,8 @@ bool Plan::selectUnification(StackNode * context) {
                     debugger->setOptions(vs);
             }
 
-            // @!@ Punto de Bactracking 3. De entre los distintos metodos
-            // seleccionamos uno
+            // @!@ Backtracking Point 3. Among the different methods
+            // we select one
             stage = SelectMethod;
             context->mpos = select->selectMethod(this);
 
@@ -1012,14 +895,14 @@ bool Plan::selectUnification(StackNode * context) {
                     << " ***) Expanding method: " << m->getName() << endl;
             }
 
-            // Mirar si hay un deshacer pendiente
+            // Check whether there is a pending undo
             context->undoTaskSelection(context->task);
             for_each(context->undoTask[context->task]->begin(),
                     context->undoTask[context->task]->end(),
                     Delete<UndoElement> ());
             context->undoTask[context->task]->clear();
 
-            // Mirar si hay matching de tipos
+            // Check whether there is type matching
             TaskHeader * father =
                 (TaskHeader *) tasknetwork->getModificableTask(
                         context->taskid);
@@ -1061,20 +944,8 @@ bool Plan::selectUnification(StackNode * context) {
                     return false;
                 }
             } else {
-               /*
-                if (context->done) {
-                    if (FLAG_VERBOSE) {
-                        *errStream() << "(### " << stack.size()
-                            << " ###) FAIL!!: No unifications." << endl;
-                    }
-                    context->done = false;
-                    context->utable = 0;
-                    return false;
-                } else {
-                */
                     context->done = true;
                     context->utable = 0;
-                //}
             }
         }
     }
@@ -1145,7 +1016,7 @@ bool Plan::selectUnification(StackNode * context) {
 
     }
 
-    // @!@ Punto de Bactracking 4. Escoger de entre las posibles unificaciones
+    // @!@ Backtracking Point 4. Choose among the possible unifications
     if (context->utable) {
         stage = SelectUnification;
         context->unif = select->selectUnification(this);
@@ -1161,32 +1032,31 @@ bool Plan::selectUnification(StackNode * context) {
 
 void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
         const Unifiable * t) {
-    // Parche para permitir las consultas del ?start y del ?end
-    //cerr << tp->first << " " << tp->second << endl;
+    // Patch to allow the ?start and ?end queries
     ldictionarycit f;
     pkey aux;
 
     if (tp->first > 0) {
 
         pkey s = t->getTermId("?start");
-        // hay una variable con el nombre de ?start
+        // there is a variable named ?start
         if (s.first < -1) {
-            // A�adir a la termtable el nuevo s�mbolo
-            // si no estaba ya previamente insertado
+            // Add the new symbol to the termtable
+            // if it was not already inserted before
             std::stringstream ststr;
             ststr << "#" << tp->first;
             string st = ststr.str();
             if ((f = (domain->cdictionary).find(st.c_str()))
                     == (domain->cdictionary).end())
-                // Si a�adimos el valor del tp start a la termtable.
+                // If we add the value of the start tp to the termtable.
                 aux = engine->getTermTable()->addConstant(st.c_str());
             else
                 aux = make_pair((*f).second, 0);
 
-            // Miramos si hay substituci�n en la tabla
-            // de unificaciones.
+            // We check whether there is a substitution in the table
+            // of unifications.
             if (!uf || !uf->getSubstitution(s.first, &aux)) {
-                // aplicar la substitucion
+                // apply the substitution
                 ApplyVarSubstitution(0, engine)(make_pair(s.first, aux));
                 if (FLAG_VERBOSE >= 2) {
                     *errStream() << "(ccc) ?start[" << s.first << "] is " << st
@@ -1195,23 +1065,23 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
             }
         }
     }
-    // lo mismo con el ?end
+    // the same with ?end
     if (tp->second > 0) {
         pkey e = t->getTermId("?end");
         if (e.first < -1) {
-            // A�adir a la termtable el nuevo s�mbolo
-            // si no estaba ya previamente insertado
+            // Add the new symbol to the termtable
+            // if it was not already inserted before
             std::stringstream ststr;
             ststr << "#" << tp->second;
             string end = ststr.str();
             if ((f = (domain->cdictionary).find(end.c_str()))
                     == (domain->cdictionary).end())
-                // Si a�adimos el valor del tp start a la termtable.
+                // If we add the value of the start tp to the termtable.
                 aux = engine->getTermTable()->addConstant(end.c_str());
             else
                 aux = make_pair((*f).second, 0);
             if (!uf || !uf->getSubstitution(e.first, &aux)) {
-                // aplicar la substitucion
+                // apply the substitution
                 ApplyVarSubstitution(0, engine)(make_pair(e.first, aux));
                 if (FLAG_VERBOSE >= 2) {
                     *errStream() << "(ccc) ?end[" << e.first << "] is " << end
@@ -1237,20 +1107,8 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
             return 0;
         }
 
-        // if(tasknetwork->getNumOfNodes() > 611){
-        //     PrimitiveTask * t = (PrimitiveTask *) tasknetwork->getTask(611);
-        //     TaskHeader * th = (TaskHeader *) t->ctparent;
-        //     TPoints tps = th->getTPoints();
-        //     int st = -(stp->Query(tps.first,0));
-        //     cerr << t->getId() << " --- " << st << " " << endl;
-        //     t->printHead(&cerr);
-        // }
 
-        // *errStream() << "GGGGGGGGGGGGGGGGGGGGGGGGGOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO" << endl;
-        // tasknetwork->printDebug(errStream());
-        // *errStream() << "GGGGGGGGGGGGGGGGGGGGGGGGGOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO" << endl;
 
-        //engine->getTermTable()->print(0,errStream());
 
         while (true) {
             while (!selectUnification(context)) {
@@ -1258,7 +1116,7 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
                     return 0;
             }
             try {
-                // llegados a este punto seguro que tengo algo que hacer ;)
+                // at this point I am sure I have something to do ;)
                 Task * t = (*(context->offspring))[context->task];
                 if (t->isPrimitiveTask()) {
                     PrimitiveTask * pt = (PrimitiveTask *) t;
@@ -1269,15 +1127,15 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
                             uf->print(errStream());
                             *errStream() << endl;
                         }
-                        // Generar un nuevo contexto
+                        // Generate a new context
                         StackNode * next = new StackNode(engine, (&context->agenda));
-                        // Copiar los nodos que han sido descartados, para volver a considerarlos,
+                        // Copy the nodes that have been discarded, to consider them again,
                         if (!context->explored.empty())
                             next->agenda.insert(next->agenda.end(),
                                     context->explored.begin(),
                                     context->explored.end() - 1);
 
-                        // registrar de donde provengo
+                        // record where I come from
                         if (!pt->isInline()) {
                             TaskHeader * th = ((TaskHeader *) tasknetwork->getTask(context->taskid));
                             pt->setParent(th->getParent());
@@ -1286,34 +1144,22 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
                             assert(t != th);
                         }
 
-                        // insertar en la red de tareas la tarea primitiva
+                        // insert the primitive task in the task network
                         next->oldsize = tasknetwork->getNumOfNodes();
                         tasknetwork->replacePrimitive(context->taskid, pt,
                                 &(next->agenda), &(next->lAdded), &(next->lDeleted));
-                        // aplicar unificacion.
+                        // apply the unification.
                         uf->apply(&(context->undoApply));
 
-                        // Aniadir los vinculos causales generados tras la unificacion
-                        // y establecer quien es la accion consumidora.
+                        // Add the causal links generated after the unification
+                        // and set who the consuming action is.
                         uf->setCLConsumer(pt);
                         CLTable * clt = uf->getModifiableCLTable();
                         context->undoCL.push_back(causalTable.addCausalLinks(pt,clt));
 
-                        // pt->print(errStream(),0);
-                        // aniadir la tarea primitiva al plan
+                        // add the primitive task to the plan
                         plan.push_back(tasknetwork->getNumOfNodes() - 1);
-                        //evaluar la duracion antes de aplicar los efectos
-                        /***                    if(domain->isTimed()){
-                          if(pt->isDurative()){
-                        // evaluamos cual es su duracion.
-                        pt->dur = (unsigned int) rint(pt->evalDuration(state,0));
-                        }
-                        else
-                        pt->dur = 0;
-
-                        if(FLAG_VERBOSE)
-                         *errStream() << "(*** " << stack.size() << " ***) Duration: " << pt->dur << endl;
-                         } ***/
+                        //evaluate the duration before applying the effects
 
                         if (domain->isTimed() && (!context->intervals
                                     || context->intervals->empty())) {
@@ -1357,7 +1203,7 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
                                     << " ###) FAIL!!: (III) during effects aplication. "
                                     << endl;
                             }
-                            // deshacer
+                            // undo
                             if (!domain->isTimed())
                                 next->undo(tasknetwork, &plan);
                             else
@@ -1380,22 +1226,22 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
                                 }
                             }
                             nodeCounter++;
-                            // registrar el tamanio de la termtable
+                            // record the size of the termtable
                             next->ttsize = (int) engine->getTermTable()->variables.size();
-                            // registrar que unificador utilice
+                            // record which unifier it used
                             pt->setUnifier(uf);
                             return next;
                         }
                     } else {
-                        // Generar un nuevo contexto
+                        // Generate a new context
                         StackNode * next = new StackNode(engine, &(context->agenda));
-                        // Copiar los nodos que han sido descartados, para volver a considerarlos,
+                        // Copy the nodes that have been discarded, to consider them again,
                         if (!context->explored.empty())
                             next->agenda.insert(next->agenda.end(),
                                     context->explored.begin(),
                                     context->explored.end() - 1);
 
-                        // registrar de donde provengo
+                        // record where I come from
                         if (!pt->isInline()) {
                             TaskHeader * th = ((TaskHeader *) tasknetwork->getTask(
                                         context->taskid));
@@ -1405,26 +1251,15 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
                             assert(t != th);
                         }
 
-                        // insertar en la red de tareas la tarea primitiva
+                        // insert the primitive task in the task network
                         next->oldsize = tasknetwork->getNumOfNodes();
                         tasknetwork->replacePrimitive(context->taskid, pt,
                                 &(next->agenda), &(next->lAdded), &(next->lDeleted));
-                        // Aniadir los vinculos causales generados tras la unificacion
+                        // Add the causal links generated after the unification
                         context->undoCL.push_back(causalTable.addCausalLinks(pt,0));
-                        // aniadir la tarea primitiva al plan
+                        // add the primitive task to the plan
                         plan.push_back(tasknetwork->getNumOfNodes() - 1);
-                        //evaluar la duracion antes de aplicar los efectos
-                        /***                    if(domain->isTimed()){
-                          if(pt->isDurative()){
-                        // evaluamos cual es su duracion.
-                        pt->dur = (unsigned int) rint(pt->evalDuration(state,0));
-                        }
-                        else
-                        pt->dur = 0;
-
-                        if(FLAG_VERBOSE)
-                         *errStream() << "(*** " << stack.size() << " ***) Duration: " << pt->dur << endl;
-                         } ***/
+                        //evaluate the duration before applying the effects
 
                         if (domain->isTimed() && (!context->intervals
                                     || context->intervals->empty())) {
@@ -1444,10 +1279,9 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
                             setTimeVars(0, &tps, (Unifiable *) pt);
                         }
 
-                        // aplicar efectos
+                        // apply effects
                         if (!pt->getPrecondition()) {
                             bool eret;
-                            //Unifier * uf = 0;
                             if (domain->isTimed()) {
                                 eret = pt->applyEffects(state, &(next->stateChanges), 0);
                                 if (!CLThreatAnalisys(pt, next)) {
@@ -1469,7 +1303,7 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
                                         << " ###) FAIL!!: during effects aplication. "
                                         << endl;
                                 }
-                                // deshacer
+                                // undo
                                 if (!domain->isTimed())
                                     next->undo(tasknetwork, &plan);
                                 else
@@ -1494,7 +1328,7 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
                                     }
                                 }
                                 nodeCounter++;
-                                // registrar el tamanio de la termtable
+                                // record the size of the termtable
                                 next->ttsize
                                     = (int) engine->getTermTable()->variables.size();
                                 return next;
@@ -1513,45 +1347,37 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
                             *errStream() << endl;
                         }
 
-                        // Generar un nuevo contexto
+                        // Generate a new context
                         StackNode * next = new StackNode(engine, &(context->agenda));
-                        // Copiar los nodos que han sido descartados, para volver a considerarlos,
+                        // Copy the nodes that have been discarded, to consider them again,
                         if (!context->explored.empty())
                             next->agenda.insert(next->agenda.end(),
                                     context->explored.begin(),
                                     context->explored.end() - 1);
 
-                        // Reemplazamos la tarea (abstracta) por la red de tareas correspondiente
-                        // al m�todo.
-                        // Actualizo la agenda con las nuevas tareas a�adidas
+                        // We replace the (abstract) task by the task network corresponding
+                        // to the method.
+                        // I update the agenda with the newly added tasks
                         next->oldsize = tasknetwork->getNumOfNodes();
                         tasknetwork->replaceTN(context->taskid,
                                 met->getTaskNetwork(), &(next->agenda),
                                 &(next->lAdded), &(next->lDeleted));
-                        // aplicamos la unificaci�n
-                        /*errStream() << "Antes-------------------------" << endl;
-                          met->print(errStream());*/
+                        // we apply the unification
                         uf->apply(&(context->undoApply));
 
-                        // A�adir los v�nculos causales generados tras la unificaci�n
-                        // y establecer quien es la acci�n consumidora.
-                        //uf->setCLConsumer(t);
-                        //const CLTable * clt = uf->getCLTable();
-                        //context->undoApply.push_back(causalTable.addCausalLinks(t,clt));
+                        // Add the causal links generated after the unification
+                        // and set who the consuming action is.
 
-                        /*errStream() << "Despues-------------------------" << endl;
-                          met->print(errStream());
-                         *errStream() << "-------------------------" << endl;*/
                         nodeCounter++;
                         eCounter++;
-                        // si la tarea compuesta tiene un corte, descartamos el resto
-                        // de metodos que queden por aplicar
+                        // if the compound task has a cut, we discard the rest
+                        // of methods left to apply
                         if (((CompoundTask *) t)->isFirst()) {
                             context->methods->clear();
                             context->methods->push_back(met);
                             context->mpos = 0;
                         }
-                        // registrar de donde provengo
+                        // record where I come from
                         TaskHeader * th = ((TaskHeader *) tasknetwork->getTask(
                                     context->taskid));
                         if (!th->hasExpansionState())
@@ -1562,7 +1388,7 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
                         t->setParentHeader(th);
                         assert(t != th);
 
-                        // para cada uno de mis hijos, digo que yo soy el padre.
+                        // for each of my children, I say that I am the parent.
                         for_each(met->getTaskNetwork()->getBeginTask(),
                                 met->getTaskNetwork()->getEndTask(), MarkParent(t,
                                     met));
@@ -1574,7 +1400,7 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
                                     << (*n).second << "]" << endl;
                             *errStream() << endl;
                         }
-                        // registrar el tamanio de la termtable
+                        // record the size of the termtable
                         next->ttsize = (int) engine->getTermTable()->variables.size();
                         if (domain->isTimed()) {
                             if (!addCTConstraints((CompoundTask *) t, met, context)) {
@@ -1595,13 +1421,13 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
                             TPoints tps = ((CompoundTask *) t)->getTPoints();
                             setTimeVars(uf, &tps, (Unifiable *) met);
                         }
-                        // registrar que unificador utilizo
+                        // record which unifier it used
                         t->setUnifier(uf);
                         return next;
                     } else {
-                        // Generar un nuevo contexto
+                        // Generate a new context
                         StackNode * next = new StackNode(engine, &(context->agenda));
-                        // Copiar los nodos que han sido descartados, para volver a considerarlos,
+                        // Copy the nodes that have been discarded, to consider them again,
                         if (!context->explored.empty())
                             next->agenda.insert(next->agenda.end(),
                                     context->explored.begin(),
@@ -1614,14 +1440,14 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
 
                         nodeCounter++;
                         eCounter++;
-                        // si la tarea compuesta tiene un corte, descartamos el resto
-                        // de metodos que queden por aplicar
+                        // if the compound task has a cut, we discard the rest
+                        // of methods left to apply
                         if (((CompoundTask *) t)->isFirst()) {
                             context->methods->clear();
                             context->methods->push_back(met);
                             context->mpos = 0;
                         }
-                        // registrar de donde provengo
+                        // record where I come from
                         TaskHeader * th = ((TaskHeader *) tasknetwork->getTask(
                                     context->taskid));
                         t->setParent(th->getParent());
@@ -1629,7 +1455,7 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
                         t->setParentHeader(th);
                         assert(t != th);
 
-                        // para cada uno de mis hijos, digo que yo soy el padre.
+                        // for each of my children, I say that I am the parent.
                         for_each(met->getTaskNetwork()->getBeginTask(),
                                 met->getTaskNetwork()->getEndTask(), MarkParent(t,
                                     met));
@@ -1641,7 +1467,7 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
                                     << (*n).second << "]" << endl;
                             *errStream() << endl;
                         }
-                        // registrar el tamanio de la termtable
+                        // record the size of the termtable
                         next->ttsize
                             = (int) engine->getTermTable()->variables.size();
                         if (domain->isTimed()) {
@@ -1665,38 +1491,33 @@ void Plan::setTimeVars(const Unifier * uf, const TPoints * tp,
                 }
             } catch (Temporal_Exception& e) {
             };
-        } // del while
+        } // of the while loop
         return 0;
     }
 
 bool Plan::addInmediateTConstraints(int miindex, TPoints & metp) {
-    // en la red de tareas el índice en el vector de tareas no
-    // corresponde con el de predecesoras y sucesoras
-    // por eso sumo uno
+    // in the task network the index in the task vector does not
+    // correspond to the one of predecessors and successors
+    // that is why I add one
     intvit b = tasknetwork->getPredBegin(miindex +1);
     intvit e = tasknetwork->getPredEnd(miindex +1);
-    //cerr << "Aniadiento TPoints para inmediata " << miindex << endl;
-    // tasknetwork->getTask(miindex)->printHead(&cerr);
-    //tasknetwork->printDebug(&cerr);
     const Task * ref;
     TPoints otps;
     while (b != e) {
-        // llegados a este punto todas mis predecesoras deben
-        // ser tareas primitivas, las tareas abstractas ya se
-        // habrán expandido ¿? el inmediate los obliga
+        // at this point all my predecessors must
+        // be primitive tasks, the abstract tasks have already
+        // been expanded ?? the inmediate forces them
 
-        // para corregir la asimetria entre los vectores
-        // de tareas con los de pred y succ le resto uno al indice
+        // to correct the asymmetry between the task vectors
+        // and the pred and succ ones I subtract one from the index
         if(*b > 0){
             ref = (const Task *) tasknetwork->getTask(*b -1);
-            //cerr << "-->";
-            //ref->printHead(&cerr);
             if (ref->isPrimitiveTask()) {
                 PrimitiveTask * pt = (PrimitiveTask *) ref;
 
                 if (pt->isInline()){
-                    // si es una inline los enlaces tienen que hacerse con las predecesoras de
-                    // la inline ya que la inline no genera TPs
+                    // if it is an inline the links have to be made with the predecessors of
+                    // the inline, since the inline does not generate TPs
                     addInmediateTConstraints(*b -1, metp);
                 }
                 else {
@@ -1712,7 +1533,7 @@ bool Plan::addInmediateTConstraints(int miindex, TPoints & metp) {
                 assert(false);
         }
         else {
-            // se generan los enlaces con el inicio del plan
+            // the links are generated with the start of the plan
             if (!stp->AddTConstraint2(0, metp.first, 0, 0)) {
                 if (FLAG_VERBOSE)
                     *errStream() << "(### " << stack.size() << " ###) Error: Making inmediate temporal constraints." << endl;
@@ -1727,8 +1548,6 @@ bool Plan::addInmediateTConstraints(int miindex, TPoints & metp) {
 bool Plan::addPTConstraints(PrimitiveTask * pt, StackNode * context,
         const Unifier * uf) {
     if (!pt->getInline()) {
-        //cerr << "Procesando primitiva: ";
-        //pt->printHead(&cerr);
         context->tcnStackSize = stp->getUndoLevels();
         stp->SetLevel();
         if (FLAG_VERBOSE) {
@@ -1739,9 +1558,9 @@ bool Plan::addPTConstraints(PrimitiveTask * pt, StackNode * context,
         if (!generateTPoints(pt))
             return false;
         TPoints metp = pt->getTPoints();
-        // aniadir la restriccion de duracion
+        // add the duration constraint
         if (pt->isDurative()) {
-            // evaluamos las expresiones de duracion
+            // we evaluate the duration expressions
             EvaluatedTCs * dexp = 0;
             EvaluatedTCs::iterator i, e;
             dexp = pt->evalDurationExp(state, uf);
@@ -1757,7 +1576,6 @@ bool Plan::addPTConstraints(PrimitiveTask * pt, StackNode * context,
                 for_each(dexp->begin(), dexp->end(), PrintCTE(errStream(), 1));
                 *errStream() << endl;
             }
-            //cerr << "aplicando" << endl;
             if (!applyDConstraints(dexp, metp)) {
                 delete dexp;
                 if (FLAG_VERBOSE)
@@ -1769,68 +1587,53 @@ bool Plan::addPTConstraints(PrimitiveTask * pt, StackNode * context,
             delete dexp;
         }
 
-        //cerr << "pase" << endl;
-        // hacer mi ts y mi te relativos a la tc de la que provengo
-        // si es necesario
+        // make my ts and my te relative to the tc I come from
+        // if necessary
         CompoundTask * t = pt->getParent();
         Method * m = pt->getParentMethod();
         if (t) {
             TPoints ptpoint = t->getTPoints();
-            // Si mi padre genero time points, me hago depdender de ellos.
+            // If my parent generated time points, I make myself depend on them.
             if (ptpoint.first > 0) {
-                //cerr << "Aniadiendo vinculos" << endl;
-                //pt->printHead(&cerr);
-                //cerr << endl;
-                //th->print(&cerr);
-                //cerr << endl;
-                //vinculos causales con la tarea que me expandio
-                //cerr << ptpoint.first << " " << metp.first << endl;
+                //causal links with the task that expanded me
                 if (!stp->AddTConstraint2(ptpoint.first, metp.first, 0, POS_INF)) {
-                    //assert(false);
                     if (FLAG_VERBOSE)
                         *errStream() << "(### " << stack.size()
                             << " ###) Error: Restrincting my duration to my parent duration."
                             << endl;
                     return false;
                 }
-                //cerr << metp.second  << " " << ptpoint.second << endl;
                 if (!stp->AddTConstraint2(metp.second, ptpoint.second, 0,
                             POS_INF)) {
-                    //assert(false);
                     if (FLAG_VERBOSE)
                         *errStream() << "(### " << stack.size()
                             << " ###) Error: Restrincting my duration to my parent duration."
                             << endl;
                     return false;
                 }
-                //cerr << "done!" << endl;
             }
         }
 
-        // Obtener las tareas que me preceden y
-        // que me suceden
-        // hacer vinculos de orden con ellas, cuando
-        // sea posible.
-        //cerr << "Fabricando enlaces" << endl;
+        // Get the tasks that precede me and
+        // that succeed me
+        // make order links with them, when
+        // possible.
         if (!makeOrderLinks(context->taskid, metp)) {
-            //assert(false);
             if (FLAG_VERBOSE)
                 *errStream() << "(### " << stack.size()
                     << " ###) Error: Stablishing causal link time constraints"
                     << endl;
             return false;
         }
-        //cerr << "done!" << endl;
 
-        //cerr << "Analisis de restricciones" << endl;
-        // Analisis de restriciones
+        // Constraint analysis
 
-        // si soy una tarea inmediata
-        // mi start se une a los end de mis tareas predecesoras
-        // accedo a la red de tareas global, no a la red de tareas
-        // local de mi método.
-        // mi padre context->taskid del cual me expando, es el que
-        // tiene la marca de inmediato si la hay
+        // if I am an inmediate task
+        // my start is joined to the ends of my predecessor tasks
+        // I access the global task network, not the local task network
+        // of my method.
+        // my parent context->taskid from which I expand is the one
+        // that has the inmediate mark, if any
         if (tasknetwork->isInmediate(context->taskid)) {
             int miindex = tasknetwork->getIndexOf(pt);
             if (!addInmediateTConstraints(miindex,metp)) {
@@ -1867,108 +1670,88 @@ bool Plan::addPTConstraints(PrimitiveTask * pt, StackNode * context,
 
 bool Plan::causalLinkAnalisys(PrimitiveTask * pt, StackNode * context) {
 
-    // sacar los time-points correspondientes a la tarea.
+    // get the time-points corresponding to the task.
 
     TPoints metp = pt->getTPoints();
 
-    // Obtenemos los v�nculos causales que son consumidos por esta
-    // tarea de la tabla de v.c. Los recorremos y vamos a�adiendo
-    // las restricciones pertinentes.
+    // We get the causal links that are consumed by this
+    // task from the v.c. table. We walk them and add
+    // the pertinent constraints.
     const CLTable * clt = causalTable.getConsumedLinks(pt);
     cltcite bc, ec;
     if (clt) {
         ec = clt->end();
-        //Recorremos los v�nculos causales que no forman parte del timeline
+        //We walk the causal links that are not part of the timeline
         for (bc = clt->begin(); bc != ec; bc++) {
             if (((*bc)->isNormalLink()) || (*bc)->isFluentLink()) {
-                // La tarea que produjo el link
+                // The task that produced the link
                 const PrimitiveTask * pt2 = (*bc)->getProducer();
-                // El instante de tiempo en el cual se consigue el efecto
+                // The time instant at which the effect is achieved
                 int res = (int) rint((*bc)->getTime());
 
                 if (pt2) {
 
-                    //pt2->printHead(&cerr);
-                    //(*bc)->getLiteral()->print(&cerr);
-                    //cerr << endl;
 
                     if (res < 0)
-                        // por defecto los efectos se consiguien Atend
+                        // by default the effects are achieved Atend
                         res = ATEND;
                     if (res >= ATEND) {
-                        //cerr << pt2->getTPoints().first << " " << metp.first << " " << pt2->dur << " oo" << endl;
                         if (!stp->AddTConstraint2(pt2->getTPoints().second,
                                     metp.first, 0, POS_INF)) {
                             return false;
                         }
                     } else {
-                        //cerr << pt2->getTPoints().first << " " << metp.first << " " << res << " oo" << endl;
                         if (!stp->AddTConstraint2(pt2->getTPoints().first,
                                     metp.first, res, POS_INF)) {
                             return false;
                         }
                     }
                 } else {
-                    // Anclamos conta el estado inicial
+                    // We anchor against the initial state
 
-                    //cerr << "init" << endl;
-                    //(*bc)->getLiteral()->print(&cerr);
-                    //cerr << endl;
 
                     if (res < 0 || res == ATEND)
                         res = 0;
-                    //cerr << "0 " << metp.first << " " << res << " oo" << endl;
                     if (!stp->AddTConstraint2(0, metp.first, res, POS_INF)) {
-                        //assert(false);
                         return false;
                     }
                 }
             }
         }
 
-        //cerr << "timeline" << endl;
         if (!stp->Closure()) {
-            //assert(false);
             return false;
         }
 
-        // El ts de la acci�n ya est� fijado
-        // recorremos ahora los v�nculos causales que forman parte del timeline
-        // jugamos con ellos para encontrar un nuevo ts de la acci�n en el cual
-        // todos los timeline sean ciertos simult�neamente.
+        // The ts of the action is already fixed
+        // we now walk the causal links that are part of the timeline
+        // we play with them to find a new ts of the action in which
+        // all the timeline ones are simultaneously true.
         context->intervals = new VIntervals();
         int max, min;
         if (problem->MAX_THORIZON)
             max = problem->MAX_THORIZON;
         else
-            // este no es un buen l�mite, hacer depender del tiempo de ejecuci�n de la acci�n
+            // this is not a good bound, make it depend on the execution time of the action
             max = abs(stp->Query(metp.second, 0)) + problem->REL_THORIZON;
 
         min = abs(stp->Query(metp.first, 0));
 
         for (bc = clt->begin(); bc != ec; bc++) {
             if ((*bc)->isTimeLineLink()) {
-                //stp->PrintValues(cerr);
-                //cerr << pt->tpoints.first << endl;
-                //(*bc).getLiteral()->print(&cerr);
-                //cerr << min << " **************************++ " << max << endl;
                 ((TimeLineLiteralEffect *) (*bc)->getModificableLiteral())->merge(
                 *(context->intervals), min, max);
                 if (context->intervals->empty()) {
-                    //cerr << "Fallo el merge" << endl;
-                    //assert(false);
                     return false;
                 }
             }
         }
 
-        // guardar el tama�o de la red de tareas antes de a�adir las restricciones
-        // provocadas por el timeline
+        // save the size of the task network before adding the constraints
+        // caused by the timeline
         if (!context->intervals->empty()) {
             if ((context->tcnpos = searchTimeLine(context,
                             *(context->intervals), 0)) == -1) {
-                //cerr << "Fallo en el searchTimeLine" << endl;
-                //assert(false);
                 if (FLAG_VERBOSE)
                     *errStream() << "(### " << stack.size()
                         << " ###) FAIL!!: No more slots in time-line."
@@ -1989,40 +1772,33 @@ bool Plan::causalLinkAnalisys(PrimitiveTask * pt, StackNode * context) {
 }
 
 bool Plan::CLThreatAnalisys(PrimitiveTask * pt, StackNode * context) {
-    // Miramos ahora si la accion suprime literales del estado.
-    // En el caso de que lo haga, es necesario aniadir restricciones para
-    // que la accion no se ejecute antes que otras acciones en el plan que necesitan
-    // de ese literal. Esto evita que el proceso de paralelizacion coloque esta accion
-    // antes que las otras en el tiempo.
+    // We now check whether the action deletes literals from the state.
+    // If it does, it is necessary to add constraints so
+    // that the action is not executed before other actions in the plan that need
+    // that literal. This prevents the parallelization process from placing this action
+    // before the others in time.
     undoit i, e = context->stateChanges.end();
     const Literal * l;
     const LiteralEffect * le;
-    // Tabla de vinculos causales
+    // Causal links table
     const CLTable * t;
     cltcite j, te;
     int res;
     TPoints ta, tb;
 
     ta = pt->getTPoints();
-    //pt->print(&cerr);
-    //cerr << ta.first << " " << ta.second << endl;
-    //cerr << endl;
 
     for (i = context->stateChanges.begin(); i != e; i++) {
         if ((*i)->isUndoARLiteralState()) {
             if (!((UndoARLiteralState *) *i)->wasAdded()) {
                 l = ((UndoARLiteralState *) *i)->getLiteral();
-                // Buscar en la tabla de v.c, las tareas que son consumidoras de
-                // ese literal.
-                //l->printL(&cerr);
-                //cerr << "  (l)  " << endl;
+                // Search in the v.c. table for the tasks that are consumers of
+                // that literal.
                 t = causalTable.getLinks((LiteralEffect *) l);
                 if (t) {
                     te = t->end();
                     for (j = t->begin(); j != te; j++) {
                         le = (*j)->getLiteral();
-                        //le->printL(&cerr);
-                        //cerr << "  (le)  " << endl;
                         if (le->getPol()) {
                             if (unify(engine, l->getParameters(), le->getParameters())) {
                                 tb
@@ -2030,15 +1806,15 @@ bool Plan::CLThreatAnalisys(PrimitiveTask * pt, StackNode * context) {
                                 if (!((PrimitiveTask *) (*j)->getConsumer())->isInline()) {
                                     res = (int) rint(
                                             ((UndoARLiteralState *) *i)->time);
-                                    // mirar si el efecto es atstart o atend
+                                    // check whether the effect is atstart or atend
                                     if (res < 0 || res >= ATEND) {
-                                        // El efecto es ATEND
-                                        // Ahora mirar si la precondici�n de la
-                                        // tarea consumidora del v�nculo es una
+                                        // The effect is ATEND
+                                        // Now check whether the precondition of the
+                                        // task consuming the link is an
                                         // overall
                                         if ((*j)->getProtectionFirst()
                                                 == (*j)->getProtectionSecond()) {
-                                            // Es una ATSTART
+                                            // It is an ATSTART
                                             if (pt->isInline()) {
                                                 *errStream()
                                                     << "Fatal error: Deleting a literal:"
@@ -2061,7 +1837,7 @@ bool Plan::CLThreatAnalisys(PrimitiveTask * pt, StackNode * context) {
                                                 return false;
                                             }
                                         } else {
-                                            // Es un overall o algo parecido
+                                            // It is an overall or something similar
                                             if (pt->isInline()) {
                                                 *errStream()
                                                     << "Fatal error: Deleting a literal:"
@@ -2085,14 +1861,14 @@ bool Plan::CLThreatAnalisys(PrimitiveTask * pt, StackNode * context) {
                                             }
                                         }
                                     } else {
-                                        // El efecto es res unidades despu�s
-                                        // del START
-                                        // Ahora mirar si la precondici�n de la
-                                        // tarea consumidora del v�nculo es una
+                                        // The effect is res units after
+                                        // the START
+                                        // Now check whether the precondition of the
+                                        // task consuming the link is an
                                         // overall
                                         if ((*j)->getProtectionFirst()
                                                 == (*j)->getProtectionSecond()) {
-                                            // Es una ATSTART
+                                            // It is an ATSTART
                                             if (pt->isInline()) {
                                                 *errStream()
                                                     << "Fatal error: Deleting a literal:"
@@ -2115,7 +1891,7 @@ bool Plan::CLThreatAnalisys(PrimitiveTask * pt, StackNode * context) {
                                                 return false;
                                             }
                                         } else {
-                                            // Es un overall o algo parecido
+                                            // It is an overall or something similar
                                             if (pt->isInline()) {
                                                 *errStream()
                                                     << "Fatal error: Deleting a literal:"
@@ -2145,22 +1921,17 @@ bool Plan::CLThreatAnalisys(PrimitiveTask * pt, StackNode * context) {
                     }
                 }
             } else {
-                // El efecto es a�adido al estado. Hay que mirar si hay
-                // alguna precondici�n que tenga el literal negado y
-                // a�adir las restricciones de orden correspondientes.
+                // The effect is added to the state. We have to check whether there is
+                // some precondition that has the literal negated and
+                // add the corresponding order constraints.
                 l = ((UndoARLiteralState *) *i)->getLiteral();
-                // Buscar en la tabla de v.c, las tareas que son consumidoras de
-                // ese literal.
-                //l->printL(&cerr);
-                //cerr << "  (l)  " << endl;
-                //causalTable.print(&cerr);
+                // Search in the v.c. table for the tasks that are consumers of
+                // that literal.
                 t = causalTable.getLinks((LiteralEffect *) l);
                 if (t) {
                     te = t->end();
                     for (j = t->begin(); j != te; j++) {
                         le = (*j)->getLiteral();
-                        //le->printL(&cerr);
-                        //cerr << "  (le)  " << endl;
                         if (!le->getPol()) {
                             if (unify(engine, l->getParameters(), le->getParameters())) {
                                 tb
@@ -2168,15 +1939,15 @@ bool Plan::CLThreatAnalisys(PrimitiveTask * pt, StackNode * context) {
                                 if (!((PrimitiveTask *) (*j)->getConsumer())->isInline()) {
                                     res = (int) rint(
                                             ((UndoARLiteralState *) *i)->time);
-                                    // mirar si el efecto es atstart o atend
+                                    // check whether the effect is atstart or atend
                                     if (res < 0 || res >= ATEND) {
-                                        // El efecto es ATEND
-                                        // Ahora mirar si la precondici�n de la
-                                        // tarea consumidora del v�nculo es una
+                                        // The effect is ATEND
+                                        // Now check whether the precondition of the
+                                        // task consuming the link is an
                                         // overall
                                         if ((*j)->getProtectionFirst()
                                                 == (*j)->getProtectionSecond()) {
-                                            // Es una ATSTART
+                                            // It is an ATSTART
                                             if (pt->isInline()) {
                                                 *errStream()
                                                     << "Fatal error: Adding a literal:"
@@ -2199,7 +1970,7 @@ bool Plan::CLThreatAnalisys(PrimitiveTask * pt, StackNode * context) {
                                                 return false;
                                             }
                                         } else {
-                                            // Es un overall o algo parecido
+                                            // It is an overall or something similar
                                             if (pt->isInline()) {
                                                 *errStream()
                                                     << "Fatal error: Adding a literal:"
@@ -2223,14 +1994,14 @@ bool Plan::CLThreatAnalisys(PrimitiveTask * pt, StackNode * context) {
                                             }
                                         }
                                     } else {
-                                        // El efecto es res unidades despu�s
-                                        // del START
-                                        // Ahora mirar si la precondici�n de la
-                                        // tarea consumidora del v�nculo es una
+                                        // The effect is res units after
+                                        // the START
+                                        // Now check whether the precondition of the
+                                        // task consuming the link is an
                                         // overall
                                         if ((*j)->getProtectionFirst()
                                                 == (*j)->getProtectionSecond()) {
-                                            // Es una ATSTART
+                                            // It is an ATSTART
                                             if (pt->isInline()) {
                                                 *errStream()
                                                     << "Fatal error: Adding a literal:"
@@ -2253,7 +2024,7 @@ bool Plan::CLThreatAnalisys(PrimitiveTask * pt, StackNode * context) {
                                                 return false;
                                             }
                                         } else {
-                                            // Es un overall o algo parecido
+                                            // It is an overall or something similar
                                             if (pt->isInline()) {
                                                 *errStream()
                                                     << "Fatal error: Adding a literal:"
@@ -2295,8 +2066,8 @@ bool Plan::generateTPoints(Task * t) {
     bool generados = false;
 
     if (t->isPrimitiveTask()) {
-        // obtener los timepoints antiguos y comprobar
-        // que efectivamente no han sido ya generados
+        // get the old timepoints and check
+        // that they have indeed not been generated already
         p = ((PrimitiveTask *) t)->getTPoints();
         if (p.first == 0 || p.first >= s) {
             ((PrimitiveTask *) t)->setTPoints(s, s + 1);
@@ -2325,23 +2096,17 @@ bool Plan::generateTPoints(Task * t) {
         stp->InsertTPoint();
         stp->InsertTPoint();
 #endif
-        //cerr << "Generando time-points para: ";
-        //th->print(&cerr);
-        //cerr << "[" << p.first << "," << p.second << "]" <<  endl;
 
         if (!stp->AddTConstraint2(p.first, p.second, 0, POS_INF)) {
-            //cerr << "Vinculando start y end" << endl;
             return false;
         }
 
-        // hacer depender de los puntos de inicio y fin del plan
+        // make it depend on the start and end points of the plan
         if (!stp->AddTConstraint2(0, p.first, 0, POS_INF)) {
-            //cerr << "Vinculando con inicio plan" << endl;
             return false;
         }
 
         if (!stp->AddTConstraint2(p.second, 1, 0, POS_INF)) {
-            //cerr << "Vinculando con fin plan" << endl;
             return false;
         }
     }
@@ -2350,7 +2115,7 @@ bool Plan::generateTPoints(Task * t) {
 ;
 
 bool Plan::applyNetConstraints(const vector<TCTR> * v, TPoints metp) {
-    // fijar las restricciones impuestas sobre la duraci�n de las tareas objetivo.
+    // set the constraints imposed on the duration of the target tasks.
     //
     vector<TCTR>::const_iterator i, e;
     pkey res;
@@ -2361,10 +2126,9 @@ bool Plan::applyNetConstraints(const vector<TCTR> * v, TPoints metp) {
             bool b = true;
 
             res = (*i).second->evaltp(state, 0, &tpref, &b);
-            //cerr << (*i).first << " -- " << res.second << endl;
             switch ((*i).first) {
                 //////////////////////////////////////////////////////////////////////////////////////
-                //Operaciones con DURATION
+                //Operations with DURATION
                 //////////////////////////////////////////////////////////////////////////////////////
                 case EQ_DUR:
                     // (= ?duration res)
@@ -2432,7 +2196,7 @@ bool Plan::applyNetConstraints(const vector<TCTR> * v, TPoints metp) {
                         return false;
                     break;
                     //////////////////////////////////////////////////////////////////////////////////////
-                    //Operaciones con START
+                    //Operations with START
                     //////////////////////////////////////////////////////////////////////////////////////
                 case EQ_START:
                     // (?start = ?tpres + res)
@@ -2475,7 +2239,6 @@ bool Plan::applyNetConstraints(const vector<TCTR> * v, TPoints metp) {
                         return false;
                     break;
                 case LESS_START:
-                    //cerr << "less_start" << endl;
                     // (?start < ?tpres + res)
                     if (tpref.first != -1) {
                         int restp = extractTimePoint(engine, tpref);
@@ -2486,7 +2249,6 @@ bool Plan::applyNetConstraints(const vector<TCTR> * v, TPoints metp) {
                             *errStream() << endl;
                             return false;
                         }
-                        //cerr << "arriba: " << res.second << endl;
                         if (!stp->AddTConstraint2(metp.first, restp,
                                     (int) res.second, POS_INF))
                             return false;
@@ -2517,7 +2279,6 @@ bool Plan::applyNetConstraints(const vector<TCTR> * v, TPoints metp) {
                         return false;
                     break;
                 case GRE_START:
-                    //cerr << "gre_start" << endl;
                     // (?start > ?tpres + res)
                     if (tpref.first != -1) {
                         int restp = extractTimePoint(engine, tpref);
@@ -2538,7 +2299,7 @@ bool Plan::applyNetConstraints(const vector<TCTR> * v, TPoints metp) {
                         return false;
                     break;
                     //////////////////////////////////////////////////////////////////////////////////////
-                    //Operaciones con END
+                    //Operations with END
                     //////////////////////////////////////////////////////////////////////////////////////
                 case EQ_END:
                     // (?end = ?tpres + res)
@@ -2581,7 +2342,6 @@ bool Plan::applyNetConstraints(const vector<TCTR> * v, TPoints metp) {
                         return false;
                     break;
                 case LESS_END:
-                    //cerr << "less_end" << endl;
                     // (?end < ?tpres + res)
                     if (tpref.first != -1) {
                         int restp = extractTimePoint(engine, tpref);
@@ -2622,7 +2382,6 @@ bool Plan::applyNetConstraints(const vector<TCTR> * v, TPoints metp) {
                         return false;
                     break;
                 case GRE_END:
-                    //cerr << "gre_end" << endl;
                     // (?end > ?tpres + res)
                     if (tpref.first != -1) {
                         int restp = extractTimePoint(engine, tpref);
@@ -2633,7 +2392,6 @@ bool Plan::applyNetConstraints(const vector<TCTR> * v, TPoints metp) {
                             *errStream() << endl;
                             return false;
                         }
-                        //cerr << res.second << endl;
                         if (!stp->AddTConstraint2(restp, metp.second,
                                     (int) res.second + 1, POS_INF))
                             return false;
@@ -2651,8 +2409,8 @@ bool Plan::applyNetConstraints(const vector<TCTR> * v, TPoints metp) {
 ;
 
 bool Plan::applyDConstraints(const EvaluatedTCs * v, TPoints metp) {
-    // fijar las restricciones impuestas sobre la duraci�n de las tareas
-    // primitivas
+    // set the constraints imposed on the duration of the primitive
+    // tasks
 
     int value = 0;
     EvaluatedTCs::const_iterator i, e;
@@ -2662,7 +2420,7 @@ bool Plan::applyDConstraints(const EvaluatedTCs * v, TPoints metp) {
             value = rint(i->second);
             switch (i->first) {
                 ///////////////////////////////////////////////////////////////
-                //Operaciones con DURATION
+                //Operations with DURATION
                 ///////////////////////////////////////////////////////////////
                 case EQ_DUR: // (= ?duration res)
                     if (!stp->AddTConstraint2(metp.first, metp.second, value, value))
@@ -2699,35 +2457,31 @@ bool Plan::addCTConstraints(CompoundTask * ct, Method * met,
         StackNode * context) {
     TaskNetwork * tn;
     int miindex = context->taskid;
-    // Estructuras para hacer el analisis de restriciones
-    // Analisis de restriciones
+    // Structures to do the constraint analysis
+    // Constraint analysis
     const vector<TCTR> * v = 0;
 
-    // Inicializacion, capturar las estructuras de datos de las cuales dependo.
+    // Initialisation, capture the data structures I depend on.
     //
-    // mi padre, una taskheader
+    // my parent, a taskheader
     CompoundTask * t = ct->getParent();
-    // el metodo que me genero
+    // the method that generated me
     Method * m = ct->getParentMethod();
 
-    // cerr << "Procesando compuesta: ";
-    // ct->printHead(&cerr);
     context->tcnStackSize = stp->getUndoLevels();
 
     if (m) {
-        // me genero durante una expansion
+        // it generated me during an expansion
         tn = m->getTaskNetwork();
         v = tn->getTConstraints(tn->getIndexOf(ct->getParentHeader()));
-        //m->getTaskNetwork()->printDebug(&cerr);
-        //cerr << v->size() << " " << m <<  " " << index << endl;
     }
     else {
-        // pertenezco a la rt inicial
+        // I belong to the initial rt
         v = tasknetwork->getTConstraints(miindex);
     }
 
-    // El vector v contiene las restricciones timed - goals sobre la tarea compuesta
-    // si esta vacio no hay restricciones por lo que no generamos time-points
+    // The vector v contains the timed - goals constraints on the compound task
+    // if it is empty there are no constraints so we do not generate time-points
     if (!v->empty() || tasknetwork->isInmediate(miindex)) {
         stp->SetLevel();
         if (FLAG_VERBOSE) {
@@ -2736,7 +2490,7 @@ bool Plan::addCTConstraints(CompoundTask * ct, Method * met,
                 << stp->getUndoLevels() << endl;
         }
 
-        // Generar los time-points para la tarea.
+        // Generate the time-points for the task.
         if (!generateTPoints(ct)) {
             if (FLAG_VERBOSE) {
                 *errStream() << "Error generating time points" << endl;
@@ -2745,31 +2499,22 @@ bool Plan::addCTConstraints(CompoundTask * ct, Method * met,
         }
         TPoints metp = ct->getTPoints();
 
-        // si soy una tarea inmediata
-        // mi start se une a los end de mis tareas predecesoras
+        // if I am an inmediate task
+        // my start is joined to the ends of my predecessor tasks
         if (tasknetwork->isInmediate(miindex)) {
             if (!addInmediateTConstraints(miindex,metp)) {
                 return false;
             }
         }
 
-        //cerr << "Tiene TPoints: " << metp.first << " " << metp.second << endl;
-        //ct->printHead(&cerr);
-        //cerr << endl;
 
         if (t) {
             TPoints ptpoint = t->getTPoints();
 
-            // Si mi padre genero time points, me hago depdender de ellos.
+            // If my parent generated time points, I make myself depend on them.
             if (ptpoint.first > 0) {
-                // cerr << "Aniadiendo vinculos" << endl;
-                //ct->printHead(&cerr);
-                //cerr << endl;
-                //th->print(&cerr);
-                // cerr << endl;
-                //vinculos causales con la tarea que me expandio
+                //causal links with the task that expanded me
                 if (!stp->AddTConstraint2(ptpoint.first, metp.first, 0, POS_INF)) {
-                    //cerr << "Vinculandome con papa, start" << endl;
                     if (FLAG_VERBOSE) {
                         *errStream() << "Error adding time constraints with my (father) expanding task" << endl;
                     }
@@ -2777,7 +2522,6 @@ bool Plan::addCTConstraints(CompoundTask * ct, Method * met,
                 }
                 if (!stp->AddTConstraint2(metp.second, ptpoint.second, 0,
                             POS_INF)) {
-                    //cerr << "Vinculandome con papa, end" << endl;
                     if (FLAG_VERBOSE) {
 		        *errStream() << "(### " << stack.size() << " ###) Error: Adding time constraints with my (father) expanding task." << endl;
                     }
@@ -2786,7 +2530,6 @@ bool Plan::addCTConstraints(CompoundTask * ct, Method * met,
             }
         }
 
-        //cerr << "Net constraints" << endl;
         if (!applyNetConstraints(v, metp)) {
             if (FLAG_VERBOSE) {
                 *errStream() << "(### " << stack.size() << " ###) Error: Applying user defined temporal constraints." << endl;
@@ -2797,10 +2540,6 @@ bool Plan::addCTConstraints(CompoundTask * ct, Method * met,
         if (t) {
             TPoints ptpoint = t->getTPoints();
             ct->setTPoints(ptpoint.first, ptpoint.second);
-            //cerr << "Heredando TPoints: ";
-            //ct->printHead(&cerr);
-            //th->print(&cerr);
-            //cerr << endl;
         }
     }
     return true;
@@ -2816,16 +2555,16 @@ bool Plan::makeOrderLinks(int tid, TPoints metp) {
 
 bool Plan::makePredOrderLinks(int tid, TPoints metp) {
 
-    // Obtener las tareas que me preceden y
-    // hacer v�nculos de orden con ellas.
+    // Get the tasks that precede me and
+    // make order links with them.
     intvit b, ee = tasknetwork->getPredEnd(tid + 1);
     for (b = tasknetwork->getPredBegin(tid + 1); b != ee; b++) {
         if ((*b) != 0) {
             const Task * tmp = tasknetwork->getTask((*b) - 1);
             if (!tmp->isTaskHeader()) {
-                // ya se expandi� comprobar que no sea una
-                // inline. En el caso de que lo sea, unir con las predecesoras
-                // de la inline
+                // it is already expanded, check that it is not an
+                // inline. If it is, join with the predecessors
+                // of the inline
                 if (((PrimitiveTask *) tmp)->getInline()) {
                     if (!makePredOrderLinks((*b) - 1, metp))
                         return false;
@@ -2842,15 +2581,15 @@ bool Plan::makePredOrderLinks(int tid, TPoints metp) {
 }
 
 bool Plan::makeSuccOrderLinks(int tid, TPoints metp) {
-    // Ahora con las sucesoras.
+    // Now with the successors.
     intvit b, ee = tasknetwork->getSuccEnd(tid + 1);
     for (b = tasknetwork->getSuccBegin(tid + 1); b != ee; b++) {
         if ((*b) != 0) {
             const Task * tmp = tasknetwork->getTask((*b) - 1);
             if (!tmp->isTaskHeader()) {
-                // ya se expandi� comprobar que no sea una
-                // inline. En el caso de que lo sea, unir con las sucesoras
-                // de la inline
+                // it is already expanded, check that it is not an
+                // inline. If it is, join with the successors
+                // of the inline
                 if (((PrimitiveTask *) tmp)->getInline()) {
                     if (!makeSuccOrderLinks((*b) - 1, metp))
                         return false;
@@ -2875,7 +2614,7 @@ int Plan::searchTimeLine(StackNode * context, const VIntervals & intervals,
     bool correct = false;
     context->tl_tcnStackSize = stp->getUndoLevels();
     //
-    // recorrer los v�nculos causales
+    // walk the causal links
     if (startpos < 0 || startpos >= (int) intervals.size()) {
         return -1;
     }
@@ -2886,10 +2625,10 @@ int Plan::searchTimeLine(StackNode * context, const VIntervals & intervals,
         cltcite bc, ec;
         ec = clt->end();
 
-        // recorremos las intersecciones de los intervalos conseguidos
+        // we walk the intersections of the obtained intervals
         for (ib = (intervals.begin() + startpos); ib != ie && !correct; ib++) {
-            // vamos avanzando hasta encontrar una interseccion cuya
-            // red termporal asociada sea valida
+            // we advance until we find an intersection whose
+            // associated temporal network is valid
             restoreTCN(context);
             stp->SetLevel();
             if (FLAG_VERBOSE) {
@@ -2898,9 +2637,8 @@ int Plan::searchTimeLine(StackNode * context, const VIntervals & intervals,
                     << stp->getUndoLevels() << endl;
             }
             correct = true;
-            // recorrer todos los elementos del tl obtener el comienzo del intervalo
-            // y a�adir a la rt
-            //cerr << startpos++ << " " << (*ib).first << " " << (*ib).second << endl;
+            // walk all the elements of the tl, get the start of the interval
+            // and add it to the rt
             for (bc = clt->begin(); bc != ec && correct; bc++) {
                 if ((*bc)->isTimeLineLink()) {
                     TimeLineLiteralEffect
@@ -2918,51 +2656,34 @@ int Plan::searchTimeLine(StackNode * context, const VIntervals & intervals,
                         stp->InsertTPoint();
                         stp->InsertTPoint();
 #endif
-                        //cerr << "insertando tpoints para tl " << tp.first << endl;
-                        //cerr << (*ib).first << endl;
-                        //cerr << n << endl;
                         interval = tl->getInterval(n);
                         if (interval.first < 0)
                             interval.first = 0;
-                        //cerr << interval.first << " iii " << interval.second << endl;
                         if (!stp->AddTConstraint2(0, tp.first, interval.first,
                                     interval.first)) {
                             correct = false;
-                            //cerr << "fallo en uno" << endl;
                         }
                         if (correct && !stp->AddTConstraint2(0, tp.second,
                                     interval.second, interval.second)) {
-                            //cerr << "fallo en dos" << endl;
                             correct = false;
                         }
                     }
-                    //  cerr << "tl ";
-                    //  tl->print(&cerr);
-                    //  cerr << endl;
-                    //  pt->printHead(&cerr);
-                    //  cerr << "**** " << stp->Size() << " " << tp.first << " " << tp.second << endl;
                     if (correct && !stp->AddTConstraint2(tp.first,
                                 ((PrimitiveTask *) pt)->getTPoints().first, 0,
                                 POS_INF)) {
-                        //cerr << "Fallo en A" << endl;
                         correct = false;
                     }
-                    // es un at-start
+                    // it is an at-start
                     if ((*bc)->getProtectionFirst()
                             == (*bc)->getProtectionSecond()) {
-                        //cerr << "soy un atstart" << endl;
                         if (correct && !stp->AddTConstraint2(
                                     ((PrimitiveTask *) pt)->getTPoints().first,
                                     tp.second, 0, POS_INF)) {
-                            //cerr << "Fallo en B" << endl;
                             correct = false;
                         }
                     } else if (correct && !stp->AddTConstraint2(
                                 ((PrimitiveTask *) pt)->getTPoints().second,
                                 tp.second, 0, POS_INF)) {
-                        //cerr << ((PrimitiveTask *)pt)->tpoints.second << " " << tp.second << endl;
-                        //stp->PrintHistory(cerr);
-                        //cerr << "Fallo en C" << endl;
                         correct = false;
                     }
 
@@ -2978,7 +2699,7 @@ int Plan::searchTimeLine(StackNode * context, const VIntervals & intervals,
 }
 
 void Plan::restoreTCN(StackNode * context) {
-    //si se produjo alg�n error restaurar la rt y el tl
+    //if any error occurred restore the rt and the tl
     context->undoSTP(stp, context->tl_tcnStackSize);
 
     Task * pt = (*(context->offspring))[context->task];
@@ -2997,7 +2718,6 @@ void Plan::restoreTCN(StackNode * context) {
             }
         }
     }
-    //cerr << " " << stp->Size() << endl;;
 }
 ;
 
@@ -3084,17 +2804,17 @@ void Plan::toxml(XmlWriter * writer, bool primitives, bool types, bool tcnm,
         char s[128];
         time_t start;
         if (domain->isTimed()) {
-            // obtener el comienzo del plan
+            // get the start of the plan
             if (!problem->FLAG_TIME_START)
                 time(&start);
             else
                 start = problem->FLAG_TIME_START;
-            // convertir a formato de texto seg�n el flag dado
+            // convert to text format according to the given flag
             strftime(s, 127, XML_TFORMAT.c_str(), localtime(&start));
         }
 
         int p = getNumberOfActions();
-        // escribimos el tag raiz plan
+        // we write the root tag plan
         writer->startTag("plan") ->addAttrib("name", problem->getName())
 	    ->addAttrib("primitives", p)
 	    ->addAttrib("inlines", (int) (plan.size() - p))
@@ -3109,7 +2829,7 @@ void Plan::toxml(XmlWriter * writer, bool primitives, bool types, bool tcnm,
                     TimeUnit2String(problem->FLAG_TIME_UNIT));
         }
 
-        // Calculamos el schedule si no se ha hecho ya.
+        // We calculate the schedule if it has not been done already.
         if (!schedule)
             calculateSchedule();
 
@@ -3123,7 +2843,7 @@ void Plan::toxml(XmlWriter * writer, bool primitives, bool types, bool tcnm,
         }
         tasknetwork->toxml(writer, primitives, compound, inlines);
 
-        // cierre del tag plan
+        // close the plan tag
         writer->endTag();
     }
 }
@@ -3146,7 +2866,6 @@ struct GenerateTimes {
     ;
 
     void operator()(const pair<int, int> & t) {
-        //cerr << t.first << " -- " << t.second << endl;
         if (t.first > inf && t.second > inf)
             container->push_back(make_pair(0, 0));
         else if (t.first > inf)

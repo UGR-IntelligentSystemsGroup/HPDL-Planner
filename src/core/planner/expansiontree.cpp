@@ -6,18 +6,18 @@ ExpansionTree::ExpansionTree(Engine * eng, const TPlan * plan, const TaskNetwork
     const Task * t;
 
     tasklistcit i, e= tn->getEndTask();
-    // para cada una de las tareas primitivas que hay en el plan
+    // for each of the primitive tasks in the plan
     for(ip=plan->begin(); ip!=ep; ip++){
 	t = tn->getTask(*ip);
-	// la insertamos en la tabla hash que mantiene las tareas
-	// del árbol de expansión.
+	// we insert it into the hash table that keeps the tasks
+	// of the expansion tree.
 	tree.insert(make_pair((long)t,new NodeTaskTree(t)));
 
 	bool encontrado = false;
 
-	// recorremos hacia arriba la estrutura del árbol hasta llegar a la
-	// raíz. Comprobamos que las tareas padre que hay por encima no 
-	// hayan sido previamente escritas por otra tarea primitiva.
+	// we walk up the tree structure until we reach the
+	// root. We check that the parent tasks above have not 
+	// been previously written by another primitive task.
 	while(t->getParent() && !encontrado){
 	    t = t->getParent();
 	    if(tree.find((long) t) == tree.end()){
@@ -28,7 +28,7 @@ ExpansionTree::ExpansionTree(Engine * eng, const TPlan * plan, const TaskNetwork
 	}
     }
 
-    // durante la segunda vuelta añadimos los hijos, y las tareas raíz
+    // during the second round we add the children, and the root tasks
     ttdite id,jd,ed = tree.end();
     for(id=tree.begin(); id!=ed; id++){
 	t = (*id).second->task->getParent();

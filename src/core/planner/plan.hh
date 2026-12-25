@@ -23,31 +23,31 @@ class Heuristic;
 struct SearchConfig;
 class PlanSearchAccess;
 
-// El estado en el que se encuentra el planificador.
+// The stage the planner is in.
 enum Stage{SelectAgenda,SelectTask,SelectMethod,SelectUnification};
 
 /**
- * Clase que implementa el proceso de planificacion y que almacena el plan
- * resultante
+ * Class that implements the planning process and stores the resulting
+ * plan
  */
 class Plan : public SessionObject {
     public:
     // ----------------------------------------------------------------------
-    // Variables de entorno
+    // Environment variables
     // ----------------------------------------------------------------------
-    /** Limite maximo de expansiones permitidas durante la busqueda del plan
-    Si se supera provocar� la terminaci�n del programa.
-    Un valor <= 0 se toma como infinito. */
+    /** Maximum number of expansions allowed during the plan search
+    If it is exceeded it provokes the termination of the program.
+    A value <= 0 is taken as infinite. */
     int FLAG_EXPANSIONS_LIMIT;
-    /** L�mite m�ximo de profundidad que se intentar� durante el plan
-    Si se supera forzar� un backtracking.
-    Un valor <= 0 se toma como infinito. */
+    /** Maximum depth limit that will be attempted during the plan
+    If it is exceeded it forces a backtracking.
+    A value <= 0 is taken as infinite. */
     int FLAG_DEPTH_LIMIT;
-    /** L�mite m�ximo para el tiempo de ejecucion en segundos. */
+    /** Maximum limit for the execution time in seconds. */
     int FLAG_TLIMIT;
-    /** Controla el formato de salida de fechas en XML */
+    /** Controls the output format of dates in XML */
     string XML_TFORMAT;
-    /** Controla los mensajes de depuraci�n que el planificador desplega por pantalla */
+    /** Controls the debug messages the planner displays on screen */
     int FLAG_VERBOSE;
 
     // Prints decomposition tree
@@ -58,362 +58,362 @@ class Plan : public SessionObject {
     // ----------------------------------------------------------------------
 
     /**
-    * Constructor del plan
-    * @param d El dominio a resolver.
-    * @param p Su problema asociado.
+    * Plan constructor
+    * @param d The domain to solve.
+    * @param p Its associated problem.
     **/
     Plan(Engine * e, const Domain * d, const Problem * p);
 
     ~Plan(void);
 
     /**
-    * @brief Devuelve un puntero al dominio del problema.
+    * @brief Returns a pointer to the problem domain.
     */
     inline const Domain * getDomain(void) const {return domain;};
 
     /**
-    * @brief Devuelve un puntero al problema a resolver.
+    * @brief Returns a pointer to the problem to solve.
     */
     inline const Problem * getProblem(void) const {return problem;};
 
     /**
-    @brief Lanza el proceso de planificacion para tratar de resolver el problema.
-    @param plan Es un vector vac�o donde se ir�n almacenando las acciones del plan. El plan
-    devuelto es totalmente lineal. La memoria del vector pasada ya tiene que estar reservada
-    antes de realizar la llamada.
-    @return true en el caso de que se encontrara un plan, false en otro caso.
+    @brief Launches the planning process to try to solve the problem.
+    @param plan It is an empty vector where the plan actions will be stored.
+    The returned plan is completely linear. The memory of the passed vector must
+    already be reserved before making the call.
+    @return true if a plan was found, false otherwise.
     */
     bool solve(void);
 
     /**
-    * Esta funci�n sirve para imprimir el plan resultante.
-    * @param os el flujo donde deseamos escribir.
+    * This function prints the resulting plan.
+    * @param os the stream where we want to write.
     **/
     void printPlan(ostream * os);
 
     /**
-    * Devuelve un documento XML con la descripci�n del plan resultante.
-    * @param os el flujo donde deseamos escribir.
-    * @param compound Se obtiene informaci�n tambi�n de las tareas abstractas.
-    * @param inlines Se obtiene informaci�n tambi�n de las tareas inline.
+    * Returns an XML document with the description of the resulting plan.
+    * @param os the stream where we want to write.
+    * @param compound Information from the abstract tasks is also obtained.
+    * @param inlines Information from the inline tasks is also obtained.
     **/
     void toxml(ostream * os, bool primitives= true, bool types =false, bool tcnm=false, bool compound=false, bool inlines=false);
 
     void toxml(XmlWriter * writer, bool primitives = true, bool types=false, bool tcnm=false, bool compound=false, bool inlines=false);
 
     /**
-    * Devuelve la red de tareas con la que estamos trabajando
+    * Returns the task network we are working with
     */
     const TaskNetwork * getTaskNetwork(void) const {return tasknetwork;};
 
     /**
-    * Devuelve el plan una vez que hemos obtenido uno.
+    * Returns the plan once we have obtained one.
     */
     const TPlan * getPlan(void) const {return &plan;};
 
     /**
-    * Devuelve la red de restricciones temporales.
+    * Returns the temporal constraint network.
     */
     const STP * getSTP(void) const {return stp;};
 
     /**
-    * Devuelve el estado actual.
+    * Returns the current state.
     */
     const State * getState(void) const {return state;};
 
     /**
-    * Ojo se devuelve un puntero no protegido, tener cuidado
-    * con c�mo se modifica el estado.
+    * Beware: an unprotected pointer is returned, be careful
+    * with how the state is modified.
     **/
     State * getModificableState(void) {return state;};
 
     /**
-    * Devuelve el estado actual.
+    * Returns the current state.
     */
     const State * getCurrentState(void) const {return state;};
 
     /**
-    * Establece los algoritmos de selecci�n.
+    * Sets the selection algorithms.
     */
     inline void setSelector(Selector * s) {this->select = s;};
 
     /**
-    * Inyecta la estrategia de busqueda (puerto SearchStrategy, ver
-    * core/planner/search/searchstrategy.hh). Plan toma la propiedad del
-    * objeto y lo libera en su destructor o al sustituirlo; pasar 0 libera la
-    * actual. Si no se inyecta ninguna, solve() usa DepthFirstSearch (la
-    * busqueda historica).
+    * Injects the search strategy (SearchStrategy port, see
+    * core/planner/search/searchstrategy.hh). Plan takes ownership of the
+    * object and frees it in its destructor or when replacing it; passing 0 frees the
+    * current one. If none is injected, solve() uses DepthFirstSearch (the
+    * historical search).
     */
     void setSearchStrategy(SearchStrategy * s);
     SearchStrategy * getSearchStrategy(void) const;
 
     /**
-    * Inyecta la lista abierta (puerto Frontier). Propiedad: como la estrategia.
-    * Reservada a las estrategias futuras; la DFS por defecto usa Plan::stack.
+    * Injects the open list (Frontier port). Ownership: as with the strategy.
+    * Reserved for future strategies; the default DFS uses Plan::stack.
     */
     void setFrontier(Frontier * f);
     Frontier * getFrontier(void) const;
 
     /**
-    * Inyecta la heuristica (puerto Heuristic). Propiedad: como la estrategia.
+    * Injects the heuristic (Heuristic port). Ownership: as with the strategy.
     */
     void setHeuristic(Heuristic * h);
     Heuristic * getHeuristic(void) const;
 
     /**
-    * Aplica un SearchConfig: resuelve los nombres con los registros de
-    * puertos (SearchStrategies, Frontiers, Heuristics), inyecta los objetos
-    * resultantes y copia limites y flags. Si algun nombre no existe devuelve
-    * false sin tocar el plan.
+    * Applies a SearchConfig: resolves the names with the registries of
+    * ports (SearchStrategies, Frontiers, Heuristics), injects the resulting
+    * objects and copies limits and flags. If some name does not exist it returns
+    * false without touching the plan.
     */
     bool configureSearch(const SearchConfig & cfg);
 
     /**
-    * Devuelve el contexto inicial.
+    * Returns the initial context.
     **/
     inline const StackNode * getInitialContext(void) const {return stack.front();};
 
     /**
-    * Devuelve el plan en su estado actual.
+    * Returns the plan in its current state.
     **/
     inline const TPlan * getCurrentPlan(void) const {return &plan;};
 
     /**
-    * Esta funci�n es de uso interno. No deber�a llamarse ya que es potencialmente
-    * peligrosa.
+    * This function is for internal use. It should not be called as it is potentially
+    * dangerous.
     **/
     int deleteFromState(int id, const KeyList * params);
 
     /**
-    * Esta funci�n es de uso interno. No deber�a llamarse ya que es potencialmente
-    * peligrosa.
-    * @return 0 en caso de �xito, otro n�mero si error.
+    * This function is for internal use. It should not be called as it is potentially
+    * dangerous.
+    * @return 0 on success, another number on error.
     **/
     int deleteFromState(const Literal * l);
 
     /**
-    * Esta funci�n es de uso interno. No deber�a llamarse ya que es potencialmente
-    * peligrosa.
+    * This function is for internal use. It should not be called as it is potentially
+    * dangerous.
     **/
     int addToState(Literal * l);
 
     /**
-    * Devuelve la agenda.
+    * Returns the agenda.
     **/
     inline const StackNode * getCurrentContext(void) const {if(stack.empty()) return 0; else return stack.back();};
 
     /**
-    * Devuelve el contexto actual en el que se encuentra el planificador.
+    * Returns the current context the planner is in.
     **/
     inline const VAgenda * getCurrentAgenda(void) const {if(stack.empty()) return 0; else return &(stack.back()->agenda);};
 
     /**
-    * Imprime las estadisticas sobre tiempo de planificacion y dem�s en el flujo
-    * pasado como argumento.
+    * Prints the statistics about planning time and so on into the
+    * stream passed as an argument.
     */
     void printStatistics(ostream * flow) const;
 
     /**
-    * Devuelve el momento en el que se encuentra el planificador.
+    * Returns the stage the planner is at.
     **/
     inline Stage getStage(void) const {return stage;};
 
     /**
-    * Devuelve true si se encontr� un plan.
+    * Returns true if a plan was found.
     **/
     inline bool hasPlan(void) const {return hasplan;};
 
     /**
-    * Devuelve el n�mero de ra�ces del �rbol de expansi�n.
+    * Returns the number of roots of the expansion tree.
     */
     int getNumberOfRoots(void);
 
     /**
-    * Devuelve la ra�z i�sima del �rbol de expansi�n.
+    * Returns the i-th root of the expansion tree.
     */
     const Task * getRoot(int i);
 
     /**
-    * Devuelve un nodo dada una clave.
+    * Returns a node given a key.
     */
     const NodeTaskTree * getNode(int k);
 
     /**
-    * Devuelve el n�mero de acciones primitivas del plan obtenido.
+    * Returns the number of primitive actions of the obtained plan.
     */
     int getNumberOfActions(void) const;
 
     /**
-     * Devuelve el termtable de la sesion (lo presta el Engine al crear el plan).
-     * Lo usan los adaptadores de salida para nombrar los parametros.
+     * Returns the session termtable (lent by the Engine when creating the plan).
+     * The output adapters use it to name the parameters.
      */
     inline TermTable * getTermTable(void) const {return termtable;};
 
     inline void setTermTable(TermTable * tt) {termtable = tt;};
 
     /**
-     * Devuelve las estadisticas de la ultima busqueda en la forma que consume
-     * el puerto PlanWriter (ver output/planwriter.hh).
+     * Returns the statistics of the last search in the form consumed by
+     * the PlanWriter port (see output/planwriter.hh).
      */
     PlanStatistics getStatistics(void) const;
 
     /**
-    * Devuelve la referencia temporal del schedule para un time-point determinado.
-    * La funci�n devolver� un valor indeterminado, si el plan no es temporal y no
-    * est� terminado.
+    * Returns the temporal reference of the schedule for a given time-point.
+    * The function will return an indeterminate value if the plan is not temporal and is not
+    * finished.
     **/
     pair<time_t,time_t> getTimeRef(int tpoint);
 
     /**
-    * Devuelve el schedule del plan si hay uno calculado.
-    * LLamar a calculateSchedule para que lo calcule.
-    * Debe de haberse obtenido un plan para llamar a esta funci�n.
+    * Returns the plan schedule if there is one computed.
+    * Call calculateSchedule for it to compute it.
+    * A plan must have been obtained to call this function.
     **/
     vector<pair<time_t,time_t> > * getSchedule(void) {return schedule;};
 
     /**
-    * Calcula el scheduling para las tareas una vez que
-    * se ha obtenido un plan.
-    * Establece en la variable global schedule los tiempos
-    * de comienzo y finalizaci�n de cada tarea encontrados.
+    * Computes the scheduling for the tasks once
+    * a plan has been obtained.
+    * It sets in the global variable schedule the start
+    * and end times found for each task.
     */
     void calculateSchedule(void);
 
     /**
-    * Devuelve el �ndice del contexto actual de planificacion.
+    * Returns the index of the current planning context.
     **/
     inline int getContextIndex(void) const {return (int)stack.size();};
 
     /**
-    * Devuelve el contexto dado un �ndice de posici�n..
+    * Returns the context given a position index..
     **/
     const StackNode * getContext(int index) const;
 
     protected:
     /**
-    * El dominio de planificacion.
+    * The planning domain.
     */
     const Domain * domain;
     /**
-    * El problema a resolver.
+    * The problem to solve.
     */
     const Problem * problem;
 
-    /** Estructura para el estado actual */
+    /** Structure for the current state */
     State * state;
 
-    /** Estructura que mantiene informaci�n sobre la red de tareas actual */
+    /** Structure holding information about the current task network */
     TaskNetwork * tasknetwork;
 
-    /** Tabla de terminos de la sesion (prestada; la libera el Engine). */
+    /** Session term table (lent; the Engine frees it). */
     TermTable * termtable;
 
-    /** Vector donde guardamos los identificadores de las tareas que se van
-    * a�adiendo al plan */
+    /** Vector where we keep the identifiers of the tasks that are being
+    * added to the plan */
     TPlan plan;
 
-    /** pila de llamadas "recursivas", mantiene el estado del planificador
-    a lo largo de la ejecucion en cada uno de los nodos del �rbol de b�squeda. */
+    /** stack of "recursive" calls, it keeps the planner state
+    along the execution in each of the nodes of the search tree. */
     vector<StackNode *> stack;
     vector<StackNode *> stack_copy; // For the decomposition tree
 
-    /** Estructura para mantener la red de restricciones temporales */
+    /** Structure to hold the temporal constraint network */
     STP * stp;
 
-    /** Funciones para la selecci�n de diversas alternativas durante
-    * la exploraci�n del �rbol de b�squeda */
+    /** Functions for the selection of the various alternatives during
+    * the exploration of the search tree */
     Selector * select;
 
-    /** Estrategia de busqueda inyectada; 0 = DepthFirstSearch por defecto. */
+    /** Injected search strategy; 0 = DepthFirstSearch by default. */
     SearchStrategy * searchstrategy;
 
-    /** Lista abierta inyectada (puerto Frontier; reservada a estrategias futuras). */
+    /** Injected open list (Frontier port; reserved for future strategies). */
     Frontier * frontier;
 
-    /** Heuristica inyectada (puerto Heuristic; reservada a estrategias futuras). */
+    /** Injected heuristic (Heuristic port; reserved for future strategies). */
     Heuristic * heuristic;
 
-    /** Contador de los nodos generados durante la exploraci�n */
+    /** Counter of the nodes generated during the exploration */
     int nodeCounter;
 
-    /** Contador de expansiones */
+    /** Counter of expansions */
     int eCounter;
 
-    /** Contador de inferencias realizadas */
+    /** Counter of inferences made */
     int mCounter;
 
-    /** Tiempo en el que se comenz� la ejecucion del planificador. */
+    /** Time at which the planner execution started. */
     clock_t TSTART;
 
-    /** Tiempo en el que se termin� la ejecucion del planificador. */
+    /** Time at which the planner execution ended. */
     clock_t TEND;
 
-    /** Otros cronos */
+    /** Other timers */
     ChronometerRealTime c1;
     ChronometerUsedTime c2;
     ChronometerSystemTime c3;
 
-    /** Contadores para recolectar estad�sticas */
+    /** Counters to collect statistics */
     int cortados;
     int CL;
     int directos;
 
     /**
-    * El estado en el que se encuentra el planificador.
+    * The stage the planner is in.
     */
     Stage stage;
 
     /**
-    * Resultado de hacer el schedule
+    * Result of computing the schedule
     **/
     vector<pair<time_t,time_t> > * schedule;
 
     /**
-    * Flag que indica si se encontro un plan.
+    * Flag indicating whether a plan was found.
     **/
     bool hasplan;
 
     /**
-    * Esta estructura codifica el arbol de expansion.
+    * This structure encodes the expansion tree.
     */
     ExpansionTree * etree;
 
-    /** Acceso acotado del adaptador DFS a los internos de busqueda (search/planaccess.hh). */
+    /** Bounded access of the DFS adapter to the search internals (search/planaccess.hh). */
     friend class PlanSearchAccess;
 
     /**
-    * Borra la memoria reservada por las estructuras de datos
+    * Frees the memory reserved by the data structures
     */
     void reset(void);
 
     /**
-    * Inicializa las estructuras de datos antes de realizar la planificacion.
+    * Initializes the data structures before performing the planning.
     */
     void init(void);
 
     /**
-    * bucle principal del algoritmo de planificacion.
-    * @param context Es el contexto actual de ejecucion.
-    * @return El siguiente contexto de ejecucion.
+    * main loop of the planning algorithm.
+    * @param context It is the current execution context.
+    * @return The next execution context.
     **/
     StackNode * solve(StackNode * context);
 
     /**
-    * Funci�n que selecciona una tarea de la lista disponible
-    * en la agenda.
-    * @param context Es el contexto actual de ejecucion.
-    * @return true si se realizo con exito, false si se produjo alg�n fallo
+    * Function that selects a task from the list available
+    * in the agenda.
+    * @param context It is the current execution context.
+    * @return true if it succeeded, false if some failure occurred
     */
     bool selectTask(StackNode * context);
 
     /**
-    * Selecciona alguna de las unificaciones posibles.
-    * @param context Es el contexto actual de ejecucion.
-    * @return true si se realizo con exito, false si se produjo alg�n fallo
+    * Selects one of the possible unifications.
+    * @param context It is the current execution context.
+    * @return true if it succeeded, false if some failure occurred
     */
     bool selectUnification(StackNode * context);
 
-    /** funciones para el manejo del tl. */
+    /** functions for handling the tl. */
 
     bool addPTConstraints(PrimitiveTask * pt, StackNode * context, const Unifier * uf);
 
@@ -422,20 +422,20 @@ class Plan : public SessionObject {
     bool addInmediateTConstraints(int miindex, TPoints & metp);
 
     /**
-    * Realiza un an�lisis de la estructura causal del plan, para a�adir restricciones
-    * a la red temporal, y garantizar el correcto paralelismo
-    * entre las acciones primitivas.
+    * Performs an analysis of the causal structure of the plan, to add constraints
+    * to the temporal network, and guarantee the correct parallelism
+    * among the primitive actions.
     */
     bool causalLinkAnalisys(PrimitiveTask * pt, StackNode * context);
     bool CLThreatAnalisys(PrimitiveTask * pt, StackNode * context);
 
     /**
-    * Aplica las restricciones temporales definidas en la red de tareas.
+    * Applies the temporal constraints defined in the task network.
     */
     bool applyNetConstraints(const vector<TCTR> * v, TPoints metp);
     /**
-    * Aplica las restricciones temporales definidas en la duracion de una
-    * tarea primitiva
+    * Applies the temporal constraints defined in the duration of a
+    * primitive task
     */
     bool applyDConstraints(const EvaluatedTCs * v, TPoints metp);
 
@@ -449,21 +449,21 @@ class Plan : public SessionObject {
     void setTimeVars(const Unifier * uf, const TPoints * tp, const Unifiable * t);
 
     /**
-    * Genera los time-points para una tarea determinada.
+    * Generates the time-points for a given task.
     **/
     bool generateTPoints(Task * t);
 
     /**
-    * Realiza o establece el cambio de unidades de tiempo, para una determinada soluci�n
-    * obtenida con Schedule.
-    * @param solution es un vector generado por el schedule de la stp.
-    * @param start_time Momento que se tomar� como instante 0.
-    * @param tu Unidad de tiempo que tomar para escalar
+    * Performs or establishes the change of time units, for a given solution
+    * obtained with Schedule.
+    * @param solution is a vector generated by the schedule of the stp.
+    * @param start_time Moment that will be taken as instant 0.
+    * @param tu Time unit to take for scaling
     */
     vector<pair<time_t,time_t> > * ScaleTime(vector<pair<int,int> > & solution, time_t start_time, TimeUnit tu=TU_HOURS);
 
     /**
-    * Genera la estructura que codifica el �rbol de expansi�n.
+    * Generates the structure that encodes the expansion tree.
     */
     void generateETree(void);
 };

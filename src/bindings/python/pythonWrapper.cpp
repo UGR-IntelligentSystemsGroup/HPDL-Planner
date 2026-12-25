@@ -15,8 +15,8 @@ bool FLAG_TRUSTED=true;
 
 using namespace std;
 
-// Sesion a la que pertenecen los tipos siadex del interprete embebido. Los
-// callbacks de Python no reciben contexto; se resuelve por aqui.
+// Session the siadex types of the embedded interpreter belong to. Python
+// callbacks do not receive a context; it is resolved here.
 static Engine * python_engine = 0;
 
 Engine * pythonEngine(void)
@@ -57,8 +57,8 @@ void PythonWrapper::initInterpreter(void)
     python_engine = engine;
     Py_Initialize();
 
-    // En Python 3 el modulo se crea con PyModule_Create y hay que registrarlo
-    // en sys.modules para que PyImport_ImportModule("siadex") lo encuentre.
+    // In Python 3 the module is created with PyModule_Create and must be registered
+    // in sys.modules so that PyImport_ImportModule("siadex") finds it.
     static PyModuleDef SiadexModule = {
         PyModuleDef_HEAD_INIT, "siadex", "API embebida de Siadex", -1,
         SiadexMethods, NULL, NULL, NULL, NULL
@@ -67,7 +67,7 @@ void PythonWrapper::initInterpreter(void)
     if(sdx)
         PyDict_SetItemString(PyImport_GetModuleDict(), "siadex", sdx);
 
-    // usamos como namespace el standard
+    // we use the standard one as namespace
     modules.push_back(PyImport_ImportModule("__main__"));
     modules.push_back(PyImport_ImportModule("siadex"));
 
@@ -80,7 +80,7 @@ void PythonWrapper::initInterpreter(void)
     SdxUTable_initModule(modules[1]);
     SdxLiteral_initModule(modules[1]);
 
-    // obtener el diccionario de nombres asociado al namespace
+    // get the name dictionary associated with the namespace
     pDict = PyModule_GetDict(modules.front());
     if(pDict == 0){
         *PythonWrapper::errOf() << "Fatal Error: Python is unable to find dictionary." << endl;
@@ -132,7 +132,7 @@ PyObject * PythonWrapper::parse(const Header * func, const char * code)
     mycode << "):" << endl;
     aux = code;
     string tmp = "";
-    // quitar los '?' de las variables
+    // remove the '?' from the variables
     int j, k = aux.size();
     for(j=0; j != k; j++){
         if(aux[j] == '\n'){
@@ -204,7 +204,7 @@ bool PythonWrapper::exec(PyObject * pCode, const Header * func, const Unifier * 
         *err << ")" << endl;
     }
 
-    // poner los argumentos en el diccionario de python
+    // put the arguments in the python dictionary
     for(i=func->parametersBegin(); i!= e; i++,c++){
         snprintf(var,4,"v%d",c);
         aux = (*i);
@@ -265,7 +265,7 @@ bool PythonWrapper::exec(PyObject * pCode, const Header * func, const Unifier * 
         }
         Py_DECREF(type);
         if(u){
-            // comprobar si entraron variables libres
+            // check whether free variables came in
             c=0;
             for(i=func->parametersBegin(); i!= e; i++,c++){
                 aux = (*i);
@@ -273,8 +273,8 @@ bool PythonWrapper::exec(PyObject * pCode, const Header * func, const Unifier * 
                 if(context)
                     context->getSubstitution((*i).first,&aux);
                 if(termtable->isVariable(aux)){
-                    // es una variable libre.
-                    // Buscamos si se le a asignado alg�n valor
+                    // it is a free variable.
+                    // We look up whether some value has been assigned to it
                     PyObject * pList = PyDict_GetItemString(pDict,var);
                     int us = u->countUnifiers();
                     if(pList){
@@ -308,12 +308,12 @@ bool PythonWrapper::exec(PyObject * pCode, const Header * func, const Unifier * 
 
 bool PythonWrapper::addUnifier(PyObject * pObj, UnifierTable * ut, int v, int size, bool last) const
 {
-    // esto es un metodo de uso interno.
+    // this is an internal use method.
     TermTable * termtable = engine->getTermTable();
     Domain * domain = engine->getDomain();
     ostream * err = PythonWrapper::errOf();
 
-    // Comprobar el tipo de objeto que deseamos a�adir a la tabla de unificaciones
+    // Check the type of object we want to add to the unification table
     pair<int,double> key(-1,0);
 
     if(PyFloat_Check(pObj)){
@@ -330,16 +330,15 @@ bool PythonWrapper::addUnifier(PyObject * pObj, UnifierTable * ut, int v, int si
     }
     else if(PyUnicode_Check(pObj)){
         string s = PyUnicode_AsUTF8(pObj);
-        // la constante deber�a haberse definido con anterioridad, en otro caso
-        // se trata de un error
+        // the constant should have been defined previously, otherwise
+        // it is an error
         Domain * domain = engine->getDomain();
         ldictionaryit posit = (domain->cdictionary).find(s.c_str());
         if(posit != (domain->ldictionary).end()) {
-            // devolver el pkey de la constante
+            // return the pkey of the constant
             key.first = (*posit).second;
         }
         else {
-            //*err << "Warning: Python has defined a new constant: `" << s << "'" << endl;
             ConstantSymbol * n = new ConstantSymbol(engine, s.c_str(),-1);
             key = termtable->addConstant(n);
         }
@@ -351,10 +350,10 @@ bool PythonWrapper::addUnifier(PyObject * pObj, UnifierTable * ut, int v, int si
         return false;
     }
 
-    // una vez que tenemos el objeto, lo a�adimos
-    // a las unificaciones existentes
+    // once we have the object, we add it
+    // to the existing unifications
     if(!size) {
-        // no hay unificaciones previas
+        // there are no previous unifications
         Unifier * u = new Unifier(engine);
         u->addSubstitution(v,key);
         ut->addUnifier(u);
@@ -363,15 +362,15 @@ bool PythonWrapper::addUnifier(PyObject * pObj, UnifierTable * ut, int v, int si
     e = b + size;
     for(b = ut->getUnifierBegin(); b!=e; b++){
         if(last) {
-            // esto es por motivos de eficiencia. Si soy el �ltimo que se
-            // va a a�adir a la tabla de unificadores, entonces no es necesario
-            // clonar puedo reutilizar la unificaci�n previa a la que
-            // me a�ado
+            // this is for efficiency reasons. If I am the last one
+            // to be added to the unifier table, then it is not necessary
+            // to clone, I can reuse the previous unification to which
+            // I add myself
             (*b)->addSubstitution(v,key);
         }
         else {
-            // en otro caso debo clonar la estructura antes
-            // de a�adirme
+            // otherwise I must clone the structure before
+            // adding myself
             Unifier * u = (*b)->clone();
             u->addSubstitution(v,key);
             ut->addUnifier(u);

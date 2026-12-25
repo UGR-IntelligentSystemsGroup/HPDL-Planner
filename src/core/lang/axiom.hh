@@ -24,8 +24,8 @@ class Axiom: public Header
     Axiom(Engine * e, int id, int mid, const KeyList * v, Goal * g) : SessionObject(e), Header(e, id,mid,v) {goal=g;code=0;};
 
     /**
-     * El constructor de copia.
-     * /param other. El objeto a clonar
+     * The copy constructor.
+     * /param other. The object to clone
      */
     Axiom(Engine * e, const Axiom * other);
 
@@ -40,24 +40,24 @@ class Axiom: public Header
     };
 
     /**
-      @brief Devuelve el antecedente del axioma
+      @brief Returns the antecedent of the axiom
       */
     inline Goal * getGoal() const {return goal;};
 
     /**
-      @brief Edita el antecedente al axioma.
-      @param g: Objetivo que vamos a editar.
+      @brief Sets the antecedent of the axiom.
+      @param g: Goal that we are going to set.
       */
     inline void setGoal(Goal * g) {goal=g;};
 
     /**
-     * @brief realiza una copia exacta a this.
+     * @brief makes an exact copy of this.
      */
     virtual Axiom * clone(void) const {return new Axiom(engine, this);};
 
     /**
-      @brief Imprime el contenido del objeto.
-      @param os Un flujo de salida.
+      @brief Prints the content of the object.
+      @param os An output stream.
       */
     virtual void print(ostream * os, int indent=0) const;
 
@@ -72,31 +72,31 @@ class Axiom: public Header
         virtual const char * toString(void) const {static string s; ostringstream os; print(&os,0); s = os.str(); return s.c_str();}; 
 
     /**
-     * Dado un estado y contexto de unificaciones, verifica si el
-     * axioma es valido.
-     * @param state El estado contra el que se verificar� el axioma.
-     * @param context El contexto de unificaci�n.
-     * @param pol La polaridad si es negativa se supondr� un (not axioma)
-     * @return Una tabla de unificaciones no vac�a en caso de �xito al evaluar el
-     * axioma, null o una tabla vac�a en otro caso.
+     * Given a state and a unification context, verifies whether the
+     * axiom is valid.
+     * @param state The state against which the axiom will be verified.
+     * @param context The unification context.
+     * @param pol The polarity, if it is negative a (not axiom) will be assumed
+     * @return A non-empty unification table in case of success when evaluating
+     * the axiom, null or an empty table otherwise.
      */
     virtual UnifierTable * test(const State * state, const Unifier * context, bool pol, Protection * p);
 
     /**
-     * Devuelve true si el axioma est� codificado con python
+     * Returns true if the axiom is encoded in python
      */
     inline bool isPython(void) const {return (code != 0);};
 
     /**
-     * Establece el c�digo python necesario para ejecutar el
-     * axioma.
-     * @param c el c�digo a compilar.
+     * Sets the python code needed to execute the
+     * axiom.
+     * @param c the code to compile.
      */
     bool setCode(const char * c);
 
     protected:
-    Goal *goal;     /**< @brief Antecedente: Objetivo que tendr� que cumplirse para que el axioma pueda aplicarse */
-    /** Objeto python que almacena el c�digo a ajecutar */
+    Goal *goal;     /**< @brief Antecedent: Goal that will have to be satisfied for the axiom to be applicable */
+    /** python object that stores the code to execute */
     PyObject * code;
 };
 

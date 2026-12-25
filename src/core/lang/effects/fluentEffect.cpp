@@ -5,7 +5,7 @@
 #include "core/lang/fluentNumber.hh"
 #include "core/common/constants.hh"
 
-//Variable para controlar la impresion
+//Variable to control the printing
 extern bool PRINTING_COMPARABLE;
 extern bool PRINT_NUMBERTYPE;
 extern bool PRINT_OBJECTTYPE;
@@ -28,7 +28,7 @@ FluentEffect::FluentEffect(Engine * e, const FluentEffect * fo)
 
 bool FluentEffect::apply(State *sta, VUndo * undo, Unifier * uf)
 {
-    // evaluar la expresi�n
+    // evaluate the expression
     Unifier context(engine);
     pkey ret = exp->eval(sta,&context);
 
@@ -36,17 +36,17 @@ bool FluentEffect::apply(State *sta, VUndo * undo, Unifier * uf)
     UndoChangeValue * uc;
 
     Function * ref;
-    // buscar la funci�n en el estado
+    // look for the function in the state
     ISTable_mrange range = sta->getModificableRange(f->getId());
     isit i;
     if((i=find_if(range.first,range.second,EqualLit(f->getParameters()))) == range.second){
-	// no se encontr� una funci�n que unifique, en el estado...
-	// la a�adimos
+	// no function that unifies was found in the state...
+	// we add it
 	ref =  new Function(engine, f->getId(),f->getMetaId(),false,0,f->getParameters());
-	// comprobar que no se cuelen variables libres.
+	// check that no free variables slip in.
 	if(f->hasVariables())
 	{
-	    // insultar al personal y abortar.
+	    // insult the staff and abort.
 	    *errStream() << "Runtime error: Trying to assert a fluent-function in the current state with unbound vars." << endl;
 	    f->printEvaluable(errStream(),NINDENT);
 	    exit(EXIT_FAILURE);
@@ -160,12 +160,12 @@ void FluentEffect::print(ostream * out, int indent) const
 	PRINTING_COMPARABLE = true;
 	*out  << "(" << printOperation();
     
-	//Guardamos los valores antiguos
+	//Save the old values
 	PRINT_NUMBERTYPE2 = PRINT_NUMBERTYPE;
 	PRINT_OBJECTTYPE2 = PRINT_OBJECTTYPE;
 	PRINT_DEFINEDTYPES2 = PRINT_DEFINEDTYPES;
 	
-	//Fijamos los nuevos valores
+	//Set the new values
 	PRINT_NUMBERTYPE = false;
 	PRINT_OBJECTTYPE = false;
 	PRINT_DEFINEDTYPES = false;
@@ -174,7 +174,7 @@ void FluentEffect::print(ostream * out, int indent) const
     exp->printEvaluable(out,indent + NINDENT);
     *out << s << ")";
 	
-	//Recuperamos los valores anteriores
+	//Restore the previous values
 	PRINT_OBJECTTYPE = PRINT_OBJECTTYPE2;
 	PRINT_DEFINEDTYPES = PRINT_DEFINEDTYPES2;
 	PRINT_NUMBERTYPE = PRINT_NUMBERTYPE2;

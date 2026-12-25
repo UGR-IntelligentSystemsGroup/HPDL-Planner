@@ -32,8 +32,8 @@ struct Compare
 using namespace std;
 
 /**
- * Esta clase realiza la comparaci�n entre dos elementos
- * generalmente num�ricos.
+ * This class performs the comparison between two elements
+ * usually numeric.
  */
 class ComparationGoal :public Goal
 {
@@ -45,43 +45,43 @@ class ComparationGoal :public Goal
     virtual ~ComparationGoal(void);
 
     /**
-     * @brief Crea una copia exacta del objeto.
-     * @description Todos los herederos deben implementar este m�todo.
+     * @brief Creates an exact copy of the object.
+     * @description All heirs must implement this method.
      * @author oscar
     */
     virtual Expression * clone(void) const;
 
     /**
-     @brief Imprime el contenido del objeto por la salida estandard.
-     @param indent el n�mero de espacios a dejar antes de la cadena.
+     @brief Prints the content of the object to standard output.
+     @param indent the number of spaces to leave before the string.
     */
     virtual void print(ostream * os, int indent) const;
 
     virtual void toxml(XmlWriter * writer) const;
 
     /**
-     @brief Dada una tarea primitiva, y una serie de unificaciones, se construyen todas las
-     posibles tareas primitivas resultado de todas las posibles unificaciones.
+     @brief Given a primitive task and a series of unifications, all the
+     possible primitive tasks resulting from all the possible unifications are built.
     */
     virtual UnifierTable * getUnifiers(const State * state, const Unifier * context, bool inheritPolarity, pair<unsigned int,unsigned int> * protection) const;
 
     /**
-     @brief establece el primer elemento para hacer la comparaci�n
+     @brief sets the first element to make the comparison
     */
     virtual void setFirst(Evaluable * f) {assert(f); assert(!first); first = f;};
 
     /**
-     @brief establece el segundo elemento para hacer la comparaci�n
+     @brief sets the second element to make the comparison
     */
     virtual void setSecond(Evaluable * s) {assert(s); assert(!second); this->second = s;};
 
     /**
-     @brief establece el primer elemento para hacer la comparaci�n
+     @brief sets the first element to make the comparison
     */
     virtual const Evaluable *  getFirst(void) const {return first;};
 
     /**
-     @brief establece el segundo elemento para hacer la comparaci�n
+     @brief sets the second element to make the comparison
     */
     virtual const Evaluable * getSecond(void) const {return second;};
 

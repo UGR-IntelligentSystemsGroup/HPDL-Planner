@@ -154,27 +154,17 @@ UnifierTable *ExistsGoal::getUnifiers(const State * sta, const Unifier *context,
 
 void ExistsGoal::test(const State * sta, Unifier * context, UnifierTable * ut, bool inheritPolarity, Protection *  p, int pos) const{
     Unifier * nc;
-    // Condici�n de parada de la recursividad
+    // Recursion stop condition
     if(pos >= (int) parameters.size())
     {
-	//cerr << "probando" << endl;
-	//goal->print(&cerr,0);
-	//cerr << endl;
-	//cerr << "---" << endl;
-	//context->print(&cerr,0);
-	//cerr << endl << "###############" << endl;
         UnifierTable * ret = goal->getUnifiers(sta,context,inheritPolarity,p);
 	if(!ret || ret->isEmpty()){
-	    //cerr << "FALSE!!" << endl;
-	    //exit(EXIT_FAILURE);
 	    if(ret)
 		delete ret;
 	    return;
 	}
         else
         {
-	    //cerr << "TRUE!!" << endl;
-	    //exit(EXIT_FAILURE);
 	    ut->addUnifiers(ret);
             delete ret;
             return;
@@ -184,10 +174,10 @@ void ExistsGoal::test(const State * sta, Unifier * context, UnifierTable * ut, b
     if(!engine->getTermTable()->isVariable(parameters[pos]))
 	test(sta,context,ut,inheritPolarity,p,pos+1);
     else{
-	// para la variable cuantificada que toque en la llamada recursiva
+	// for the quantified variable that corresponds in the recursive call
 	VariableSymbol * v = (VariableSymbol *) engine->getTermTable()->getVariable(parameters[pos]);
 
-	// obtener todas las constantes que son del tipo de la variable
+	// get all the constants that are of the type of the variable
 	if(v->isObjectType())
 	{
 	    if(engine->getTermTable()->constants.empty())

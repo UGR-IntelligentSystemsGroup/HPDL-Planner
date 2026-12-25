@@ -65,12 +65,12 @@ void CompoundTask::print(ostream * os, int indent) const
 	
 	PRINTING_PARAMETERS = true;
 	
-	//Guardamos los valores antiguos
+	//Save the old values
 	PRINT_NUMBERTYPE2 = PRINT_NUMBERTYPE;
 	PRINT_OBJECTTYPE2 = PRINT_OBJECTTYPE;
 	PRINT_DEFINEDTYPES2 = PRINT_DEFINEDTYPES;
 	
-	//Fijamos los nuevos valores
+	//Set the new values
 	PRINT_NUMBERTYPE = true;
 	PRINT_OBJECTTYPE = true;
 	PRINT_DEFINEDTYPES = true;
@@ -79,7 +79,7 @@ void CompoundTask::print(ostream * os, int indent) const
 	for_each(parameters.begin(),parameters.end(), PrintKey(os, engine));
 	*os << ")" << endl;
 
-	//Recuperamos los valores anteriores
+	//Restore the previous values
 	PRINT_OBJECTTYPE = PRINT_OBJECTTYPE2;
 	PRINT_DEFINEDTYPES = PRINT_DEFINEDTYPES2;
 	PRINT_NUMBERTYPE = PRINT_NUMBERTYPE2;
@@ -98,37 +98,8 @@ void CompoundTask::print(ostream * os, int indent) const
 
 void CompoundTask::toxml(XmlWriter * writer, bool complete) const
 {
-    //string s(indent,' ');
-
-    //*os << s << "<task name=\"" << getName() << "\">" << endl;
-    //for_each(parameters.begin(),parameters.end(), ToXMLKey(os,indent+3));
-    //for_each(methods.begin(),methods.end(),ToXML<Method>(os,indent + 3));
-    //*os << s << "</task>" << endl;
 }
 
-//void CompoundTask::getxmlDescription(ostream * os, int indent) const{
-//    string in(indent,' ');
-//    const Task * th = this->getParentHeader();
-//    if(!th)
-//	th = this;
-//
-//    *os << in << "<compound name='" << getName() << "' id='"<< (int) this << "'>" << endl;
-//    *os << in << "   <parameters>" << endl;
-//    for_each(th->beginp(),th->endp(), ToXMLParam(os,indent + 6));
-//    *os << in << "   </parameters>" << endl;
-//    if(eTree){
-//	const NodeTaskTree * t = eTree->getNode((int)this);
-//	vector<const Task *>::const_iterator i, e = t->children.end();
-//	for(i=t->children.begin();i!=e;i++){
-//	    *os << in << "   <child id='"<< (int) (*i) <<"' type='";
-//	    if((*i)->isPrimitiveTask())
-//		*os << "primitive'/>" << endl; 
-//	    else
-//		*os << "compound'/>" << endl; 
-//	}
-//    }
-//    *os << in << "</compound>" << endl;
-//};
 
 void CompoundTask::printHead(ostream * os) const
 {
@@ -139,7 +110,7 @@ void CompoundTask::printHead(ostream * os) const
 
 void CompoundTask::prettyPrint(ostream * os) const
 {
-    // obtener la cadena a procesar
+    // get the string to process
     const Tag * t = engine->getDomain()->metainfo[getMetaId()]->getTag("prettyprint"); 
     if(t == 0){
 	printHead(os);
@@ -159,7 +130,7 @@ void CompoundTask::prettyPrint(ostream * os) const
 		var.push_back(*b);
 	    }
 	    else {
-		// sustituir por el argumento
+		// substitute with the argument
 		v = atoi(var.c_str());
 		if(v <= 0 || v > (int) parameters.size())
 		    output = output + "$" + var;
@@ -178,9 +149,9 @@ void CompoundTask::prettyPrint(ostream * os) const
 	    output.push_back(*b);
 	}
     }
-    // evitar el problema de que justamente acabes con una variable.
+    // avoid the problem of ending right on a variable.
     if(invar) {
-	// sustituir por el argumento
+	// substitute with the argument
 	v = atoi(var.c_str());
 	if(v <= 0 || v > (int) parameters.size())
 	    output = output + "$" + var;
@@ -193,9 +164,6 @@ void CompoundTask::prettyPrint(ostream * os) const
 
 Expression * CompoundTask::clone(void) const
 {
-   // CompoundTask * clon = new CompoundTask(this->getId(),this->getMetaId(),&parameters);
-   // for_each(methods.begin(),methods.end(),CloneVM<Method>(&(clon->methods),this));
-   // return clon;
    return new CompoundTask(engine, this);
 }
 

@@ -10,106 +10,106 @@
 using namespace std;
 
 /**
- * Esta clase trata de facilitar el trabajo de escribir información en formato XML.
- * Realiza adecuadamente el escape de carácteres especiales y la apertura y cierre
- * de tags.
+ * This class tries to ease the work of writing information in XML format.
+ * It properly escapes special characters and performs the opening and closing
+ * of tags.
  */
 class XmlWriter{
     public:
 	/**
-	 * El constructor.
-	 * @param os El flujo donde se escribirá el xml. No debe cerrarse mientras
-	 * XmlWriter no haya sido liberado.
+	 * The constructor.
+	 * @param os The stream where the xml will be written. It must not be closed while
+	 * XmlWriter has not been released.
 	 **/
 	XmlWriter(ostream * os);
 
 	/**
-	 * El destructor de la clase.
+	 * The class destructor.
 	 **/
 	~XmlWriter(void);
 
 	/**
-	 * Abre un elemento.
-	 * @param el nombre del elemento.
+	 * Opens an element.
+	 * @param el the name of the element.
 	 **/
 	XmlWriter * startTag(const char * name);
 
 	/**
-	 * Cierra el último elemento abierto. 
+	 * Closes the last open element. 
 	 **/
 	XmlWriter * endTag();
 
 	/**
-	 * Cierra todos los tags abiertos hasta ahora.
+	 * Closes all the tags opened so far.
 	 **/
 	void flush();
 
 	/**
-	 * Añade un atributo al tag abierto actualmente.
-	 * @param name El nombre.
-	 * @param value el contenido.
+	 * Adds an attribute to the currently open tag.
+	 * @param name The name.
+	 * @param value the content.
 	 **/
 	XmlWriter * addAttrib(const char * name, const char * value);
 
 	/**
-	 * Añade un atributo al tag abierto actualmente.
-	 * @param name El nombre.
-	 * @param value el contenido.
+	 * Adds an attribute to the currently open tag.
+	 * @param name The name.
+	 * @param value the content.
 	 **/
 	XmlWriter * addAttrib(const char * name, int value);
 
 	/**
-	 * Añade un atributo al tag abierto actualmente.
-	 * @param name El nombre.
-	 * @param value el contenido.
+	 * Adds an attribute to the currently open tag.
+	 * @param name The name.
+	 * @param value the content.
 	 **/
 	XmlWriter * addAttrib(const char * name, double value);
 
 	/**
-	 * Añade un atributo al tag abierto actualmente.
-	 * @param name El nombre.
-	 * @param value el contenido.
+	 * Adds an attribute to the currently open tag.
+	 * @param name The name.
+	 * @param value the content.
 	 **/
 	XmlWriter * addAttrib(const char * name, const string & value);
 
 	/**
-	 * Añade datos de contenido "character data" a un tag abierto.
-	 * @param value el contenido.
+	 * Adds "character data" content to an open tag.
+	 * @param value the content.
 	 **/
 	XmlWriter * addCharacter(const char * value);
 
 	/**
-	 * Añade datos de contenido "character data" a un tag abierto.
-	 * @param value el contenido.
+	 * Adds "character data" content to an open tag.
+	 * @param value the content.
 	 **/
 	XmlWriter * addCharacter(const string & value);
 
 	/**
-	 * Establece el número de espacios a dejar cada vez que se abra un
-	 * nuevo tag.
-	 * @param n el número de espacios a dejar.
+	 * Sets the number of spaces to leave each time a
+	 * new tag is opened.
+	 * @param n the number of spaces to leave.
 	 **/
 	inline void setDefaultIndent(int n) {indent = n;};
 
     protected:
-	/** El flujo donde escribiremos la información */
+	/** The stream where we will write the information */
 	ostream * flow;
-	/** La pila de tags abiertos */
+	/** The stack of open tags */
 	stack<string> stk;
-	/** La lista de atributos del tag actual */
+	/** The attribute list of the current tag */
 	ostringstream * attribs;
-	/** El character data del tag actual */
+	/** The character data of the current tag */
 	ostringstream * text;
-	/** Número de indentaciones por defecto */
+	/** Default number of indentations */
 	int indent;
-	/** Flag para marcar si un tag se encuentra abierto */
+	/** Flag marking whether a tag is open */
 	bool open;
 
 	/**
-	 * Esta función realiza el escapado de los carácteres reservados en
+	 * This function escapes the reserved characters in
 	 * xml
-	 * @param flow el flujo donde escribir.
-	 * @param content el contenido a escapar y escribir en el flujo.
+	 * @param flow the stream to write to.
+	 * @param content the content to escape and write to the stream.
 	 **/
 	void escapeXml(ostream * flow, const char * content);
 };

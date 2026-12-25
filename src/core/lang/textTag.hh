@@ -10,21 +10,21 @@ class Engine;
 using namespace std;
 
 /** 
- * función para hacer el procesado de los metatags de texto interpretado.
- * @param input La cadena a procesar.
- * @param pc El óbjeto que contiene una lista de parámetros con nombre que podemos
- * sustuir en la cadena dada.
+ * function to process the metatags of interpreted text.
+ * @param input The string to process.
+ * @param pc The object that contains a list of named parameters that we can
+ * replace in the given string.
  **/
 string processTextTag(Engine * engine, const string & input, const ParameterContainer * pc);
 
 /**
- * Esta clase implementa una meta-propiedad que contiene una cadena de texto.
+ * This class implements a meta-property that contains a text string.
  **/
 class TextTag : public Tag{
     public:
 	/**
 	 * Constructor.
-	 * @param n el nombre que tendra la meta-propiedad.
+	 * @param n the name that the meta-property will have.
 	 **/
 	TextTag(const char * n);
 
@@ -33,7 +33,7 @@ class TextTag : public Tag{
 	inline const char * getValue(void) const {return value.c_str();};
 
     protected:
-	/// El contenido de la meta-propiedad
+	/// The content of the meta-property
 	string value;
 };
 #endif /* METATEXT_HH */

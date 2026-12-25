@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # ---------------------------------------------------------------------------
-# Bateria de tests de HPDL-Planner.
+# Test battery for HPDL-Planner.
 #
 #   tests/run_tests.sh <ruta_al_binario> [nombre_test|all]
 #
-# Sale con 0 si todo pasa, 1 si algo falla y 77 si el test no se puede
-# ejecutar en este entorno (CTest lo interpreta como SKIP).
+# Exits with 0 if everything passes, 1 if something fails and 77 if the test cannot
+# run in this environment (CTest interprets it as SKIP).
 #
-# Pensada para Linux/WSL (el planificador es POSIX).
+# Intended for Linux/WSL (the planner is POSIX).
 # ---------------------------------------------------------------------------
 set -u
 
@@ -21,7 +21,7 @@ EXP="$ROOT/tests/expected"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-# timeout es de POSIX; en Windows/git-bash puede no existir
+# timeout is POSIX; on Windows/git-bash it may not exist
 if command -v timeout >/dev/null 2>&1; then TMO="timeout 60"; else TMO=""; fi
 
 PASS=0; FAIL=0; SKIP=0
@@ -39,17 +39,17 @@ $(printf '%s' "$2" | head -5)";; esac; }
 lack() { case "$2" in *"$3"*) no "$1" "no deberia aparecer <<$3>> en:
 $(printf '%s' "$2" | head -5)";; *) ok "$1";; esac }
 
-# El planificador puede morir por señal con entradas invalidas (ver
-# tests/README.md). Se ejecuta en un grupo cuyo stderr se descarta, de modo que
-# el aviso "Segmentation fault" del shell no ensucie la salida de la bateria,
-# pero SI se conserva la salida del propio planificador.
-# Se normalizan los finales de linea: segun como se configure el checkout en
-# Windows los ficheros golden pueden llegar con CRLF.
+# The planner can die by signal on invalid inputs (see
+# tests/README.md). It is run in a group whose stderr is discarded, so that
+# the shell's "Segmentation fault" notice does not pollute the battery output,
+# but the planner's own output IS kept.
+# Line endings are normalized: depending on how the checkout is configured on
+# Windows the golden files may arrive with CRLF.
 run()  { { $TMO "$BIN" "$@" 2>&1; } 2>/dev/null | tr -d '\r'; }  # stdout+stderr
-plan() { run "$@" | grep -E '^:action ' || true; }      # solo las acciones
+plan() { run "$@" | grep -E '^:action ' || true; }      # actions only
 
 # --------------------------------------------------------------------------
-# 1-3  arranque y linea de ordenes
+# 1-3  startup and command line
 # --------------------------------------------------------------------------
 t_binario_existe() {
     if [ -x "$BIN" ]; then ok "el binario existe y es ejecutable ($BIN)"
@@ -66,7 +66,7 @@ t_sin_argumentos() {
 }
 
 # --------------------------------------------------------------------------
-# 4-5  el parser acepta los dominios validos
+# 4-5  the parser accepts valid domains
 # --------------------------------------------------------------------------
 t_parse_blocks() {
     local out; out="$(run -d "$ROOT/examples/blocks.hpdl" -p "$ROOT/examples/blocks-problem.hpdl")"
@@ -78,7 +78,7 @@ t_parse_move() {
 }
 
 # --------------------------------------------------------------------------
-# 6-8  planificacion: el plan coincide con el esperado (regresion)
+# 6-8  planning: the plan matches the expected one (regression)
 # --------------------------------------------------------------------------
 t_plan_blocks() {
     local got; got="$(plan -d "$ROOT/examples/blocks.hpdl" -p "$ROOT/examples/blocks-problem.hpdl")"
@@ -103,15 +103,15 @@ t_plan_goal_hddl() {
        "$got" "$(cat "$EXP/blocks-goal.plan")"
 }
 t_plan_iteracion() {
-    # Recursion legitima: la tarea se repite con los mismos argumentos pero el
-    # estado avanza entre iteraciones (a1, a2, fin). La poda de ciclos no debe
-    # confundirla con un ciclo infinito.
+    # Legitimate recursion: the task repeats with the same arguments but the
+    # state advances between iterations (a1, a2, fin). The cycle pruning must not
+    # confuse it with an infinite cycle.
     local got; got="$(plan -d "$FIX_HPDL/iteracion.hpdl" -p "$FIX_HPDL/iteracion-problem.hpdl")"
     eq "iteracion: recursion con progreso da su plan" \
        "$got" "$(cat "$EXP/iteracion.plan")"
 }
 t_ciclo_sin_avance() {
-    # Recursion que no cambia el estado: se poda y no hay plan (sin colgarse).
+    # Recursion that does not change the state: it is pruned and no plan is produced (without hanging).
     local out; out="$(run -d "$FIX_HPDL/ciclo.hpdl" -p "$FIX_HPDL/ciclo-problem.hpdl")"
     lack "ciclo: un bucle que no avanza no da plan" "$out" ":action "
 }
@@ -130,13 +130,13 @@ t_plan_bloques() {
 }
 
 # --------------------------------------------------------------------------
-# 9  determinismo con semilla fija
+# 9  determinism with a fixed seed
 # --------------------------------------------------------------------------
 t_determinismo() {
     local a b out
     out="$(run -s 7 -d "$ROOT/examples/blocks.hpdl" -p "$ROOT/examples/blocks-problem.hpdl")"
-    # -s tiene que ser una opcion corta valida (op_cortas en main.cpp): si getopt
-    # la rechaza el plan sale vacio y "" == "" pasaria el test sin planificar.
+    # -s must be a valid short option (op_cortas in main.cpp): if getopt
+    # rejects it the plan comes out empty and "" == "" would pass the test without planning.
     lack "determinismo: -s <n> no se rechaza como opcion invalida" "$out" "invalid option"
     a="$(printf '%s\n' "$out" | grep -E '^:action ' || true)"
     b="$(plan -s 7 -d "$ROOT/examples/blocks.hpdl" -p "$ROOT/examples/blocks-problem.hpdl")"
@@ -149,7 +149,7 @@ t_determinismo() {
 }
 
 # --------------------------------------------------------------------------
-# 10-12  entradas invalidas: se rechazan y no se produce plan
+# 10-12  invalid inputs: they are rejected and no plan is produced
 # --------------------------------------------------------------------------
 t_rechaza_goal_plano() {
     local out; out="$(run -d "$ROOT/examples/blocks.hpdl" -p "$FIX_HPDL/flat-goal-problem.hpdl")"
@@ -169,7 +169,7 @@ t_rechaza_dominio_incorrecto() {
 }
 
 # --------------------------------------------------------------------------
-# 13-15  formatos de salida
+# 13-15  output formats
 # --------------------------------------------------------------------------
 t_salida_texto() {
     run -o "$TMP/plan.txt" -d "$ROOT/examples/blocks.hpdl" -p "$ROOT/examples/blocks-problem.hpdl" >/dev/null
@@ -196,16 +196,16 @@ t_salida_xml() {
     local out; out="$(cat "$TMP/plan.xml")"
     has "salida -x: es XML" "$out" "<plan "
     has "salida -x: refleja las 2 acciones del plan" "$out" 'primitives="2"'
-    # El fichero tiene que estar completo: antes se truncaba tras <plan ...> y
-    # el proceso moria con SIGSEGV (rc=139) al serializar un stp nulo.
+    # The file must be complete: it used to be truncated after <plan ...> and
+    # the process died with SIGSEGV (rc=139) while serializing a null stp.
     has "salida -x: cierra el documento </plan>" "$out" "</plan>"
     has "salida -x: incluye la accion pick-up" "$out" '<primitive name="pick-up"'
     has "salida -x: incluye la accion stack" "$out" '<primitive name="stack"'
     eq "salida -x: el planificador termina sin senal (rc=0)" "$rc" "0"
 }
-# -x en un dominio temporal: el documento incluye la red temporal <tcnm>, las
-# acciones y el cierre. La hora de inicio es la actual, asi que se comprueba la
-# estructura y no el fichero entero.
+# -x on a temporal domain: the document includes the temporal network <tcnm>, the
+# actions and the closing tag. The start time is the current one, so the
+# structure is checked and not the whole file.
 t_salida_xml_temporal() {
     local rc=0
     { $TMO "$BIN" --seed 1 -x "$TMP/temporal.xml" -d "$FIX_HPDL/temporal.hpdl" -p "$FIX_HPDL/temporal-problem.hpdl" >/dev/null 2>&1; } 2>/dev/null || rc=$?
@@ -223,8 +223,8 @@ t_arbol() {
     has "arbol -t: cabecera Root" "$out" "Root:"
     has "arbol -t: separador para format_output.py" "$out" "###"
 }
-# -t tambien imprime el arbol de descomposicion con dominios HDDL (el arbol va
-# por stderr: hay que unir los dos flujos, como hace run).
+# -t also prints the decomposition tree with HDDL domains (the tree goes
+# through stderr: the two streams must be merged, as run does).
 t_arbol_hddl() {
     local out; out="$(run -t -d "$FIX_HDDL/blocks-hddl.hddl" -p "$FIX_HDDL/blocks-hddl-problem.hddl")"
     has "arbol -t HDDL: cabecera Root" "$out" "Root:"
@@ -243,7 +243,7 @@ t_format_output() {
     local got; got="$(python3 "$ROOT/tools/format_output.py" "$TMP/tree.txt" 2>&1 || true)"
     eq "format_output.py: arbol en formato pandaPIparser" "$got" "$(cat "$EXP/format_output.blocks")"
 }
-# Subtareas repetidas: cada ocurrencia recibe su id (antes se comia el 2)
+# Repeated subtasks: each occurrence gets its id (it used to swallow the 2)
 t_format_output_repeat() {
     if ! command -v python3 >/dev/null 2>&1; then
         skip "format_output.py repeat" "no hay python3"; return
@@ -253,7 +253,7 @@ t_format_output_repeat() {
     eq "format_output.py: subtareas repetidas conservan sus ids" "$got" "$(cat "$EXP/format_output.repeat")"
     has "format_output.py: m-main lista 1 2 3" "$got" "m-main 1 2 3"
 }
-# Orden de expansion: los ids de las hojas siguen la traza, no el nombre
+# Expansion order: leaf ids follow the trace, not the name
 t_format_output_order() {
     if ! command -v python3 >/dev/null 2>&1; then
         skip "format_output.py order" "no hay python3"; return
@@ -270,7 +270,7 @@ panda_parser() {
         echo "$HOME/tools/pandaPIparser/pandaPIparser"; return
     fi
 }
-# pandaPIparser valida los planes formateados de los dos dominios de repro
+# pandaPIparser validates the formatted plans of the two repro domains
 t_panda_valida() {
     if ! command -v python3 >/dev/null 2>&1; then
         skip "pandaPIparser valida los planes" "no hay python3"; return
@@ -286,18 +286,18 @@ t_panda_valida() {
         res="$({ "$P" -v "$FIX_HDDL/$d.hddl" "$FIX_HDDL/$d-problem.hddl" "$TMP/$d.plan" 2>&1 || true; } | tr -d '\r' | sed -e 's/\x1b\[[0-9;]*m//g' | tail -1)"
         has "$d: pandaPIparser valida el plan formateado" "$res" "Plan verification result: true"
     done
-    # Control negativo: el plan con el id comido se rechaza
+    # Negative control: the plan with the swallowed id is rejected
     sed 's/m-main 1 2 3/m-main 1 3/' "$TMP/repeat.plan" > "$TMP/repeat-bad.plan"
     res="$({ "$P" -v "$FIX_HDDL/repeat.hddl" "$FIX_HDDL/repeat-problem.hddl" "$TMP/repeat-bad.plan" 2>&1 || true; } | tr -d '\r' | sed -e 's/\x1b\[[0-9;]*m//g' | tail -1)"
     has "control negativo: plan con id comido rechazado" "$res" "Plan verification result: false"
 }
 
 # --------------------------------------------------------------------------
-# Estrategia de busqueda (puerto SearchStrategy, core/planner/search/)
+# Search strategy (SearchStrategy port, core/planner/search/)
 # --------------------------------------------------------------------------
-# La DFS explicita (--search dfs) es el mismo algoritmo que el defecto: el
-# plan que produce es byte a byte el mismo que el de una ejecucion sin la
-# bandera.
+# The explicit DFS (--search dfs) is the same algorithm as the default: the
+# plan it produces is byte for byte the same as the one of a run without the
+# flag.
 t_search_dfs_por_defecto() {
     run --seed 1 -o "$TMP/def.txt" -d "$ROOT/examples/blocks.hpdl" \
         -p "$ROOT/examples/blocks-problem.hpdl" >/dev/null
@@ -314,7 +314,7 @@ t_search_dfs_por_defecto() {
            "los planes difieren"
     fi
 }
-# Un nombre desconocido se rechaza con la lista de estrategias y no se planifica.
+# An unknown name is rejected with the list of strategies and nothing is planned.
 t_search_desconocida() {
     local out
     out="$({ "$BIN" --search whatever -d "$ROOT/examples/blocks.hpdl" \
@@ -333,7 +333,7 @@ t_search_desconocida() {
 }
 
 # --------------------------------------------------------------------------
-# 17-21  invariantes estructurales (protegen el refactor y la limpieza)
+# 17-21  structural invariants (protect the refactor and the clean-up)
 # --------------------------------------------------------------------------
 t_includes_resueltos() {
     local bad=""
@@ -360,12 +360,12 @@ t_sin_python2() {
 }
 t_layout() {
     local missing="" d
-    # el nucleo (hexagono): todo lo que el motor necesita, sin I/O
+    # the core (hexagon): everything the engine needs, without I/O
     for d in common lang lang/goals lang/effects htn domain planner planner/search constraints unify undo \
              engine debug legacy/constraints legacy/planner; do
         [ -d "$ROOT/src/core/$d" ] || missing="$missing src/core/$d"
     done
-    # puertos y adaptadores: entrada (frontend HPDL/HDDL), salida (PlanWriter) y bindings
+    # ports and adapters: input (HPDL/HDDL frontend), output (PlanWriter) and bindings
     for d in input input/grammar input/grammar/generated input/hpdl input/hddl output bindings/python; do
         [ -d "$ROOT/src/$d" ] || missing="$missing src/$d"
     done
@@ -400,9 +400,9 @@ t_sin_bridge() {
     eq "sin restos del puente (bridge.hh, errflow, idCounter, parser_api, current_plan)" "$hits" ""
 }
 
-# Los arboles anteriores (include/, yacc/, generated/ en la raiz y el arbol
-# intermedio src/hpdl/) no deben quedar: una copia rezagada enganaria a quien
-# lea el repo.
+# The old trees (include/, yacc/, generated/ at the root and the intermediate
+# src/hpdl/) must not remain: a stale copy would mislead whoever
+# reads the repo.
 t_sin_arbol_viejo() {
     local sobra=""
     [ -e "$ROOT/include" ]   && sobra="$sobra include/"
@@ -413,7 +413,7 @@ t_sin_arbol_viejo() {
     if [ -z "$sobra" ]; then ok "sin restos de los arboles viejos (include/, yacc/, generated/, src/planner.cpp, src/hpdl/)"
     else no "sin restos de los arboles viejos (include/, yacc/, generated/, src/planner.cpp, src/hpdl/)" "siguen:$sobra"; fi
 }
-# El prefijo de paquete hpdl/ desaparece: los #include van por rol.
+# The hpdl/ package prefix disappears: #include paths go by role.
 t_sin_hpdl_anidado() {
     local hits=""
     hits="$(grep -rnE '#include "hpdl/|hpdl/parser/|hpdl/common/|hpdl/planner/' "$ROOT/src" "$ROOT/tools" "$ROOT/README.md" "$ROOT/tests/README.md" 2>/dev/null |
@@ -423,15 +423,15 @@ t_sin_hpdl_anidado() {
 }
 
 # --------------------------------------------------------------------------
-# 22  el parser versionado es reproducible con flex+bison
+# 22  the versioned parser is reproducible with flex+bison
 # --------------------------------------------------------------------------
 t_parser_reproducible() {
     if ! command -v flex >/dev/null 2>&1 || ! command -v bison >/dev/null 2>&1; then
         skip "generated/ reproducible con flex+bison" "no hay flex/bison"; return
     fi
-    # Se regenera en una copia con las MISMAS rutas relativas que usa
-    # tools/regenerate_parser.sh: bison/flex graban la ruta de salida en las
-    # directivas #line, asi que comparar contra otra ruta daria falsos fallos.
+    # It is regenerated in a copy with the SAME relative paths used by
+    # tools/regenerate_parser.sh: bison/flex record the output path in the
+    # #line directives, so comparing against another path would give false failures.
     local g="src/input/grammar"
     mkdir -p "$TMP/repo/$g/generated"
     cp -r "$ROOT/$g/parser.yy" "$ROOT/$g/lexer.ll" "$TMP/repo/$g/"
@@ -448,7 +448,7 @@ t_parser_reproducible() {
 }
 
 # --------------------------------------------------------------------------
-# 23  estandar C++23 y sin idiomas C++98 obsoletos
+# 23  C++23 standard and no obsolete C++98 idioms
 # --------------------------------------------------------------------------
 t_estandar_cpp23() {
     local std req
@@ -468,8 +468,8 @@ t_sin_idioms_cpp98() {
     eq "sin idiomas C++98 obsoletos en src/ (incluido el parser generado)" "$hits" ""
 }
 
-# La comprobacion de integridad check_key() era codigo heredado con caducidad
-# (2029-12-31 23:00 UTC): no debe volver ni el fichero ni sus funciones.
+# The integrity check check_key() was legacy code with an expiry date
+# (2029-12-31 23:00 UTC): neither the file nor its functions must come back.
 t_sin_check_key() {
     local hits
     if [ -e "$ROOT/src/core/common/check.cpp" ]; then

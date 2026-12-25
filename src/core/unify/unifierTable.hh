@@ -17,16 +17,16 @@ class UnifierTable
 {
 
     protected:
-        unifierTable utable; /**< @brief Vector de Substitutions*/
+        unifierTable utable; /**< @brief Vector of Substitutions*/
 
     public: 
 	/**
-	 * @brief Constructor por defecto.
+	 * @brief Default constructor.
 	 */
 	UnifierTable();
 
 	/**
-	 * @brief Constructor de copia.
+	 * @brief Copy constructor.
 	 */
 	UnifierTable(const UnifierTable * o);
 
@@ -36,48 +36,48 @@ class UnifierTable
         ~UnifierTable();
 
         /**
-          @brief Anade una Unifier al unificador
-          @param uni: Unifier que anadiremos al unificador
+          @brief Adds a Unifier to the unifier table
+          @param uni: Unifier that we will add to the unifier table
          */
         inline void addUnifier(Unifier * uni) {utable.push_back(uni);};
 
         /**
-           @brief iterador al primer elemento para recorrer la estructura.
+           @brief iterator to the first element to traverse the structure.
         */
         inline unifierit getUnifierBegin(void) {return utable.begin();};
 
         /**
-           @brief iterador al elemento uno pasado al �ltimo para recorrer la estructura.
+           @brief iterator one past the last element to traverse the structure.
         */
         inline unifierit getUnifierEnd(void) {return utable.end();};
 
         inline Unifier * getback(void) {Unifier * u = utable.back(); utable.pop_back(); return u;};
 
 	/**
-	 * Borra el unificador en la posici�n pos.
-	 * /param pos la posici�n a borrar
+	 * Deletes the unifier at position pos.
+	 * /param pos the position to erase
 	 */
         void erase(int pos) {unifierit i = utable.begin() + pos; Unifier * u = (*i); utable.erase(i); delete u;};
 
 	/**
-	 * Borra todos los unificadores
+	 * Deletes all the unifiers
 	 */
         void eraseAll(void);
 
         Unifier *  getUnifierAt(int pos) {unifierit i = utable.begin() + pos; return (*i);};
         
         /**
-            @brief Dado un iterador menor que el getUnifierEnd() devuelve su objeto asociado
+            @brief Given an iterator lower than getUnifierEnd() returns its associated object
         */
         inline const Unifier * getUnifier(unifierit i) {return (*i);}; 
 
         /**
-            @brief a�ade los unificadores de ut a this. Ut se queda vac�a de unificadores en el proceso.
+            @brief adds the unifiers of ut to this. Ut is left without unifiers in the process.
         */
         void addUnifiers(UnifierTable * t);
 
         /**
-            @brief Funci�n de uso interno, no llamar directamente
+            @brief Function for internal use, do not call directly
         */
         inline void clearUnifiers(void) {utable.clear();};
 
@@ -87,7 +87,7 @@ class UnifierTable
 
         inline int countUnifiers(void) {return utable.size();};
 
-	// Elimina todos los elementos de la tabla de unificaciones excepto el primero
+	// Removes every element of the unifier table except the first one
 	void cut(void);
 };
 

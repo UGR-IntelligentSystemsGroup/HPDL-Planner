@@ -1,7 +1,7 @@
 #include "core/legacy/planner/oldDecision.hh"
 
 OldDecision::OldDecision(const StackNode * st, const TaskNetwork * tn){
-    // Obtener cual es la tarea que se decidió expandir en este nodo
+    // Get which task was decided to be expanded in this node
     const Task * t;
 
     primitive = true;

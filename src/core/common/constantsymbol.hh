@@ -25,8 +25,8 @@ class ConstantSymbol: public Term
         virtual bool isConstant(void) const {return true;};
 
         /**
-          @brief Imprime una descripci�n del contenido de la constante.
-          @param ostream Flujo de salida en donde escribir. Por defecto cout.
+          @brief Prints a description of the content of the constant.
+          @param ostream Output stream to write to. cout by default.
          */
         virtual void print(ostream * os, int indent = 0) const;
 
@@ -51,17 +51,17 @@ class ConstantSymbol: public Term
 };
 
 /**
- * Comprueba si un s�mbolo de constante codifica un tp
- * @param p la clave del simbolo.
- * @return true en caso afirmativo
+ * Checks whether a constant symbol encodes a tp
+ * @param p the key of the symbol.
+ * @return true in that case
  */
 bool isTimePoint(Engine * engine, const pkey & p);
 
 /**
- * Devuelve el identificador de un time point, dada
- * una pkey.
- * @param p la clave del simbolo.
- * @return el id si la transformaci�n es correcta -1 en otro caso
+ * Returns the identifier of a time point, given
+ * a pkey.
+ * @param p the key of the symbol.
+ * @return the id if the transformation is correct, -1 otherwise
  */
 int extractTimePoint(Engine * engine, const pkey & p);
 

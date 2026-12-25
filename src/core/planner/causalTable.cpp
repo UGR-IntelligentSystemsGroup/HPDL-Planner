@@ -49,24 +49,18 @@ struct AddCRef{
     void operator()(Causal * c){
         v->push_back(c);
         cldite j = prod->find(c->getProducer());
-        //c.print(&cerr);
         if(j != prod->end())
             (*j).second->push_back(c);
     };
 };
 
 UndoCLinks * CausalTable::addCausalLinks(const Task * consumer, CLTable * t){
-    // Insertamos en los consumidos, tal cual, solo hay que copiar el vector.
-    // en cuanto a los producidos hay que añadir las nuevas referencias.
+    // We insert into consumed, as is, we only have to copy the vector.
+    // as for produced we have to add the new references.
     UndoCLinks * u = new UndoCLinks;
 
     CLTable * a = new CLTable;
 
-    //cerr << "#####################" << endl;
-    //cerr << "INSERTANDO: " << consumer << endl;
-    //consumer->printHead(&cerr);
-    //print(&cerr);
-    //cerr << "#####################" << endl;
 
     if (consumer == 0) {
         throw std::logic_error("CausalTable::addCausalLinks Null pointer");
@@ -81,7 +75,7 @@ UndoCLinks * CausalTable::addCausalLinks(const Task * consumer, CLTable * t){
     cltcite bc,ec;
     if(t){
         ec = t->end();
-        // recorremos los vínculos causales que no forman parte del timeline
+        // we walk the causal links that are not part of the timeline
         for(bc=t->begin();bc!=ec;bc++){
             if(invConsumed.find((*bc)->getLiteral()->getId()) == invConsumed.end()){
                 invConsumed.insert(make_pair((*bc)->getLiteral()->getId(),new CLTable));
@@ -90,17 +84,6 @@ UndoCLinks * CausalTable::addCausalLinks(const Task * consumer, CLTable * t){
         }
     }
 
-    //print(&cerr);
-//    try {
-//        checkConsistency();
-//    }
-//    catch(std::exception & e){
-//        cerr << e.what() << endl;
-//        cerr << "INSERTANDO" << endl;
-//        consumer->printHead(&cerr);
-//        print(&cerr);
-//        abort();
-//    }
     return u;
 };
 
@@ -108,10 +91,6 @@ bool CausalTable::eraseCausalLinks(const Task * consumer){
     bool error = false;
 
 
-    //cerr << "BORRANDO: " << consumer << endl;
-    //consumer->printHead(&cerr);
-    //print(&cerr);
-    //cerr << "#####################" << endl;
 
     cldite i, k;
     cltite j, je;
@@ -122,9 +101,9 @@ bool CausalTable::eraseCausalLinks(const Task * consumer){
     bool encontrado;
     const LiteralEffect * l;
 
-    // Recorremos los vínculos causales consumidos. Se buscan
-    // las tareas que los producen, y se elimina el vínculo
-    // causal de su tabla hash.
+    // We walk the consumed causal links. The tasks that produce
+    // them are looked up, and the causal link is removed
+    // from its hash table.
     i = consumed.find(consumer);
     if(i != consumed.end()){
         je = (*i).second->end();
@@ -133,9 +112,9 @@ bool CausalTable::eraseCausalLinks(const Task * consumer){
             tp = (const Task *) ptr->getProducer();
             k = produced.find(tp);
             if (k != produced.end()) {
-                // ya he capturado la tarea que produce el
-                // vínculo. Ahora hay que buscar en su vector
-                // asociado el vínculo causal y borrarlo.
+                // I have already captured the task that produces the
+                // link. Now we have to look in its associated vector
+                // for the causal link and delete it.
                 te = (*k).second->end();
                 t = (*k).second->begin();
                 encontrado = false;
@@ -152,14 +131,14 @@ bool CausalTable::eraseCausalLinks(const Task * consumer){
                 }
             } // if produced
 
-            // Lo mismo con la tabla que tiene como índice
-            // el literal consumido.
+            // The same with the table indexed by
+            // the consumed literal.
             l = (const LiteralEffect *) ptr->getLiteral();
             kk = invConsumed.find(l->getId());
             if (kk != invConsumed.end()) {
-                // Tengo el vínculo. Ahora buscar el vínculo causal
-                // asociado a la tarea que estamos eliminando y
-                // borrarlo.
+                // I have the link. Now look for the causal link
+                // associated to the task we are eliminating and
+                // delete it.
                 te = (*kk).second->end();
                 t = (*kk).second->begin();
                 encontrado = false;
@@ -175,8 +154,8 @@ bool CausalTable::eraseCausalLinks(const Task * consumer){
                     throw std::logic_error("CausalTable::eraseCausalLinks (2) Causal Link structure is inconsistent!");
                 }
             } // if invConsumed
-        } // del for
-    } // del if
+        } // end of the for
+    } // end of the if
     else {
         error = true;
     }
@@ -193,10 +172,6 @@ bool CausalTable::eraseCausalLinks(const Task * consumer){
     i = produced.find(consumer);
     if (i != produced.end()){
         if(!((*i).second->empty())){
-            //cerr << "BORRANDO: " <<  consumer << endl;
-            //consumer->printHead(&cerr);
-            //printProduced(&cerr,consumer);
-            //cerr << "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@" <<endl;
             throw std::logic_error("CausalTable::eraseCausalLinks: (3) Causal Link structure is inconsistent!");
         }
         delete (*i).second;
@@ -205,19 +180,6 @@ bool CausalTable::eraseCausalLinks(const Task * consumer){
     else {
         error = true;
     }
-    //cerr << "................................" << endl;
-    //printConsumed(&cerr,consumer);
-    //print(&cerr);
-//    try {
-//        checkConsistency();
-//    }
-//    catch(std::exception & e){
-//        cerr << e.what() << endl;
-//        cerr << "BORRANDO" << endl;
-//        consumer->printHead(&cerr);
-//        print(&cerr);
-//        abort();
-//    }
 
     return error;
 };
@@ -256,7 +218,6 @@ void CausalTable::plot(ostream * os) const{
         if(!(*i).second->empty()){
             c = (*i).second->front();
             t = c->getConsumer();
-            //cerr << t << endl;
             if(t->isPrimitiveTask())
                 *os << "n" << t << "[label=\"" << t->getName() << "\",color=green,shape=box]" << endl;
             else 
@@ -357,12 +318,11 @@ void CausalTable::checkConsistency(void) const {
     bool found;
     std::ostringstream buffer;
 
-    // mirar que no haya punteros a null
-    // y que todos los producidos sean consumidos
+    // check that there are no null pointers
+    // and that all produced are consumed
     i = produced.begin();
     e = produced.end();
     while(i!=e){
-        //if ((*i).first == 0) throw std::logic_error("CausalTable::checkConsistency (1) Null pointer");
         je = (*i).second->end();
         for(j = (*i).second->begin(); j != je; j++) {
             (*j)->checkConsistency();
@@ -383,8 +343,8 @@ void CausalTable::checkConsistency(void) const {
         i++;
     }
 
-    // mirar que no haya punteros a null
-    // y que todos los consumidos sean producidos 
+    // check that there are no null pointers
+    // and that all consumed are produced 
     i = consumed.begin();
     e = consumed.end();
     while(i!=e){
@@ -411,7 +371,7 @@ void CausalTable::checkConsistency(void) const {
         i++;
     }
 
-    // chequear la estructura inversa
+    // check the inverse structure
     cclid_ite ii, ie;
     ii = invConsumed.begin();
     ie = invConsumed.end();

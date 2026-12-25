@@ -24,15 +24,15 @@ using namespace std;
 #define NUM_MAX_AXIOMS 100000
 #define DELIM "@"
 
-// API de lectura/escritura del dominio cargado en la sesion. Procede de las
-// funciones sueltas de src/core/engine/engineDomain.cpp, que operaban sobre las
-// globales domain_interface / termtable; ahora son metodos de Engine.
+// Read/write API of the domain loaded in the session. It comes from the
+// loose functions of src/core/engine/engineDomain.cpp, which operated on the
+// globals domain_interface / termtable; now they are Engine methods.
 
 /**************************************************************
-******************* Funciones de Lectura **********************
+******************* Reading Functions *************************
 ***************************************************************/
 
-// Devolvemos el nombre del dominio
+// We return the name of the domain
 const char * Engine::getName(void) {
 
     if (domain->loaded)
@@ -42,27 +42,27 @@ const char * Engine::getName(void) {
 
 }
 
-// Devolvemos una cadena de texto con informacion de los tipos, de la forma
-// "id:nombre_tipo"
+// We return a text string with information about the types, in the form
+// "id:type_name"
 const char * Engine::getTypes(void) {
-    //Valor devuelto
+    //Returned value
     scratch = "";
 
-    //Iteradores
+    //Iterators
     typetablecit b, e;
-    //Variable temporal para guardar IDs
+    //Temporary variable to store IDs
     char id[NUM_MAX_TYPES]="";
 
-    // Esperamos a que el dominio este cargado
+    // We wait until the domain is loaded
     while(!domain->loaded);
 
-    // Obtenemos el apuntador a la ultima tarea
+    // We get the pointer to the last task
     e = domain->getEndType();
 
-    // Recorremos todas las tareas
+    // We walk all the tasks
     for(b=domain->getBeginType();b!=e;b++) {
-        // Obtenemos los IDs en forma de string
-        //Convertimos el id a cadena con snprintf (equivalente a gcvt)
+        // We obtain the IDs as a string
+        //We convert the id to a string with snprintf (equivalent to gcvt)
         snprintf(id, sizeof id, "%.*g", NUM_MAX_TYPES, (double)((int)(*b)->getId()));
 
         scratch = scratch + id;
@@ -75,29 +75,29 @@ const char * Engine::getTypes(void) {
 
 }
 
-// Devolvemos una cadena de texto con informacion de los tipos raiz, de la forma
-// "id:nombre_tipo"
+// We return a text string with information about the root types, in the form
+// "id:type_name"
 const char * Engine::getRootTypes(void) {
-    //Valor devuelto
+    //Returned value
     scratch = "";
 
-    //Iteradores
+    //Iterators
     typetablecit b, e;
-    //Variable temporal para guardar IDs
+    //Temporary variable to store IDs
     char id[NUM_MAX_TYPES]="";
 
-    // Esperamos a que el dominio este cargado
+    // We wait until the domain is loaded
     while(!domain->loaded);
 
-    // Obtenemos el apuntador a la ultima tarea
+    // We get the pointer to the last task
     e = domain->getEndType();
 
-    // Recorremos todas las tareas
+    // We walk all the tasks
     for(b=domain->getBeginType();b!=e;b++) {
 
         if((*b)->isRoot()) {
-            // Obtenemos los IDs en forma de string
-            //Convertimos el id a cadena con snprintf (equivalente a gcvt)
+            // We obtain the IDs as a string
+            //We convert the id to a string with snprintf (equivalent to gcvt)
             snprintf(id, sizeof id, "%.*g", NUM_MAX_TYPES, (double)((int)(*b)->getId()));
 
             scratch = scratch + id;
@@ -108,30 +108,30 @@ const char * Engine::getRootTypes(void) {
     return scratch.c_str();
 }
 
-// Devolvemos una cadena de texto con informacion de los tipos raiz, de la forma
-// "id:nombre_tipo"
+// We return a text string with information about the root types, in the form
+// "id:type_name"
 const char * Engine::getChildsOfType(int ParentId) {
     bool isChild = false;
-    //Valor devuelto
+    //Returned value
     scratch = "";
 
-    //Iteradores
+    //Iterators
     typetablecit b, e;
     vector< Type * >::const_iterator pb, pe;
 
-    //Variable temporal para guardar IDs
+    //Temporary variable to store IDs
     char id[NUM_MAX_TYPES]="";
 
-    // Esperamos a que el dominio este cargado
+    // We wait until the domain is loaded
     while(!domain->loaded);
 
-    // Obtenemos el apuntador a la ultima tarea
+    // We get the pointer to the last task
     e = domain->getEndType();
 
-    // Recorremos todas las tareas
+    // We walk all the tasks
     for(b=domain->getBeginType();b!=e;b++) {
 
-        // Buscamos entre todos los padres del tipo si esta el padre buscado
+        // We look among all the parents of the type for the sought parent
         isChild = false;
         pe = (*b)->getParentsEnd();
         for(pb=(*b)->getParentsBegin();pb!=pe;pb++) {
@@ -140,8 +140,8 @@ const char * Engine::getChildsOfType(int ParentId) {
         }
 
         if(isChild) {
-            // Obtenemos los IDs en forma de string
-            //Convertimos el id a cadena con snprintf (equivalente a gcvt)
+            // We obtain the IDs as a string
+            //We convert the id to a string with snprintf (equivalent to gcvt)
             snprintf(id, sizeof id, "%.*g", NUM_MAX_TYPES, (double)((int)(*b)->getId()));
 
             scratch = scratch + id;
@@ -152,26 +152,26 @@ const char * Engine::getChildsOfType(int ParentId) {
     return scratch.c_str();
 }
 
-// Devolvemos las constantes
+// We return the constants
 const char * Engine::getConstants(void) {
-    //Valor devuelto
+    //Returned value
     scratch = "";
-    //Iteradores
+    //Iterators
     constablecit b, e;
 
-    //Variable temporal para guardar IDs
+    //Temporary variable to store IDs
     char id[NUM_MAX_TYPES]="";
 
-    // Esperamos a que el dominio este cargado
+    // We wait until the domain is loaded
     while(!domain->loaded);
 
-    // Obtenemos el apuntador a la ultima tarea
+    // We get the pointer to the last task
     e = termtable->constants.end();
 
-    // Recorremos todas las tareas
+    // We walk all the tasks
     for(b=termtable->constants.begin();b!=e;b++){
-        // Obtenemos los IDs en forma de string
-        //Convertimos el id a cadena con snprintf (equivalente a gcvt)
+        // We obtain the IDs as a string
+        //We convert the id to a string with snprintf (equivalent to gcvt)
         snprintf(id, sizeof id, "%.*g", NUM_MAX_TYPES, (double)((int)(*b)->getId()));
         scratch = scratch + id;
         scratch = scratch + DELIM; // Separador
@@ -180,10 +180,10 @@ const char * Engine::getConstants(void) {
     return scratch.c_str();
 }
 
-// Devolvemos una cadena de texto con informacion de los tipos raiz, de la forma
-// "id:nombre_tipo"
+// We return a text string with information about the root types, in the form
+// "id:type_name"
 const char * Engine::getTermName(int tid) {
-    //Valor devuelto
+    //Returned value
     scratch = "";
 
     Term *t = termtable->getTerm(tid);
@@ -193,22 +193,22 @@ const char * Engine::getTermName(int tid) {
     return scratch.c_str();
 }
 
-// Devolvemos una cadena de texto con informacion de los tipos raiz, de la forma
-// "id:nombre_tipo"
+// We return a text string with information about the root types, in the form
+// "id:type_name"
 bool Engine::isFunction(int pid) {
     bool value = false;
 
-    //Iteradores
+    //Iterators
     literaltablecit b, e;
     keylistcit  pb, pe;
 
-    // Esperamos a que el dominio este cargado
+    // We wait until the domain is loaded
     while(!domain->loaded);
 
-    // Obtenemos el apuntador al ultimo elemento
+    // We get the pointer to the last element
         e = domain->getEndLiteral();
 
-    // Recorremos todas las tareas
+    // We walk all the tasks
     for(b=domain->getBeginLiteral();e!=b;b++){
 
         if(!(*b).second->isFunction()) {
@@ -220,23 +220,23 @@ bool Engine::isFunction(int pid) {
     return value;
 }
 
-// Devolvemos una cadena de texto con informacion de los tipos raiz, de la forma
-// "id:nombre_tipo"
+// We return a text string with information about the root types, in the form
+// "id:type_name"
 const char * Engine::getLiteralName(int pid) {
-    //Valor devuelto
+    //Returned value
     scratch = "";
 
-    //Iteradores
+    //Iterators
     literaltablecit b, e;
     keylistcit  pb, pe;
 
-    // Esperamos a que el dominio este cargado
+    // We wait until the domain is loaded
     while(!domain->loaded);
 
-    // Obtenemos el apuntador al ultimo elemento
+    // We get the pointer to the last element
         e = domain->getEndLiteral();
 
-    // Recorremos todas las tareas
+    // We walk all the tasks
     for(b=domain->getBeginLiteral();e!=b;b++){
         if((int)(*b).second->getId() == pid) {
             scratch = scratch + (*b).second->getName();
@@ -245,30 +245,30 @@ const char * Engine::getLiteralName(int pid) {
     return scratch.c_str();
 }
 
-// Devolvemos una cadena de texto con informacion de los tipos raiz, de la forma
-// "id:nombre_tipo"
+// We return a text string with information about the root types, in the form
+// "id:type_name"
 const char * Engine::getLiteralArgsList(int pid) {
     bool first;
 
-    //Valor devuelto
+    //Returned value
     scratch = "";
 
-    //Iteradores
+    //Iterators
     literaltablecit b, e;
     keylistcit  pb, pe;
 
-    //Variable temporal para guardar IDs
+    //Temporary variable to store IDs
     char id[NUM_MAX_PREDICATES]="";
-    // Esperamos a que el dominio este cargado
+    // We wait until the domain is loaded
     while(!domain->loaded);
 
-    // Obtenemos el apuntador al ultimo elemento
+    // We get the pointer to the last element
         e = domain->getEndLiteral();
 
-    // Recorremos todas las tareas
+    // We walk all the tasks
     for(b=domain->getBeginLiteral();e!=b;b++){
         if((int)(*b).second->getId() == pid) {
-            // Agregamos los argumentos del predicado
+            // We add the arguments of the predicate
             first = true;
             pe = (*b).second->endp();
             for(pb=(*b).second->beginp();pb!=pe;pb++) {
@@ -286,29 +286,29 @@ const char * Engine::getLiteralArgsList(int pid) {
     return scratch.c_str();
 }
 
-// Devolvemos una cadena de texto con informacion de los tipos raiz, de la forma
-// "id:nombre_tipo"
+// We return a text string with information about the root types, in the form
+// "id:type_name"
 const char * Engine::getLiterals(void) {
-    //Valor devuelto
+    //Returned value
     scratch = "";
 
-    //Iteradores
+    //Iterators
     literaltablecit b, e;
     keylistcit  pb, pe;
 
-    //Variable temporal para guardar IDs
+    //Temporary variable to store IDs
     char id[NUM_MAX_PREDICATES]="";
 
-    // Esperamos a que el dominio este cargado
+    // We wait until the domain is loaded
     while(!domain->loaded);
 
-    // Obtenemos el apuntador al ultimo elemento
+    // We get the pointer to the last element
         e = domain->getEndLiteral();
 
-    // Recorremos todas las tareas
+    // We walk all the tasks
     for(b=domain->getBeginLiteral();e!=b;b++){
-        // Obtenemos los IDs en forma de string
-        //Convertimos el id a cadena con snprintf (equivalente a gcvt)
+        // We obtain the IDs as a string
+        //We convert the id to a string with snprintf (equivalent to gcvt)
         snprintf(id, sizeof id, "%.*g", NUM_MAX_PREDICATES, (double)((int)(*b).second->getId()));
         scratch = scratch + id;
         scratch = scratch + DELIM;
@@ -317,37 +317,37 @@ const char * Engine::getLiterals(void) {
     return scratch.c_str();
 }
 
-// Devolvemos una cadena de texto con informacion de los tipos raiz, de la forma
-// "id:nombre_tipo"
+// We return a text string with information about the root types, in the form
+// "id:type_name"
 const char * Engine::getPredicates(void) {
-    //Valor devuelto
+    //Returned value
     scratch = "";
 
-    //Iteradores
+    //Iterators
     literaltablecit b, e;
     keylistcit  pb, pe;
 
-    //Variable temporal para guardar IDs
+    //Temporary variable to store IDs
     char id[NUM_MAX_PREDICATES]="";
 
-    // Esperamos a que el dominio este cargado
+    // We wait until the domain is loaded
     while(!domain->loaded);
 
-    // Obtenemos el apuntador al ultimo elemento
+    // We get the pointer to the last element
         e = domain->getEndLiteral();
 
-    // Recorremos todas las tareas
+    // We walk all the tasks
     for(b=domain->getBeginLiteral();e!=b;b++){
 
         if(!(*b).second->isFunction()) {
-            // Obtenemos los IDs en forma de string
-            //Convertimos el id a cadena con snprintf (equivalente a gcvt)
+            // We obtain the IDs as a string
+            //We convert the id to a string with snprintf (equivalent to gcvt)
             snprintf(id, sizeof id, "%.*g", NUM_MAX_PREDICATES, (double)((int)(*b).second->getId()));
 
             scratch = scratch + id;
             scratch = scratch + DELIM; // Separador
 
-            // Fin de los parametros y por consiguiente de este predicado
+            // End of the parameters and therefore of this predicate
             scratch = scratch + DELIM;
 
         }
@@ -355,27 +355,27 @@ const char * Engine::getPredicates(void) {
     return scratch.c_str();
 }
 
-// Devolvemos una cadena de texto con informacion de los tipos raiz, de la forma
-// "id:nombre_tipo"
+// We return a text string with information about the root types, in the form
+// "id:type_name"
 const char * Engine::getAxioms(void) {
-    //Valor devuelto
+    //Returned value
     scratch = "";
 
-    //Iteradores
+    //Iterators
     axiomtablecit  b, e;
-    //Variable temporal para guardar IDs
+    //Temporary variable to store IDs
     char id[NUM_MAX_AXIOMS]="";
 
-    // Esperamos a que el dominio este cargado
+    // We wait until the domain is loaded
     while(!domain->loaded);
 
-    // Obtenemos el apuntador al ultimo elemento
+    // We get the pointer to the last element
         e = domain->getEndAxiom();
 
-    // Recorremos todas las tareas
+    // We walk all the tasks
     for(b=domain->getBeginAxiom();e!=b;b++){
-            // Obtenemos los IDs en forma de string
-            //Convertimos el id a cadena con snprintf (equivalente a gcvt)
+            // We obtain the IDs as a string
+            //We convert the id to a string with snprintf (equivalent to gcvt)
             snprintf(id, sizeof id, "%.*g", NUM_MAX_AXIOMS, (double)((int)(*b).second->getId()));
             scratch = scratch + id;
             scratch = scratch + DELIM;
@@ -384,23 +384,23 @@ const char * Engine::getAxioms(void) {
     return scratch.c_str();
 }
 
-// Devolvemos una cadena de texto con informacion de los tipos raiz, de la forma
-// "id:nombre_tipo"
+// We return a text string with information about the root types, in the form
+// "id:type_name"
 const char * Engine::getAxiomName(int pid) {
-    //Valor devuelto
+    //Returned value
     scratch = "";
 
-    //Iteradores
+    //Iterators
     axiomtablecit b, e;
     keylistcit  pb, pe;
 
-    // Esperamos a que el dominio este cargado
+    // We wait until the domain is loaded
     while(!domain->loaded);
 
-    // Obtenemos el apuntador al ultimo elemento
+    // We get the pointer to the last element
         e = domain->getEndAxiom();
 
-    // Recorremos todas las tareas
+    // We walk all the tasks
     for(b=domain->getBeginAxiom();e!=b;b++){
         if((int)(*b).second->getId() == pid) {
             scratch = scratch + (*b).second->getName();
@@ -409,30 +409,30 @@ const char * Engine::getAxiomName(int pid) {
     return scratch.c_str();
 }
 
-// Devolvemos una cadena de texto con informacion de los tipos raiz, de la forma
-// "id:nombre_tipo"
+// We return a text string with information about the root types, in the form
+// "id:type_name"
 const char * Engine::getAxiomArgsList(int pid) {
     bool first;
 
-    //Valor devuelto
+    //Returned value
     scratch = "";
 
-    //Iteradores
+    //Iterators
     axiomtablecit b, e;
     keylistcit  pb, pe;
 
-    //Variable temporal para guardar IDs
+    //Temporary variable to store IDs
     char id[NUM_MAX_PREDICATES]="";
-    // Esperamos a que el dominio este cargado
+    // We wait until the domain is loaded
     while(!domain->loaded);
 
-    // Obtenemos el apuntador al ultimo elemento
+    // We get the pointer to the last element
         e = domain->getEndAxiom();
 
-    // Recorremos todas las tareas
+    // We walk all the tasks
     for(b=domain->getBeginAxiom();e!=b;b++){
         if((int)(*b).second->getId() == pid) {
-            // Agregamos los argumentos del predicado
+            // We add the arguments of the predicate
             first = true;
             pe = (*b).second->endp();
             for(pb=(*b).second->beginp();pb!=pe;pb++) {
@@ -450,29 +450,29 @@ const char * Engine::getAxiomArgsList(int pid) {
     return scratch.c_str();
 }
 
-// Devolvemos una cadena de texto con informacion de los tipos raiz, de la forma
-// "id:nombre_tipo"
+// We return a text string with information about the root types, in the form
+// "id:type_name"
 const char * Engine::getFunctions(void) {
-    //Valor devuelto
+    //Returned value
     scratch = "";
 
-    //Iteradores
+    //Iterators
     literaltablecit b, e;
-    //Variable temporal para guardar IDs
+    //Temporary variable to store IDs
     char id[NUM_MAX_PREDICATES]="";
 
-    // Esperamos a que el dominio este cargado
+    // We wait until the domain is loaded
     while(!domain->loaded);
 
-    // Obtenemos el apuntador al ultimo elemento
+    // We get the pointer to the last element
         e = domain->getEndLiteral();
 
-    // Recorremos todas las tareas
+    // We walk all the tasks
     for(b=domain->getBeginLiteral();e!=b;b++){
 
         if((*b).second->isFunction()) {
-            // Obtenemos los IDs en forma de string
-            //Convertimos el id a cadena con snprintf (equivalente a gcvt)
+            // We obtain the IDs as a string
+            //We convert the id to a string with snprintf (equivalent to gcvt)
             snprintf(id, sizeof id, "%.*g", NUM_MAX_PREDICATES, (double)((int)(*b).second->getId()));
 
             scratch = scratch + id;
@@ -483,22 +483,22 @@ const char * Engine::getFunctions(void) {
     return scratch.c_str();
 }
 
-// Devolvemos una cadena de texto con informacion de las tareas, de la forma
-// "id:meta_id:nombre_tarea"
+// We return a text string with information about the tasks, in the form
+// "id:meta_id:task_name"
 const char * Engine::getTaskName(int tid, int mid) {
-    //Valor devuelto
+    //Returned value
     scratch = "";
 
-    //Iteradores
+    //Iterators
     tasktablecit b, e;
 
-    // Esperamos a que el dominio este cargado
+    // We wait until the domain is loaded
     while(!domain->loaded);
 
-    // Obtenemos el apuntador a la ultima tarea
+    // We get the pointer to the last task
     e = domain->getEndTask();
 
-    // Recorremos todas las tareas
+    // We walk all the tasks
     for(b=domain->getBeginTask();b!=e;b++) {
 
         if ((*b).second->getId() == tid && (*b).second->getMetaId() == mid)
@@ -510,20 +510,20 @@ const char * Engine::getTaskName(int tid, int mid) {
 
 }
 
-// Devolvemos una cadena de texto con informacion de las tareas, de la forma
-// "id:meta_id:nombre_tarea"
+// We return a text string with information about the tasks, in the form
+// "id:meta_id:task_name"
 bool Engine::existsTask(int tid, int mid) {
-    //Iteradores
+    //Iterators
     tasktablecit b, e;
 
-    // Esperamos a que el dominio este cargado
+    // We wait until the domain is loaded
     while(!domain->loaded);
 
-    // Obtenemos el apuntador a la ultima tarea
+    // We get the pointer to the last task
     e = domain->getEndTask();
 
     bool value = false;
-    // Recorremos todas las tareas
+    // We walk all the tasks
     for(b=domain->getBeginTask();b!=e;b++) {
 
         if ((*b).second->getId() == tid && (*b).second->getMetaId() == mid)
@@ -535,28 +535,28 @@ bool Engine::existsTask(int tid, int mid) {
 
 }
 
-// Devolvemos una cadena de texto con informacion de las tareas, de la forma
-// "id:meta_id:nombre_tarea"
+// We return a text string with information about the tasks, in the form
+// "id:meta_id:task_name"
 const char * Engine::getTasksNames(void) {
-    //Valor devuelto
+    //Returned value
     scratch = "";
 
-    //Iteradores
+    //Iterators
     tasktablecit b, e;
-    //Variable temporal para guardar IDs
+    //Temporary variable to store IDs
     char id[NUM_MAX_TASK]="";
     char metaid[NUM_MAX_TASK]="";
 
-    // Esperamos a que el dominio este cargado
+    // We wait until the domain is loaded
     while(!domain->loaded);
 
-    // Obtenemos el apuntador a la ultima tarea
+    // We get the pointer to the last task
     e = domain->getEndTask();
 
-    // Recorremos todas las tareas
+    // We walk all the tasks
     for(b=domain->getBeginTask();b!=e;b++) {
-        // Obtenemos los IDs en forma de string
-        //Convertimos el id a cadena con snprintf (equivalente a gcvt)
+        // We obtain the IDs as a string
+        //We convert the id to a string with snprintf (equivalent to gcvt)
         snprintf(id, sizeof id, "%.*g", NUM_MAX_TASK, (double)((int)(*b).second->getId()));
         snprintf(metaid, sizeof metaid, "%.*g", NUM_MAX_TASK, (double)((int)(*b).second->getMetaId()));
 
@@ -572,7 +572,7 @@ const char * Engine::getTasksNames(void) {
 
 }
 
-//Devolvemos verdadero si la tarea es compuesta y false en caso contrario
+//We return true if the task is compound and false otherwise
 bool Engine::isCompoundTask(int id, int metaid) {
 
     const Task * t = domain->getTaskMetaID(id, metaid);
@@ -584,32 +584,32 @@ bool Engine::isCompoundTask(int id, int metaid) {
 
 }
 
-//Nos da la lista de precondiciones del metodo
+//Gives the list of preconditions of the method
 const char * Engine::getMethodName(int id, int metaid, int m_metaid) {
-    //Resultado
+    //Result
     scratch = "";
 
-    //Iteradores
+    //Iterators
     methodcit b, e;
     tasklistcit tb, te;
 
     const Task * t = domain->getTaskMetaID(id, metaid);
 
     if((*t).isPrimitiveTask()) {
-        // Si no es una tarea primitiva no tiene precondiciones
+        // If it is not a primitive task it has no preconditions
         scratch = "";
     }
     else {
-        // Obtenemos el metodo compuesto
+        // We get the compound method
         const CompoundTask * t = (const CompoundTask *) domain->getTaskMetaID(id, metaid);
 
-        // Obtenemos los apuntadores al primer y al ultimo metodo para recorrerlos
+        // We get the pointers to the first and last method to walk them
         b=t->getBeginMethod();
         e = t->getEndMethod();
 
         while((*b)->getMetaId() != m_metaid && b!=e) b++;
 
-        // Hemos encontrado el m\u00e9todo buscado
+        // We have found the sought method
         if((*b)->getMetaId() == m_metaid)
             scratch = scratch + (*b)->getName();
     }
@@ -617,15 +617,15 @@ const char * Engine::getMethodName(int id, int metaid, int m_metaid) {
 
 }
 
-//Nos devuelve la lista de metodos asociados a la tarea compuesta
+//Gives the list of methods associated to the compound task
 const char * Engine::getMethodsFromCompoundTask(int id, int metaid) {
-    //Resultado
+    //Result
     scratch = "";
 
-    //Iteradores
+    //Iterators
     methodcit b, e;
 
-    //Variable temporal para guardar IDs
+    //Temporary variable to store IDs
     char t_id[NUM_MAX_TASK]="";
     char t_metaid[NUM_MAX_TASK]="";
     char m_metaid[NUM_MAX_TASK]="";
@@ -633,21 +633,21 @@ const char * Engine::getMethodsFromCompoundTask(int id, int metaid) {
     const Task * t = domain->getTaskMetaID(id, metaid);
 
     if((*t).isPrimitiveTask()) {
-        // Si no es una tarea primitiva no tiene precondiciones
+        // If it is not a primitive task it has no preconditions
         return "";
     }
     else {
 
-        // Obtenemos el metodo compuesto
+        // We get the compound method
         const CompoundTask * t = (const CompoundTask *) domain->getTaskMetaID(id, metaid);
 
-        // Obtenemos el apuntador al ultimo methodo
+        // We get the pointer to the last method
         e = t->getEndMethod();
 
-        // Recorremos todos los metodos
+        // We walk all the methods
         for(b=t->getBeginMethod();b!=e;b++) {
-            // Obtenemos los IDs en forma de string
-            //Convertimos el id a cadena con snprintf (equivalente a gcvt)
+            // We obtain the IDs as a string
+            //We convert the id to a string with snprintf (equivalent to gcvt)
 
             // metaid
             snprintf(t_id, sizeof t_id, "%.*g", NUM_MAX_TASK, (double)(id));
@@ -666,34 +666,34 @@ const char * Engine::getMethodsFromCompoundTask(int id, int metaid) {
     }
 }
 
-//Nos devuelve la lista de tareas asociada al metodo
+//Gives the list of tasks associated to the method
 const char * Engine::getTaskListFromMethod(int id, int metaid, int m_metaid) {
-    //Resultado
+    //Result
     scratch = "";
 
-    //Iteradores
+    //Iterators
     methodcit b, e;
     tasklistcit tb, te;
 
-    //Variable temporal para guardar IDs
+    //Temporary variable to store IDs
     char t_id[NUM_MAX_TASK]="";
     char t_metaid[NUM_MAX_TASK]="";
 
-    //Vector unificaciones (no se usa pero es necesario)
+    //Unification vector (it is not used but it is necessary)
     vector<VUndo * > * u = new vector<VUndo*>;
 
     const Task * t = domain->getTaskMetaID(id, metaid);
     Task * t2;
 
     if((*t).isPrimitiveTask()) {
-        // Si no es una tarea primitiva no tiene precondiciones
+        // If it is not a primitive task it has no preconditions
         scratch = "";
     }
     else {
-        // Obtenemos el metodo compuesto
+        // We get the compound method
         const CompoundTask * t = (const CompoundTask *) domain->getTaskMetaID(id, metaid);
 
-        // Obtenemos los apuntadores al primer y al ultimo metodo para recorrerlos
+        // We get the pointers to the first and last method to walk them
         b=t->getBeginMethod();
         e = t->getEndMethod();
 
@@ -701,34 +701,34 @@ const char * Engine::getTaskListFromMethod(int id, int metaid, int m_metaid) {
             b++;
         }
 
-        // Hemos encontrado el metodo buscado
+        // We have found the sought method
         if((*b)->getMetaId() == m_metaid) {
 
-            //Obtenemos la red de tareas asociadas
+            //We get the associated task network
             TaskNetwork * tn = (*b)->getTaskNetwork();
 
-            // Obtenemos el apuntador a la ultima tarea de la red
+            // We get the pointer to the last task of the network
             te = tn->getEndTask();
-            // Recorremos todas las tareas de la red
+            // We walk all the tasks of the network
             for(tb=tn->getBeginTask();tb!=te;tb++) {
-                // Obtenemos los IDs en forma de string
-                //Convertimos el id a cadena con snprintf (equivalente a gcvt)
+                // We obtain the IDs as a string
+                //We convert the id to a string with snprintf (equivalent to gcvt)
 
-                    // Obtenemos la cabecera de la tarea de la red de tareas
+                    // We get the header of the task of the task network
                     TaskHeader * th = new TaskHeader(this, (const TaskHeader*) *tb);
 
-                    // Comprobamos que no sea un inline
+                    // We check that it is not an inline
                     if(strcmp(th->getName(),":inline")!=0) {
 
-                        // Hacemos una unificacion de la cabecera con las tareas del dominio
-                        //para obtener la tarea a la que refiere la cabecera
+                        // We unify the header with the domain tasks
+                        //to obtain the task the header refers to
                         vector<Task *>* tv = domain->getUnifyTask(th, u);
 
-                        //Como solo puede referir a una obtenemos la primera tarea del
-                        //vector de unificaciones posibles devuelto por el algoritmo de unificacion del dominio
+                        //As it can only refer to one, we take the first task of the
+                        //vector of possible unifications returned by the domain unification algorithm
                         t2 = (*tv)[0];
 
-                        //Concatenamos a la solucion la tarea obtenida de la forma 'id:metaid:nombretarea'
+                        //We append the obtained task to the solution in the form 'id:metaid:taskname'
                         snprintf(t_id, sizeof t_id, "%.*g", NUM_MAX_TASK, (double)((int)(*t2).getId()));
                         snprintf(t_metaid, sizeof t_metaid, "%.*g", NUM_MAX_TASK, (double)((int)(*t2).getMetaId()));
                         scratch = scratch + t_id;
@@ -747,30 +747,30 @@ const char * Engine::getTaskListFromMethod(int id, int metaid, int m_metaid) {
         return scratch.c_str();
 }
 
-//Nos da la lista de precondiciones de la tarea primitiva
+//Gives the list of preconditions of the primitive task
 const char * Engine::getPreconditionsFromTask(int id, int metaid) {
-    //Resultado
+    //Result
     scratch = "";
 
-    //Variable temporal para guardar IDs
+    //Temporary variable to store IDs
     char cid[NUM_MAX_TASK]="";
     char cmetaid[NUM_MAX_TASK]="";
 
     const Task * t = domain->getTaskMetaID(id, metaid);
 
     if(!(*t).isPrimitiveTask()) {
-        // Si es una tarea primitiva no tiene metodos asociados
+        // If it is a primitive task it has no associated methods
         return "";
     }
     else {
 
-        // Obtenemos el metodo compuesto
+        // We get the compound method
         PrimitiveTask * t = (PrimitiveTask *) domain->getTaskMetaID(id, metaid);
 
         Goal * g = t->getPrecondition();
 
-        // Obtenemos los IDs en forma de string
-        //Convertimos el id a cadena con snprintf (equivalente a gcvt)
+        // We obtain the IDs as a string
+        //We convert the id to a string with snprintf (equivalent to gcvt)
         snprintf(cid, sizeof cid, "%.*g", NUM_MAX_TASK, (double)(id));
         snprintf(cmetaid, sizeof cmetaid, "%.*g", NUM_MAX_TASK, (double)(metaid));
 
@@ -790,30 +790,30 @@ const char * Engine::getPreconditionsFromTask(int id, int metaid) {
 
 }
 
-//Nos da la lista de efectos de la tarea primitiva
+//Gives the list of effects of the primitive task
 const char * Engine::getEffectsFromTask(int id, int metaid) {
-    //Resultado
+    //Result
     scratch = "";
 
-    //Variable temporal para guardar IDs
+    //Temporary variable to store IDs
     char cid[NUM_MAX_TASK]="";
     char cmetaid[NUM_MAX_TASK]="";
 
     const Task * t = domain->getTaskMetaID(id, metaid);
 
     if(!(*t).isPrimitiveTask()) {
-        // Si es una tarea primitiva no tiene metodos asociados
+        // If it is a primitive task it has no associated methods
         return "";
     }
     else {
 
-        // Obtenemos el metodo compuesto
+        // We get the compound method
         PrimitiveTask * t = (PrimitiveTask *) domain->getTaskMetaID(id, metaid);
 
         const Effect * e = t->getEffect();
 
-        // Obtenemos los IDs en forma de string
-        //Convertimos el id a cadena con snprintf (equivalente a gcvt)
+        // We obtain the IDs as a string
+        //We convert the id to a string with snprintf (equivalent to gcvt)
         snprintf(cid, sizeof cid, "%.*g", NUM_MAX_TASK, (double)(id));
         snprintf(cmetaid, sizeof cmetaid, "%.*g", NUM_MAX_TASK, (double)(metaid));
 
@@ -833,16 +833,16 @@ const char * Engine::getEffectsFromTask(int id, int metaid) {
 
 }
 
-//Nos da la lista de precondiciones del metodo
+//Gives the list of preconditions of the method
 const char * Engine::getPreconditionsFromMethod(int id, int metaid, int m_metaid) {
-    //Resultado
+    //Result
     scratch = "";
 
-    //Iteradores
+    //Iterators
     methodcit b, e;
     tasklistcit tb, te;
 
-    //Variable temporal para guardar IDs
+    //Temporary variable to store IDs
     char t_id[NUM_MAX_TASK]="";
     char t_metaid[NUM_MAX_TASK]="";
     char mm_metaid[NUM_MAX_TASK]="";
@@ -850,14 +850,14 @@ const char * Engine::getPreconditionsFromMethod(int id, int metaid, int m_metaid
     const Task * t = domain->getTaskMetaID(id, metaid);
 
     if((*t).isPrimitiveTask()) {
-        // Si no es una tarea primitiva no tiene precondiciones
+        // If it is not a primitive task it has no preconditions
         scratch = "";
     }
     else {
-        // Obtenemos el metodo compuesto
+        // We get the compound method
         const CompoundTask * t = (const CompoundTask *) domain->getTaskMetaID(id, metaid);
 
-        // Obtenemos los apuntadores al primer y al ultimo metodo para recorrerlos
+        // We get the pointers to the first and last method to walk them
         b=t->getBeginMethod();
         e = t->getEndMethod();
 
@@ -865,13 +865,13 @@ const char * Engine::getPreconditionsFromMethod(int id, int metaid, int m_metaid
             b++;
         }
 
-        // Hemos encontrado el metodo buscado
+        // We have found the sought method
         if((*b)->getMetaId() == m_metaid) {
 
             Goal * g = (*b)->getPrecondition();
 
-            // Obtenemos los IDs en forma de string
-            //Convertimos el id a cadena con snprintf (equivalente a gcvt)
+            // We obtain the IDs as a string
+            //We convert the id to a string with snprintf (equivalent to gcvt)
             snprintf(t_id, sizeof t_id, "%.*g", NUM_MAX_TASK, (double)(id));
             snprintf(t_metaid, sizeof t_metaid, "%.*g", NUM_MAX_TASK, (double)(metaid));
             snprintf(mm_metaid, sizeof mm_metaid, "%.*g", NUM_MAX_TASK, (double)(m_metaid));
@@ -897,10 +897,10 @@ const char * Engine::getPreconditionsFromMethod(int id, int metaid, int m_metaid
 
 }
 
-//Nos da la el n\u00famero de parametros de una tarea primtiiva
+//Gives the number of parameters of a primitive task
 int Engine::getNumOfParameters(int id, int metaid) {
     keylistcit e, b;
-    //Resultado
+    //Result
     int num = 0;
 
     const Task * t = domain->getTaskMetaID(id, metaid);
@@ -913,15 +913,15 @@ int Engine::getNumOfParameters(int id, int metaid) {
 
 }
 
-//Nos da la el n\u00famero de parametros de una tarea primtiiva
+//Gives the number of parameters of a primitive task
 const char * Engine::getParameter(int id, int metaid, int index) {
-    //Resultado
+    //Result
     scratch = "";
 
-    //Parametro
+    //Parameter
     pkey p;
 
-    //Termino
+    //Term
     Term *te;
 
     if(getNumOfParameters(id, metaid)>index) {
@@ -941,10 +941,10 @@ const char * Engine::getParameter(int id, int metaid, int index) {
 }
 
 /**************************************************************
-******************* Funciones de Escritura ********************
+******************* Writing Functions *************************
 ***************************************************************/
 
-// Devolvemos el nombre del dominio
+// We return the name of the domain
 void Engine::setTaskName(int id, int metaid, const char *n) {
 
     tasktablecit tb, te;
@@ -953,36 +953,36 @@ void Engine::setTaskName(int id, int metaid, const char *n) {
 
     if (domain->loaded) {
 
-        // CAMBIAMOS EL NOMBRE DE LAS CABECERAS QUE APUNTAN A LA TAREA
+        // WE CHANGE THE NAME OF THE HEADERS THAT POINT TO THE TASK
 
         te = domain->getEndTask();
-        // Recorremos todas las tareas del dominio
+        // We walk all the tasks of the domain
         for(tb=domain->getBeginTask();te!=tb;tb++) {
 
             Task * t = (Task *) domain->getTask(tb);
 
-            // Si es compuesta recorremos sus metodos
+            // If it is compound we walk its methods
             if((*t).isCompoundTask()) {
 
                 CompoundTask *ct = (CompoundTask *) t;
 
-                // Obtenemos los apuntadores al primer y al ultimo metodo para recorrerlos
+                // We get the pointers to the first and last method to walk them
                 me = ct->getEndMethod();
 
-                // Recorremos todos los metodos de la tarea compuesta
+                // We walk all the methods of the compound task
                 for(mb=ct->getBeginMethod();me!=mb;mb++) {
 
-                    //Obtenemos la red de tareas asociadas
+                    //We get the associated task network
                     TaskNetwork * tn = (*mb)->getTaskNetwork();
 
-                    // Obtenemos el apuntador a la ultima tarea de la red
+                    // We get the pointer to the last task of the network
                     tne = tn->getEndTask();
-                    // Recorremos todas las tareas de la red
+                    // We walk all the tasks of the network
                     for(tnb=tn->getBeginTask();tnb!=tne;tnb++) {
-                            // Obtenemos la cabecera de la tarea de la red de tareas
+                            // We get the header of the task of the task network
                             TaskHeader * th = new TaskHeader(this, (const TaskHeader*) *tnb);
-                            // Comprobamos que provenga de la misma tarea que de la que editamos el nombre
-                            // y si es asi cambiamos el nombre
+                            // We check that it comes from the same task whose name we are editing
+                            // and if so we change the name
                             if(th->getId() == id) {
                                 (*th).setName(n);
                             }
@@ -994,7 +994,7 @@ void Engine::setTaskName(int id, int metaid, const char *n) {
 
         }
 
-        // CAMBIAMOS EL NOMBRE DE LA TAREA
+        // WE CHANGE THE NAME OF THE TASK
         Task * t = (Task *) domain->getTaskMetaID(id, metaid);
         (*t).setName(n);
 
@@ -1003,19 +1003,19 @@ void Engine::setTaskName(int id, int metaid, const char *n) {
 }
 
 /**************************************************************
-******************* Funciones de Varias  **********************
+******************* Misc Functions  ***************************
 ***************************************************************/
 
 const char * Engine::printDomain(void) {
-    //Valor devuelto
+    //Returned value
     scratch = "";
-    //Iteradores
+    //Iterators
     tasktablecit b, e;
 
-    // Obtenemos el apuntador a la ultima tarea
+    // We get the pointer to the last task
     e = domain->getEndTask();
 
-    //Recorremos todas las tareas, primero en busqueda de las compuestas y luego en busqueda de las primitivas
+    //We walk all the tasks, first looking for the compound ones and then for the primitive ones
     scratch = "Tareas Compuestas:\n";
 
     for(b=domain->getBeginTask();b!=e;b++) {

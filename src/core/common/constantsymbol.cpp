@@ -3,7 +3,7 @@
 #include "core/common/constantsymbol.hh"
 #include "input/papi.hh"
 
-//Variable para controlar la impresion
+//Variable to control the printing
 extern bool PRINTING_CONSTANTSLIST;
 extern bool PRINTING_EFFECT;
 extern bool PRINTING_COMPARATIONGOAL;
@@ -29,11 +29,7 @@ void ConstantSymbol::print(ostream * os, int indent) const
 
     typecit b, e;
     bool PRINT = true;
-    //*os << s << name << " [" << getId() << "]";
 
-    //Solo se imprimen los tipos si no estamos imprimiendo un efecto
-    /*if((!PRINTING_HEADER_FUNCTION && !PRINTING_EFFECT && !PRINTING_COMPARATIONGOAL && !PRINTING_DURATIONS && !PRINTING_EFFECT && !PRINTING_PRECONDITIONS && !PRINTING_TASKSNETWORK && !PRINTING_CONDITIONS && !PRINTING_COMPARABLE) || PRINTING_FORALLPARAMETERS || PRINTING_PARAMETERS) {
-    */
 
     e=types.end();
     for(b=types.begin();b!=e;b++) {

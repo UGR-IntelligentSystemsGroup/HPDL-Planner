@@ -10,15 +10,15 @@ typedef vector<Task *> VTask;
 typedef vector<pair<int,int> > VODAgenda;
 
 /**
- * Esta clase sirve para mantener la cuenta de las decisiones que se han llevado a
- * cabo con anterioridad y que pueden ser útiles para el proceso de replanificación.
+ * This class keeps track of the decisions that were taken
+ * beforehand and that may be useful for the replanning process.
  */
 class OldDecision{
     public:
 	/**
-	 * @brief La información necesaria para mantener las decisiones que se
-	 * realizaron con anterioridad se extrae del contexto que se utilizó
-	 * durante la etapa de planificación.
+	 * @brief The information needed to keep the decisions that were
+	 * made beforehand is extracted from the context that was used
+	 * during the planning stage.
 	 */
 	OldDecision(const StackNode * st, const TaskNetwork * tn);
 
@@ -29,16 +29,16 @@ class OldDecision{
 
 	void print(ostream * os, int tab=0) const;
 
-	/** control de agenda primer punto de backtracking*/
+	/** agenda control first backtracking point*/
 	Task * task_selected;
 
-	/** flag que dice si la tarea es o no primitiva */
+	/** flag telling whether the task is primitive or not */
 	bool primitive;
 
-	/** Si la tarea es compuesta el id del método que se expandió */
+	/** If the task is compound, the id of the method that was expanded */
 	int method_id;
 
-	/** El unificador que se seleccionó */
+	/** The unifier that was selected */
 	Unifier * u;
 };
 

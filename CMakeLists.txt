@@ -2,10 +2,10 @@ cmake_minimum_required(VERSION 3.20)
 project(hpdl_planner LANGUAGES CXX)
 
 # ---------------------------------------------------------------------------
-# HPDL-Planner -- build minimo.
+# HPDL-Planner -- minimal build.
 #
-#   Requisitos: cmake >= 3.20 + un compilador de C++23 (g++ >= 13 / clang++ >= 17).
-#   NO hacen falta flex, bison ni libfl-dev: parser.cpp/lexer.cpp van ya
+#   Requirements: cmake >= 3.20 + a C++23 compiler (g++ >= 13 / clang++ >= 17).
+#   flex, bison and libfl-dev are NOT needed: parser.cpp/lexer.cpp are already
 #   generados en src/input/grammar/generated/, y FlexLexer.h esta en
 #   third_party/flex/.
 #
@@ -13,8 +13,8 @@ project(hpdl_planner LANGUAGES CXX)
 #     cmake --build build -j
 #     ./build/planner --help
 #
-#   Solo si modificas la gramatica (src/input/grammar/parser.yy o
-#   src/input/grammar/lexer.ll) hay que regenerar el parser con flex+bison:
+#   Only if you modify the grammar (src/input/grammar/parser.yy or
+#   src/input/grammar/lexer.ll) you have to regenerate the parser with flex+bison:
 #     tools/regenerate_parser.sh
 # ---------------------------------------------------------------------------
 
@@ -29,8 +29,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(GRAMMAR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/input/grammar")
 set(GENERATED_DIR "${GRAMMAR_DIR}/generated")
 
-# --- Comprobar que generated/ corresponde a la gramatica actual -------------
-# (si no, se compilaria un parser que no refleja la gramatica)
+# --- Check that generated/ matches the current grammar -----------------------
+# (otherwise a parser that does not reflect the grammar would be compiled)
 file(SHA256 "${GRAMMAR_DIR}/parser.yy" _hp)
 file(SHA256 "${GRAMMAR_DIR}/lexer.ll"  _hl)
 file(READ "${GENERATED_DIR}/grammar.sha256" _stamp)
@@ -41,23 +41,23 @@ if(NOT _stamp STREQUAL "${_hp} ${_hl}")
     "Regenera con:  tools/regenerate_parser.sh   (requiere flex y bison)")
 endif()
 
-# --- Fuentes ----------------------------------------------------------------
+# --- Sources ----------------------------------------------------------------
 file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
 
-# Variantes alternativas de propagacion temporal: solo se usa la de AC3
-# (USE_AC3, mas abajo). Las PC2/PC2-CL no se compilan nunca.
+# Alternative temporal propagation variants: only the AC3 one is used
+# (USE_AC3, further down). PC2/PC2-CL are never compiled.
 list(REMOVE_ITEM SOURCES
   "${CMAKE_CURRENT_SOURCE_DIR}/src/core/legacy/constraints/tcnm-pc2.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/core/legacy/constraints/tcnm-pc2-cl.cpp"
   # legacy planner helpers (RePlan/OldDecision): no caller in the live code
   "${CMAKE_CURRENT_SOURCE_DIR}/src/core/legacy/planner/replan.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/core/legacy/planner/oldDecision.cpp"
-  # el parser generado esta versionado bajo grammar/generated y se anade aparte
+  # the generated parser is versioned under grammar/generated and is added separately
   "${GENERATED_DIR}/parser.cpp"
   "${GENERATED_DIR}/lexer.cpp")
 
-# --- Interprete Python embebido (opcional) ----------------------------------
-# AUTO: se activa solo si estan las cabeceras de desarrollo de Python 3.
+# --- Embedded Python interpreter (optional) ----------------------------------
+# AUTO: enabled only if the Python 3 development headers are present.
 set(HPDL_PYTHON "AUTO" CACHE STRING "Soporte Python embebido: AUTO | ON | OFF")
 set_property(CACHE HPDL_PYTHON PROPERTY STRINGS AUTO ON OFF)
 
@@ -72,9 +72,9 @@ elseif(HPDL_PYTHON STREQUAL "AUTO")
   endif()
 endif()
 
-# pythonWrapper.cpp incluye a pyAPI/pyLiteral/pyUTable/pyTerm (una sola unidad de
-# traduccion), asi que esos cuatro no deben compilarse por separado: darian
-# definiciones duplicadas al enlazar.
+# pythonWrapper.cpp includes pyAPI/pyLiteral/pyUTable/pyTerm (a single translation
+# unit), so those four must not be compiled separately: they would produce
+# duplicate definitions at link time.
 list(REMOVE_ITEM SOURCES
   "${CMAKE_CURRENT_SOURCE_DIR}/src/bindings/python/pyAPI.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/bindings/python/pyLiteral.cpp"
@@ -96,7 +96,7 @@ target_include_directories(planner PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}/third_party/flex" # -> FlexLexer.h
   )
 
-# Red de propagacion de restricciones temporales usada por el planificador.
+# Temporal constraint propagation network used by the planner.
 target_compile_definitions(planner PRIVATE USE_AC3)
 
 if(HAVE_PYTHON)
@@ -109,7 +109,7 @@ else()
 endif()
 
 # ---------------------------------------------------------------------------
-# Tests (integracion, sin dependencias externas)
+# Tests (integration, no external dependencies)
 #   cmake --build build && ctest --test-dir build --output-on-failure
 #   o directamente:  tests/run_tests.sh build/planner
 # ---------------------------------------------------------------------------
@@ -134,16 +134,16 @@ if(HPDL_BUILD_TESTS)
     set_tests_properties(${t} PROPERTIES SKIP_RETURN_CODE 77)
   endforeach()
 
-  # 'make check' compila y ejecuta toda la bateria
+  # 'make check' builds and runs the whole test battery
   add_custom_target(check
     COMMAND "${CMAKE_CTEST_COMMAND}" --output-on-failure
     DEPENDS planner
     WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
     USES_TERMINAL)
 
-  # Verificacion funcional en Python: ademas de que el binario responda,
-  # comprueba que los planes son aplicables y alcanzan el objetivo, y que la
-  # instancia recursiva del IPC 2020 termina.  Se registra solo si hay Python 3.
+  # Functional verification in Python: besides checking that the binary responds,
+  # it checks that the plans are applicable and reach the goal, and that the
+  # recursive IPC 2020 instance terminates. It is registered only if Python 3 is present.
   find_program(HPDL_PYTHON3 NAMES python3 python)
   if(HPDL_PYTHON3)
     add_test(NAME py_siadex

@@ -9,7 +9,7 @@
 #include "core/undo/undoChangeValue.hh"
 #include "core/planner/causalTable.hh"
 
-/* lector de linea propio (sin readline: sin historial ni autocompletado) */
+/* own line reader (no history, no auto-completion) */
 #include <stdio.h>
 #include <string.h>
 static char * simple_read_line(const char * prompt)
@@ -84,8 +84,8 @@ bool StrCmp(const string &s1, const char* s2)
 }
 
 /** 
- * Esta funci�n realiza el autorellenado del comando al pulsar TAB en la l�nea
- * de comandos del debugger.
+ * This function performs the auto-completion of the command when pressing TAB on the
+ * command line of the debugger.
  */
 char * command_generator (const char * text,int state)
 {
@@ -228,9 +228,9 @@ void Debugger::printDisplays(void) const
 
 void Debugger::printLiteral(const LiteralGoal * lg) const{
 
-    // literales del estado que coinciden con mi nombre
+    // state literals that match my name
     ISTable_range  r = plan->getState()->getRange(lg->getId());
-    // axiomas del dominio que coinciden con mi nombre
+    // domain axioms that match my name
     AxiomTableRange ra = engine->getDomain()->getAxiomRange(lg->getId());
 
     bool matching=false;
@@ -398,7 +398,7 @@ void Debugger::describeSymbol(DisplayElement * exp)
         {
             if(unify(engine, (*i).second->getParameters(),lg->getParameters()))
             {
-                // imprimir el literal
+                // print the literal
                 *errStream() << "Found in State: " << endl;
                 (*i).second->printL(errStream());
                 *errStream() << endl;

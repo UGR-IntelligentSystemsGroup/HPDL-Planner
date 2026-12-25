@@ -5,7 +5,7 @@
 #include "core/common/parameterContainer.hh"
 #include "core/unify/unifier.hh"
 
-//Variable para controlar la impresion
+//Variable to control the printing
 extern bool PRINTING_SORTGOAL;
 extern bool PRINT_NUMBERTYPE;
 extern bool PRINT_OBJECTTYPE;
@@ -17,8 +17,8 @@ typedef vector<SortType> VCriteria;
 typedef VCriteria::const_iterator criteriacit;
 typedef VCriteria::iterator criteriait;
 
-// funci�n que realiza la ordenaci�n entre dos unificadores,
-// teniendo en cuenta una variable
+// function that performs the ordering between two unifiers,
+// taking into account a variable
 struct CriteriaF
 {
     const VCriteria * f;
@@ -31,8 +31,8 @@ struct CriteriaF
 	this->par = par;
     };
 
-    // debe devolver true si a va antes que b
-    // false en otro caso
+    // must return true if a goes before b
+    // false otherwise
     bool operator()(Unifier * a, Unifier * b) const
     {
 	criteriacit i = f->begin(), e = f->end();
@@ -41,26 +41,19 @@ struct CriteriaF
 	if(par){
 	    s = par->size();
 	}
-	//cerr << "Comparando: ";
-	//a->print(&cerr);
-	//b->print(&cerr);
 	for(int c=0;c<s;i++,c++)
 	{
-	    // escogemos el par�metro que nos toque y que estemos
-	    // usando para ordenar.
-	    //cerr << s << " " << c;
+	    // we take the parameter corresponding to us, the one we are
+	    // using to sort.
 	    try{
 		v = (*par)[c];
-		// buscamos sus sustituciones
+		// look for its substitutions
 		if(!a->getSubstitution(v.first,&e1) || !b->getSubstitution(v.first,&e2)) {
 		    *engine->err() << "Runtime error (1): (sortby) Triying to compare an unbound var. " << endl;
-		    //cerr << "true" << endl;
 		    return true;
 		}	
-		//cerr << "Comparando: [" << e1.first << "," << e1.second << "] [" << e2.first << "," << e2.second << "]" << endl;
 		if(e1.first < -1 || e2.first < -1) {
 		    *engine->err() << "Runtime error (2): (sortby) Triying to compare an unbound var." << endl;
-		    //cerr << "true" << endl;
 		    return true;
 		}
 	    }catch(...){
@@ -68,17 +61,15 @@ struct CriteriaF
 		return true;
 	    }
 
-	    // Usar criterio por defecto (Ascendente)
-	    // es un n�mero
+	    // Use the default criterion (Ascending)
+	    // it is a number
 	    if(e1.first == -1) {
 		if(e2.first == -1) {
 		    if(e1.second != e2.second){
 			if((*i) == SDESC) {
-			    //cerr << "desc " << (e1.second > e2.second) << endl;
 			    return (e1.second > e2.second);
 			}
 			else{
-			    //cerr << "asc " << (e1.second < e2.second) << endl;
 			    return (e1.second < e2.second);
 			}
 		    }
@@ -89,27 +80,23 @@ struct CriteriaF
 		}
 	    }
 	    else {
-		// es un t�rmino, ordenaci�n lexicogr�fica por defecto.
+		// it is a term, lexicographic ordering by default.
 		if(e2.first == -1) {
 		    *engine->err() << "Runtime error (2): (sortby) Triying to compare number with term." << endl;
-		    //cerr << "false" << endl;
 		    return false;
 		}
 		else{
 		    r =strcasecmp(engine->getTermTable()->getConstant(e1.first)->getName(),engine->getTermTable()->getConstant(e2.first)->getName());
 		    if(r != 0){
 			if((*i) == SDESC) {
-			    //cerr << (r > 0) << endl;
 			    return r > 0;
 			}
 			else
-			    //cerr << (r < 0) << endl;
 			    return r < 0;
 		    }
 		}
 	    }
 	}
-	// cerr << "true" << endl;
 	return true;
     };
 
@@ -145,11 +132,8 @@ class SortGoal: public Goal, public ParameterContainer
 		pol = false;
 	    UnifierTable * ut = goal->getUnifiers(state,context,pol,protection);
 
-	    // ordenar los unificadores usando el criterio dado por el codificador
-	    // del dominio
-	    /*unifiercit i, e = ut->getUnifierEnd();
-	      for(i=ut->getUnifierBegin();i!=e;i++)
-	      cerr << (*i) << endl;*/
+	    // sort the unifiers using the criterion given by the
+	    // domain encoder
 	    if(ut)
 		stable_sort(ut->getUnifierBegin(),ut->getUnifierEnd(),CriteriaF(engine, &parameters,&criteria));
 	    return ut;
@@ -199,12 +183,12 @@ class SortGoal: public Goal, public ParameterContainer
 	    string s(ind,' ');
 	    *out << s << "(:sortby" << endl;
 
-	    //Guardamos los valores antiguos
+	    //Save the old values
 	    PRINT_NUMBERTYPE2 = PRINT_NUMBERTYPE;
 	    PRINT_OBJECTTYPE2 = PRINT_OBJECTTYPE;
 	    PRINT_DEFINEDTYPES2 = PRINT_DEFINEDTYPES;
 
-	    //Fijamos los nuevos valores
+	    //Set the new values
 	    PRINT_NUMBERTYPE = false;
 	    PRINT_OBJECTTYPE = false;
 	    PRINT_DEFINEDTYPES = false;
@@ -221,7 +205,7 @@ class SortGoal: public Goal, public ParameterContainer
 		    *out << " :desc" << endl;
 	    }
 
-	    //Recuperamos los valores anteriores
+	    //Restore the previous values
 	    PRINT_NUMBERTYPE = PRINT_NUMBERTYPE2;
 	    PRINT_OBJECTTYPE = PRINT_OBJECTTYPE2;
 	    PRINT_DEFINEDTYPES = PRINT_DEFINEDTYPES2;

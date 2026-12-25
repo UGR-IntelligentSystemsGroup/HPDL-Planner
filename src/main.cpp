@@ -1,6 +1,6 @@
 /* *************************************************************************************
- * Created by oscar oscar@decsai.ugr.es: lun 29 ago, 2005  09:34
- * Last modified: o.garcia vie 31 oct, 2008  01:49
+ * Created by oscar oscar@decsai.ugr.es: Mon 29 Aug, 2005  09:34
+ * Last modified: o.garcia Fri 31 Oct, 2008  01:49
  * ********************************************************************************** */
 
 #include "core/common/constants.hh"
@@ -27,7 +27,7 @@
 
 using namespace std;
 
-// variable que activa o desactiva el modo de depuracion del parser
+// variable that turns the parser debug mode on or off
 extern int yydebug;
 
 #include "input/papi.hh"
@@ -52,55 +52,53 @@ void sintaxis(string progName)
 }
 
 /**
- * Funci�n main del programa SIADEX.
- * Se inicializan los distintos objetos y se realiza una llamada al planificador.
+ * Main function of the SIADEX program.
+ * The different objects are initialized and a call is made to the planner.
  **/
 int main(int argc, char *argv[]){
-    // el fichero de dominio
+    // the domain file
     string domainf="";
-    // el fichero de problema
+    // the problem file
     string problemf="";
-    // por defecto se activa la comprobaci�n de errores de dominio r�pida
+    // fast domain error checking is enabled by default
     bool fast = true;
-    // nombre del fichero donde se escribir� la salida del planificador en texto plano
+    // name of the file where the planner output is written in plain text
     string fout="";
-    // nombre del fichero donde se escribir� el plan resultante en formato xml
+    // name of the file where the resulting plan is written in xml format
     string xml_out="";
     // file where the resulting plan is written in json format
     string json_out="";
-    // nivel de mensajes que sacar� el planificador por pantalla
+    // verbosity level of the planner messages on screen
     int verbosity = 0;
-    // Modulo que usaremos para tomar las decisiones en los puntos de decision
+    // Module used to make the decisions at the decision points
     Selector select;
-    // limites en expansion profundiad y tiempo para parar el planificador
+    // expansions, depth and time limits to stop the planner
     int elimit = 0;
     int dlimit = 0;
     int tlimit = 0;
-    // El objeto que calcula el plan resultante
+    // The object that computes the resulting plan
     Plan * plan=0;
-    // Esta variable pone al parser en modo de depuraci�n
-    //yydebug=1;
     int seed = -1;
-    // Estrategia de busqueda (puerto SearchStrategy); por defecto dfs, la
-    // busqueda historica, con la que el binario se comporta igual que siempre.
+    // Search strategy (SearchStrategy port); dfs by default, the
+    // historical search, with which the binary behaves as it always did.
     string search_name = "dfs";
 
     bool FLAG_TREE = false;
 
     // ----------------------------------------------------
-    // Captura de los par�metros desde la l�nea de �rdenes.
+    // Capture of the parameters from the command line.
     // ----------------------------------------------------
 
-    // La opci�n que se est� leyendo desde la l�nea de �rdenes
+    // The option being read from the command line
     int siguiente_opcion;
 
-    // Una cadena que lista las opciones cortas v�lidas 
+    // A string listing the valid short options 
     const char* const op_cortas = "hv::gd:p:o:x:j:s:t" ;
 
-    // El indice a la opcion
+    // The index of the option
     int option_index;
 
-    // Una estructura de varios arrays describiendo las opciones en formato largo
+    // A structure of several arrays describing the options in long format
     const struct option op_largas[] =
     {
         {"help",	    no_argument,	    0,   'h'},
@@ -123,19 +121,19 @@ int main(int argc, char *argv[]){
     cerr << endl;
 
     while (1){
-        /* Llamamos a la funci�n getopt */
+        /* Call the getopt function */
         siguiente_opcion = getopt_long (argc, argv, op_cortas, op_largas, &option_index);
 
         if (siguiente_opcion == -1)
-            break; /* No hay m�s opciones. Rompemos el bucle */
+            break; /* No more options. Break out of the loop */
 
         switch (siguiente_opcion)
         {
-            case 'h' : /* -h o --help */
+            case 'h' : /* -h or --help */
                 sintaxis(argv[0]);
                 break;
 
-            case 'v' : /* -v o --verbose */
+            case 'v' : /* -v or --verbose */
                 if(optarg){
                     verbosity = atoi(optarg);
                 }
@@ -148,37 +146,37 @@ int main(int argc, char *argv[]){
                 }
                 break;
 
-            case 't' : /* -t o --tree */
+            case 't' : /* -t or --tree */
                 // print decomposition tree
                 FLAG_TREE = true;
                 break;
 
-            case 'g' : /* -g o --debug */
-                // se activa el modo de depuraci�n
+            case 'g' : /* -g or --debug */
+                // debug mode is enabled
                 FLAG_DEBUG = true;
                 break;
 
-            case 'd' : /* -d o --domain_file */
-                // capturamos el fichero de dominio
+            case 'd' : /* -d or --domain_file */
+                // capture the domain file
                 domainf=optarg;
                 break;
 
-            case 'p' : /* -p o --problem_file */
-                // capturamos el fichero de problema 
+            case 'p' : /* -p or --problem_file */
+                // capture the problem file 
                 problemf=optarg;
                 break;
 
-            case 'o' : /* -p o --outfile */
-                // capturamos el fichero de salida 
+            case 'o' :
+                // capture the output file 
                 fout=optarg;
                 break;
 
-            case 'x' : /* -x o --xml_file */
-                // capturamos el fichero de salida xml 
+            case 'x' : /* -x or --xml_file */
+                // capture the xml output file 
                 xml_out=optarg;
                 break;
 
-            case 'j' : /* -j o --json_file */
+            case 'j' : /* -j or --json_file */
                 json_out=optarg;
                 break;
 
@@ -202,24 +200,24 @@ int main(int argc, char *argv[]){
                     search_name=optarg;
                 break;
 
-            case 's' : /* -s o --seed */
+            case 's' : /* -s or --seed */
                 if(optarg){
                     seed = atoi(optarg);
                 }
                 break;
-            case '?' : /* opci�n no valida */
+            case '?' : /* invalid option */
                 cerr << "Type `" << argv[0] << " --help' to get the list of available options." << endl;
                 exit(EXIT_FAILURE);
                 break;
 
-            default : /* Algo m�s? No esperado. Abortamos */
+            default : /* Something else? Unexpected. Abort */
                 cerr << "Unexpected argument: -" << (unsigned char) siguiente_opcion << endl;
                 cerr << "Type `" << argv[0] << " --help' to get the list of available options." << endl;
                 exit(1);
         }
     } 
 
-    // Cualquier otra cosa que quede en la l�nea de �rdenes es un error
+    // Anything else left on the command line is an error
     if (optind < argc){
         printf ("non-option ARGV-elements: ");
         while (optind < argc)
@@ -228,8 +226,8 @@ int main(int argc, char *argv[]){
         abort();
     }
 
-    // Resolver la estrategia de busqueda pedida antes de tocar los ficheros:
-    // un nombre desconocido se rechaza con la lista de las disponibles.
+    // Resolve the requested search strategy before touching the files:
+    // an unknown name is rejected with the list of the available ones.
     if (search_name == "list") {
         vector<string> avail = SearchStrategies::names();
         cerr << "Available search strategies:";
@@ -261,8 +259,8 @@ int main(int argc, char *argv[]){
         srand((unsigned int)time(0));
     }
 
-    // Comprobamos que tanto el fichero de dominio como el de problema
-    // est�n definidos
+    // Check that both the domain file and the problem file
+    // are defined
     if(domainf.length() == 0){
         cerr << "Error: Undefined domain file option --domain_file." << endl;
         cerr << "Type `" << argv[0] << " --help' to get the list of available options." << endl;
@@ -277,48 +275,48 @@ int main(int argc, char *argv[]){
 
 
     // ----------------------------------------------------
-    // Lanzar el proceso de planificaci�n.
+    // Launch the planning process.
     // ----------------------------------------------------
 
-    // controla si se produjeron errores durante el proceso de planificaci�n
+    // tracks whether any error occurred during the planning process
     bool errors = false;
-    // La sesion es duena del modelo (dominio, problema y tabla de terminos), del
-    // flujo de errores y del estado del planificador. Antes eran variables
-    // globales de modulo (interface.cpp / papi.cpp).
+    // The session owns the model (domain, problem and term table), the
+    // error stream and the planner state. They used to be module-level
+    // globals.
     Engine * session = 0;
     try{
         session = new Engine();
         session->setErrorStream(&cerr);
-        // este �ndice mantiene un contador de identificadores que van siendo asignados a
-        // variables, literales, funciones y constantes.
+        // this index keeps a counter of identifiers that are being assigned to
+        // variables, literals, functions and constants.
         session->resetIds();
-        // parsear el fichero de dominio y de problema
+        // parse the domain and the problem file
         session->parse(domainf.c_str(),problemf.c_str(),fast);
         if(session->hasErrors())
             errors = true;
         if(FLAG_DEBUG){
-            // inicializar el depurador integrado
+            // initialize the built-in debugger
             debugger = new Debugger(session);
             if(verbosity == 0)
                 verbosity = 2;
         }
 
         if(!errors){
-            // si no se produjeron errores.
-            // Se inicializa el algoritmo de planificaci�n
+            // if no errors occurred.
+            // The planning algorithm is initialized
             plan = session->createPlan();
 
             if(FLAG_DEBUG){
-                // Se establece el depurador como objeto que toma el control en los puntos de decisi�n
+                // The debugger is set as the object that takes control at the decision points
                 plan->setSelector(debugger);
             }
             else {
-                // Reglas de decisi�n por defecto 
+                // Default decision rules 
                 plan->setSelector(&select);
             }
 
-            // Configuracion de la busqueda: la estrategia pedida (default dfs,
-            // byte-identica a la historica) y los mismos limites y flags de siempre.
+            // Search configuration: the requested strategy (default dfs,
+            // byte-identical to the historical one) and the same limits and flags as always.
             SearchConfig cfg;
             cfg.strategy = search_name;
             cfg.expansions_limit = elimit;
@@ -378,8 +376,6 @@ int main(int argc, char *argv[]){
 
     delete session;
 
-    //myinfo=mallinfo();
-    //cout << "Memory allocated (bytes): " << myinfo.hblkhd << " Memory chunks occupied: " << myinfo.uordblks << endl;
     exit(EXIT_SUCCESS);    
 
 }

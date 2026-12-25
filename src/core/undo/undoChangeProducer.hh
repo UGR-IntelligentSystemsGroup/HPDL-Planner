@@ -8,26 +8,26 @@
 using namespace std;
 
 /**
- * Cuando introducimos literales en el estado producto de la aplicaci�n
- * de alg�n efecto, puede darse el caso de que dos tareas proporcioenen
- * el mismo literal. En ese caso la �ltima tarea productora marcar� el
- * literal como producida por ella. Al volver por bactracking se debe de
- * recuperar el valor antiguo.
- * Esta clase se encarga de deshacer dichos cambios.
+ * When we introduce literals into the state as a product of the application
+ * of some effect, it may happen that two tasks provide
+ * the same literal. In that case the last producing task will mark the
+ * literal as produced by it. When coming back by backtracking the old value must be
+ * recovered.
+ * This class is in charge of undoing those changes.
  */
 class UndoChangeProducer: public UndoElement
 {
     public:
 	/**
-	 * Constructor de la clase.
-	 * @param l El literal al que afectan los cambios.
-	 * @param op Productor que ten�a el literal antes de establecer uno nuevo.
+	 * Class constructor.
+	 * @param l The literal affected by the changes.
+	 * @param op Producer the literal had before establishing a new one.
 	 */
 	UndoChangeProducer(Engine * e, Literal * l, const PrimitiveTask * op) : SessionObject(e) {lit=l; oldProducer = op;};
 
 	/**
-	 * Imprime en el flujo dado. Util para depurar.
-	 * @param os el flujo por el que imprimiremos.
+	 * Prints to the given stream. Useful for debugging.
+	 * @param os the stream we will print to.
 	 */
 	virtual void print(ostream * os) const
 	{
@@ -39,7 +39,7 @@ class UndoChangeProducer: public UndoElement
 	};
 
 	/**
-	 * Restaura el producer del literal a su valor antiguo.
+	 * Restores the literal's producer to its old value.
 	 */
 	virtual void undo(void)
 	{
@@ -47,12 +47,12 @@ class UndoChangeProducer: public UndoElement
 	};
 
 	/**
-	 * Para poder hacer type castings.
+	 * To be able to do type castings.
 	 */
 	virtual bool isUndoChangeProducer(void) const {return true;};
 
 	/** 
-	 * Destructor de la clase
+	 * Class destructor
 	 */
 	virtual ~UndoChangeProducer(void) {};
 
@@ -68,9 +68,9 @@ class UndoChangeProducer: public UndoElement
 	};
 
     private:
-	/** Literal al que afectan los cambios */
+	/** Literal affected by the changes */
 	Literal * lit;
-	/** Su productor angituo */
+	/** Its former producer */
 	const PrimitiveTask * oldProducer;
 };
 #endif
