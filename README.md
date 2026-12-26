@@ -293,7 +293,7 @@ so it is enough to add `src/` to the *include path*.
 
 ## Tests
 
-Integration test battery (44 tests, no external dependencies), meant to detect
+Integration test battery (62 tests, no external dependencies), meant to detect
 regressions in the build, the parser, the planning and the repo structure:
 
 ```bash

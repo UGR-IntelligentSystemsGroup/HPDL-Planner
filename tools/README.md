@@ -42,10 +42,15 @@ python3 tools/pddldomains_battery.py ~/hpdl-bat/build/planner /tmp/battery \
 - Tests that exercise these scripts live in `tests/run_tests.sh`
   (`format_output*`, `panda_valida`, `gramatica_sincronizada`).
 - `pddldomains_battery.py` uses only the Python standard library and the
-  `pddldomains` CLI of the catalog; it needs Linux/WSL (the planner binary and
-  `RLIMIT_AS`). Defaults: dataset `htn-smoke-test`, 60 s and 4096 MB per planner
-  run, `--seed 1`; writes `OUTPUT/battery.csv` and keeps `out.txt`, `plan.txt`,
-  `plan-timed.txt` and the validator JSON of every case. Tracks: `hpdl`,
-  `hddl-native`, `hpdl-plus` (unsupported), `repo` (the repository's own
-  `ctest` and `tests/test_siadex.py`). Known expected failures and caveats are
-  in `docs/pddldomains-battery.md`.
+  `pddldomains` CLI of the catalog; the reference environment is Linux/WSL,
+  where `--memory` is enforced with `RLIMIT_AS` (on macOS the script also runs
+  but `--memory` is ignored with a note). Defaults: dataset `htn-smoke-test`,
+  60 s and 4096 MB per planner run, `--seed 1`; writes `OUTPUT/battery.csv`
+  and keeps `out.txt`, `plan.txt`, `plan-timed.txt` and the validator JSON
+  (with validator stderr in separate `.stderr.txt` files) of every case.
+  Tracks: `hpdl`, `hddl-native`, `hpdl-plus` (unsupported), `repo` (the
+  repository's own `ctest` and `tests/test_siadex.py`). It is not hooked into
+  `ctest` because the catalog tracks depend on the external `pddldomains`
+  CLI/pandaPIparser/VAL; run it directly. Exit status is 1 when any case fails
+  (`error`/`parse-error` result or an `invalid` verdict). Known expected
+  failures and caveats are in `docs/pddldomains-battery.md`.

@@ -21,8 +21,9 @@ artifacts of every case so a failure can be re-inspected.
 
 ## Requirements
 
-- A SIADEX build inside WSL (the planner uses POSIX APIs). The numbers of the
-  report belong to the branch HEAD: build it from the commit under test, e.g.
+- A SIADEX build (the planner uses POSIX APIs; the reference environment is
+  Linux/WSL). The numbers of the report belong to the branch HEAD: build it
+  from the commit under test, e.g.
 
   ```bash
   git archive HEAD -o /tmp/hpdl.tar && mkdir -p ~/hpdl-bat/src
@@ -30,6 +31,11 @@ artifacts of every case so a failure can be re-inspected.
   CXX=g++-14 cmake -S ~/hpdl-bat/src -B ~/hpdl-bat/build -DCMAKE_BUILD_TYPE=Release
   cmake --build ~/hpdl-bat/build -j8
   ```
+
+  On macOS the planner needs an external `<malloc.h>` shim to compile (the
+  pre-existing `mallinfo2` include) and `--memory` (`RLIMIT_AS`) is not
+  enforced: the battery itself runs there and `--memory` is ignored with a
+  note on stderr.
 
 - A PDDLDomains v1.4.0 checkout with its virtual environment and external tools
   (VAL, pandaPIparser) built (`scripts/build_val.sh`, `scripts/build_panda.sh`),
@@ -41,7 +47,7 @@ artifacts of every case so a failure can be re-inspected.
 
 ## Running it
 
-From the repository root inside WSL:
+From the repository root inside WSL (or on macOS for the `repo` track):
 
 ```bash
 python3 tools/pddldomains_battery.py ~/hpdl-bat/build/planner /tmp/battery
@@ -49,10 +55,10 @@ python3 tools/pddldomains_battery.py ~/hpdl-bat/build/planner /tmp/battery
 
 Defaults: dataset `htn-smoke-test` (the smallest problem of every HDDL
 collection of the catalog, 45 collections in v1.4.0), 60 s per planner run,
-4096 MB of virtual memory (`RLIMIT_AS`), `--seed 1`, and all four tracks. The
-script is idempotent: a rerun overwrites `battery.csv` and the per-case
-artifacts; the HDDL -> HPDL translation of each collection is cached under
-`OUTPUT/translated/<collection>/` (`--force-translate` redoes it).
+4096 MB of virtual memory (`RLIMIT_AS`, Linux only), `--seed 1`, and all four
+tracks. The script is idempotent: a rerun overwrites `battery.csv` and the
+per-case artifacts; the HDDL -> HPDL translation of each collection is cached
+under `OUTPUT/translated/<collection>/` (`--force-translate` redoes it).
 
 Useful options:
 
@@ -62,7 +68,7 @@ Useful options:
 | `--collection C` | restrict the selection to collection `C` (repeatable); its smallest problem is used, as `htn-smoke-test` does |
 | `--problem NAME` | restrict to a problem name (repeatable) |
 | `--time S` | wall-clock limit per planner run (default 60) |
-| `--memory MB` | `RLIMIT_AS` limit per planner run (default 4096; 0 = no limit) |
+| `--memory MB` | `RLIMIT_AS` limit per planner run, only enforced on Linux (ignored on macOS/other platforms; default 4096; 0 = no limit) |
 | `--seed N` | planner seed (default 1; without a seed SIADEX draws it from `time(0)`) |
 | `--tracks LIST` | comma-separated subset of `hpdl,hddl-native,hpdl-plus,repo` |
 | `--durative` | translate with `--durative` (instantaneous actions become durative, as `htn-durativo` does); cached under `translated-durative/` |
@@ -153,22 +159,31 @@ OUTPUT/cases/<track>/<collection>/<problem>/
     out.txt                    planner stderr + stdout (tree + plan)
     plan.txt                   IPC plan over the original HDDL (fed to pandaPIparser)
     plan-timed.txt             timed hierarchical plan in HPDL names (fed to the checker)
-    validate-ipc.json          validate --task --format json
-    validate-hierarchy.json    validate --hierarchy full --format json
+    validate-ipc.json          validate --task --format json stdout (pure JSON)
+    validate-ipc.stderr.txt    validator stderr, only when it writes any
+    validate-hierarchy.json    validate --hierarchy full --format json stdout (pure JSON)
+    validate-hierarchy.stderr.txt  validator stderr, only when it writes any
     translate.log              translator output when the translation failed
 OUTPUT/translated/<collection>/  cached HDDL -> HPDL translation + traduccion.json
 OUTPUT/logs/                     ctest.log, test_siadex.log (repo track)
 ```
 
 The script prints one line per case and a final summary line with the counts per
-track and result, the number of OK cases, and every `decomposition=invalid` or
-`unchecked` case with its detail.
+track and result, the number of OK and failed cases, and every failed,
+`decomposition=invalid` or `unchecked` case with its detail. Exit status is 0
+when no case failed, 1 when at least one case failed and 2 for a setup error;
+all cases still run and the CSV and artifacts are written before returning 1.
+A failed case is one with `result` `error` or `parse-error`,
+`ipc_valid=invalid` or `decomposition=invalid`; `no-plan`, `time`, `memory`
+and `unsupported` are outcomes, not failures, and `unchecked` is reported
+separately.
+
+The battery is not wired into `ctest`: the catalog tracks need the external
+`pddldomains` CLI, pandaPIparser and VAL, and the `repo` track runs `ctest`
+and `tests/test_siadex.py` itself. Run it directly from the repository root.
 
 ## Known expected failures and limitations
 
-- **`ipc-2020-htn-partial-order/satellite`**: its source HDDL has no
-  `turn-time` action, so the hierarchy cannot be completed; SIADEX reports
-  `[Error]: Empty stack`. Not a regression.
 - **`ipc-2020-htn-partial-order/pcp` and
   `ipc-2023-htn-partial-order/colouring`**: they need interleaving of tasks in
   `[ ]`. SIADEX runs `[ ]` tasks in written order and does not backtrack over
@@ -176,7 +191,9 @@ track and result, the number of OK cases, and every `decomposition=invalid` or
   interleaves but explodes the search. Not regressions of the engine.
 - **Partial-order losses in general**: same cause (`[ ]` written order without
   interleaving, `< >` search blow-up). The battery's `checker_detail` adds the
-  known-limitation reason for the three collections above only.
+  known-limitation reason for the two collections above only.
+  `ipc-2020-htn-partial-order/satellite/p23` plans and validates `valid`; the
+  earlier note about a missing `turn-time` action was stale.
 - **The two frontends need not produce the same plan**: `hddl-native` compiles
   the HDDL problem with the native frontend (type guards, `:goal` compilation),
   while `hpdl` reads the translated HPDL; both are compared with the same seed
@@ -220,18 +237,24 @@ The validators have to reject a broken plan, not only accept good ones. On
 
 `htn-smoke-test` (45 HDDL collections, the smallest problem of each) with the
 planner built from `tests/pddldomains-battery` (base 9485e72) with g++-14,
-`--seed 1 --time 60 --memory 4096`: the full per-case CSV is committed at
-`tests/pddldomains-battery-smoke-test.csv` and the per-problem table is in the
-PR body.
+`--seed 1 --time 60 --memory 4096`: the catalog tracks of the per-case CSV are
+committed at `tests/pddldomains-battery-smoke-test.csv` and the per-problem
+table is in the PR body. The `repo` rows of that CSV were re-measured after
+merging `main` (670a9c8) on macOS with the same options and the default
+`--memory` (ignored there, see above): 24 cases, 23 `plan` and 1 `no-plan`
+(`tests/fixtures/hpdl/ciclo`, expected). In that run `ctest` has 62 tests and
+reports 60 passed, 1 skipped (`panda_valida`, no pandaPIparser) and 1 failed
+(`parser_reproducible`, system bison 2.3 instead of the 3.8.2 that generated
+`src/input/grammar/generated/`), and `test_siadex` 7 tests OK.
 
 | track | cases | plan | no-plan | time | memory | parse-error | error | unsupported |
 |---|---|---|---|---|---|---|---|---|
 | `hpdl` | 45 | 32 | 3 | 4 | 0 | 0 | 6 | 0 |
 | `hddl-native` | 45 | 13 | 6 | 1 | 1 | 22 | 2 | 0 |
 | `hpdl-plus` | 18 | 0 | 0 | 0 | 0 | 0 | 0 | 18 |
-| `repo` | 14 | 13 | 1 | 0 | 0 | 0 | 0 | 0 |
+| `repo` | 24 | 23 | 1 | 0 | 0 | 0 | 0 | 0 |
 
-A case is OK (`plan` + `ipc_valid=valid` + `decomposition=valid`): 15 of 122
+A case is OK (`plan` + `ipc_valid=valid` + `decomposition=valid`): 15 of 132
 (`hpdl` 12, `hddl-native` 3). No plan was found with `decomposition=invalid`;
 30 cases have `decomposition=unchecked`, almost all because S2 is left
 unchecked for the goal-network inline whose instant the plan does not fix (see
@@ -302,7 +325,8 @@ Other validator limitations recorded as such: `klimax/workshop` gets
 the flattened domain.
 
 `checker_detail` is bounded to 500 characters in the CSV; the complete
-validator output of each case is in its `validate-*.json` artifact.
+validator output of each case is in its `validate-*.json` (stdout, pure JSON)
+and `validate-*.stderr.txt` (stderr, when non-empty) artifacts.
 
 ### Wider sample (`htn-total-order`, 5 smallest problems per collection)
 

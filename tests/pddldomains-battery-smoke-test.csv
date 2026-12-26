@@ -107,17 +107,27 @@ hpdl+/series-generator-toricelli;p01;hpdl-plus;unsupported;0;-;n/a;n/a;HPDL+ col
 hpdl+/settlers;p01;hpdl-plus;unsupported;0;-;n/a;n/a;HPDL+ collection (processes/events), SIADEX does not read it, translate --to hpdl: error: hpdl+/settlers: domain.hpdl: domain: the name '!' has characters that SIADEX does not accept
 hpdl+/solar-rover;p01;hpdl-plus;unsupported;0;-;n/a;n/a;HPDL+ collection (processes/events), SIADEX does not read it, translate --to hpdl: error: hpdl+/solar-rover: domain.hpdl: domain: the name '[' has characters that SIADEX does not accept
 hpdl+/solar-rover-nonlinear;p01;hpdl-plus;unsupported;0;-;n/a;n/a;HPDL+ collection (processes/events), SIADEX does not read it, translate --to hpdl: error: hpdl+/solar-rover-nonlinear: domain.hpdl: domain: the name '[' has characters that SIADEX does not accept
-examples;blocks;repo;plan;2;0.02;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 44/44 passed, test_siadex 7 tests OK
-examples;bloques;repo;plan;6;0.03;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 44/44 passed, test_siadex 7 tests OK
-tests/fixtures/hpdl;ciclo;repo;no-plan;0;0.03;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 44/44 passed, test_siadex 7 tests OK, Empty stack, expected: cycle-pruning fixture (the loop makes no progress, no plan)
-tests/fixtures/hpdl;iteracion;repo;plan;3;0.03;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 44/44 passed, test_siadex 7 tests OK
-tests/fixtures/hpdl;move;repo;plan;2;0.03;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 44/44 passed, test_siadex 7 tests OK
-tests/fixtures/hpdl;order;repo;plan;3;0.02;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 44/44 passed, test_siadex 7 tests OK
-tests/fixtures/hpdl;repeat;repo;plan;3;0.03;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 44/44 passed, test_siadex 7 tests OK
-tests/fixtures/hpdl;temporal;repo;plan;2;0.03;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 44/44 passed, test_siadex 7 tests OK
-tests/fixtures/hddl;blocks-goal;repo;plan;6;0.03;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 44/44 passed, test_siadex 7 tests OK
-tests/fixtures/hddl;blocks-hddl;repo;plan;4;0.03;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 44/44 passed, test_siadex 7 tests OK
-tests/fixtures/hddl;const-hddl;repo;plan;2;0.03;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 44/44 passed, test_siadex 7 tests OK
-tests/fixtures/hddl;order;repo;plan;3;0.03;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 44/44 passed, test_siadex 7 tests OK
-tests/fixtures/hddl;repeat;repo;plan;3;0.03;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 44/44 passed, test_siadex 7 tests OK
-tests/fixtures/ipc2020-transport;problem;repo;plan;8;0.03;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 44/44 passed, test_siadex 7 tests OK
+examples;blocks;repo;plan;2;0.02;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 1 failed of 62 (98% passed), test_siadex 7 tests OK
+examples;bloques;repo;plan;6;0.02;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 1 failed of 62 (98% passed), test_siadex 7 tests OK
+tests/fixtures/hpdl;ciclo;repo;no-plan;0;0.02;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 1 failed of 62 (98% passed), test_siadex 7 tests OK, Empty stack, expected: cycle-pruning fixture (the loop makes no progress, no plan)
+tests/fixtures/hpdl;iteracion;repo;plan;3;0.02;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 1 failed of 62 (98% passed), test_siadex 7 tests OK
+tests/fixtures/hpdl;move;repo;plan;2;0.02;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 1 failed of 62 (98% passed), test_siadex 7 tests OK
+tests/fixtures/hpdl;order;repo;plan;3;0.02;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 1 failed of 62 (98% passed), test_siadex 7 tests OK
+tests/fixtures/hpdl;repeat;repo;plan;3;0.02;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 1 failed of 62 (98% passed), test_siadex 7 tests OK
+tests/fixtures/hpdl;temporal;repo;plan;2;0.02;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 1 failed of 62 (98% passed), test_siadex 7 tests OK
+tests/fixtures/hddl;blocks-goal;repo;plan;6;0.02;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 1 failed of 62 (98% passed), test_siadex 7 tests OK
+tests/fixtures/hddl;blocks-hddl;repo;plan;4;0.02;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 1 failed of 62 (98% passed), test_siadex 7 tests OK
+tests/fixtures/hddl;const-hddl;repo;plan;2;0.02;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 1 failed of 62 (98% passed), test_siadex 7 tests OK
+tests/fixtures/hddl;constraint-typeof-hddl;repo;plan;1;0.02;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 1 failed of 62 (98% passed), test_siadex 7 tests OK
+tests/fixtures/hddl;constraint-unsupported-hddl;repo;plan;1;0.02;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 1 failed of 62 (98% passed), test_siadex 7 tests OK
+tests/fixtures/hddl;constraints-hddl;repo;plan;1;0.02;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 1 failed of 62 (98% passed), test_siadex 7 tests OK
+tests/fixtures/hddl;head-const-hddl;repo;plan;1;0.02;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 1 failed of 62 (98% passed), test_siadex 7 tests OK
+tests/fixtures/hddl;narrow-sort-hddl;repo;plan;1;0.02;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 1 failed of 62 (98% passed), test_siadex 7 tests OK
+tests/fixtures/hddl;order;repo;plan;3;0.02;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 1 failed of 62 (98% passed), test_siadex 7 tests OK
+tests/fixtures/hddl;ordering-angle-hddl;repo;plan;2;0.02;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 1 failed of 62 (98% passed), test_siadex 7 tests OK
+tests/fixtures/hddl;ordering-bad-shape-hddl;repo;plan;2;0.02;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 1 failed of 62 (98% passed), test_siadex 7 tests OK
+tests/fixtures/hddl;ordering-prefix-hddl;repo;plan;2;0.02;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 1 failed of 62 (98% passed), test_siadex 7 tests OK
+tests/fixtures/hddl;ordering-single-angle-hddl;repo;plan;2;0.02;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 1 failed of 62 (98% passed), test_siadex 7 tests OK
+tests/fixtures/hddl;ordering-single-prefix-hddl;repo;plan;2;0.02;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 1 failed of 62 (98% passed), test_siadex 7 tests OK
+tests/fixtures/hddl;repeat;repo;plan;3;0.02;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 1 failed of 62 (98% passed), test_siadex 7 tests OK
+tests/fixtures/ipc2020-transport;problem;repo;plan;8;0.02;n/a;n/a;repo corpus (no PDDLdomains catalog), validated by the repository tests: ctest 1 failed of 62 (98% passed), test_siadex 7 tests OK
