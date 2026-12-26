@@ -1,0 +1,7 @@
+(define (problem ordering-bad-shape-hddl-bad)
+  (:domain ordering-bad-shape-hddl)
+  (:objects o1 - thing)
+  (:htn
+    :tasks (and (t-bad o1)))
+  (:init
+    (start o1)))

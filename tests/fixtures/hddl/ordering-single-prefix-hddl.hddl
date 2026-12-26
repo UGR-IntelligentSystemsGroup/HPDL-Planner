@@ -1,0 +1,43 @@
+; Same domain as ordering-single-angle-hddl with the single relation written
+; in the prefix form (< subtask subtask), no (and ...). Both forms must give
+; the same plan and the reversed link must block it even though the subtasks
+; of m-blocked are listed in the order that would plan if the ordering were
+; ignored.
+(define (domain ordering-single-prefix-hddl)
+  (:requirements :typing :hierarchy :method-preconditions :negative-preconditions)
+  (:types thing - object)
+
+  (:predicates
+    (start ?x - thing)
+    (ready ?x - thing)
+    (done ?x - thing))
+
+  (:task t :parameters (?x - thing))
+  (:task t-blocked :parameters (?x - thing))
+
+  (:method m
+    :parameters (?x - thing)
+    :task (t ?x)
+    :subtasks (and
+      (s1 (b ?x))
+      (s2 (a ?x)))
+    :ordering (< s2 s1))
+
+  (:method m-blocked
+    :parameters (?x - thing)
+    :task (t-blocked ?x)
+    :subtasks (and
+      (s1 (a ?x))
+      (s2 (b ?x)))
+    :ordering (< s2 s1))
+
+  (:action a
+    :parameters (?x - thing)
+    :precondition (start ?x)
+    :effect (ready ?x))
+
+  (:action b
+    :parameters (?x - thing)
+    :precondition (ready ?x)
+    :effect (done ?x))
+)

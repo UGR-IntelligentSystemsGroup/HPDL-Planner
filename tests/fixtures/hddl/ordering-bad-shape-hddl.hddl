@@ -1,0 +1,45 @@
+; Unknown :ordering shapes must warn instead of being silently dropped: a
+; child of (and ...) that is not (a < b) or (< a b) (here a short list and a
+; stray atom), and an :ordering value that is neither and nor a single
+; relation. The valid relation of m still applies, so the plan exists.
+(define (domain ordering-bad-shape-hddl)
+  (:requirements :typing :hierarchy :method-preconditions :negative-preconditions)
+  (:types thing - object)
+
+  (:predicates
+    (start ?x - thing)
+    (ready ?x - thing)
+    (done ?x - thing))
+
+  (:task t :parameters (?x - thing))
+  (:task t-bad :parameters (?x - thing))
+
+  (:method m
+    :parameters (?x - thing)
+    :task (t ?x)
+    :subtasks (and
+      (s1 (a ?x))
+      (s2 (b ?x)))
+    :ordering (and
+      (s1 < s2)
+      (junk s1)
+      oops))
+
+  (:method m-bad
+    :parameters (?x - thing)
+    :task (t-bad ?x)
+    :subtasks (and
+      (s1 (a ?x))
+      (s2 (b ?x)))
+    :ordering (bogus (s1 < s2)))
+
+  (:action a
+    :parameters (?x - thing)
+    :precondition (start ?x)
+    :effect (ready ?x))
+
+  (:action b
+    :parameters (?x - thing)
+    :precondition (ready ?x)
+    :effect (done ?x))
+)

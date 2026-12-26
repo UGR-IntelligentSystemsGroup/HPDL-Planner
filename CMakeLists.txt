@@ -115,6 +115,9 @@ if(HPDL_BUILD_TESTS)
     plan_blocks plan_move plan_hddl plan_hddl_const plan_goal_hddl plan_iteracion ciclo_sin_avance parse_hddl plan_bloques determinismo
     plan_hddl_constraints lack_hddl_constraints plan_hddl_constraint_typeof lack_hddl_constraint_typeof
     plan_hddl_ordering_angle lack_hddl_ordering_angle hddl_ordering_forms
+    plan_hddl_ordering_single_angle lack_hddl_ordering_single_angle
+    plan_hddl_ordering_single_prefix lack_hddl_ordering_single_prefix hddl_ordering_problem_single
+    hddl_ordering_bad_shape_warns hddl_constraint_not_unsupported_warns
     plan_hddl_head_const lack_hddl_head_const plan_hddl_narrow_sort lack_hddl_narrow_sort
     rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
     salida_texto salida_xml salida_xml_temporal salida_json arbol arbol_hddl
