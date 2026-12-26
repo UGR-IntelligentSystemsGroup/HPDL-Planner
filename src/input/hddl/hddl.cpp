@@ -876,13 +876,20 @@ public:
         if (h == "typeof")
             return typeOfGoal(n, sc, mname);
         if (h == "not" && n.kids.size() == 2) {
-            if (n.kids[1].list && sexp::lower(head(n.kids[1])) == "typeof") {
-                Goal * g = typeOfGoal(n.kids[1], sc, mname);
+            const Node & inner = n.kids[1];
+            string ih = inner.list ? sexp::lower(head(inner)) : string();
+            if (ih == "typeof") {
+                Goal * g = typeOfGoal(inner, sc, mname);
                 if (g)
                     g->setPolarity(false);
                 return g;
             }
-            return goal(n, sc);
+            // hddl.y only allows (not (= ...)) and (not (typeof ...)): any
+            // other negation is not a method constraint and must warn
+            // instead of being accepted through goal().
+            if (ih == "=")
+                return goal(n, sc);
+            return unsupportedConstraint(n, mname);
         }
         if (h == "=")
             return goal(n, sc);
@@ -1023,26 +1030,49 @@ public:
         return out;
     }
 
+    /// True if `n` is one ordering relation: `(a < b)` or `(< a b)`.
+    bool isOrderingRelation(const Node & n) const {
+        if (!n.list || n.kids.size() != 3)
+            return false;
+        if (n.kids[0].list || n.kids[1].list || n.kids[2].list)
+            return false;
+        return sexp::lower(head(n)) == "<" || n.kids[1].atom == "<";
+    }
+
+    pair<string, string> orderingPair(const Node & n) const {
+        if (sexp::lower(head(n)) == "<")
+            return make_pair(sexp::dump(n.kids[1]), sexp::dump(n.kids[2]));
+        return make_pair(sexp::dump(n.kids[0]), sexp::dump(n.kids[2]));
+    }
+
+    /**
+     * Pairs (before, after) of an `:ordering` section. Accepts the list form
+     * `(and (a < b) ...)` and the single relation `(a < b)` or `(< a b)`
+     * without `and`, which the HDDL grammar allows directly. Anything that is
+     * not a valid relation is reported with a warning instead of dropped.
+     */
     vector<pair<string, string> > ordering(const Node * section) {
         vector<pair<string, string> > pairs;
         if (!section)
             return pairs;
-        vector<Node> body;
-        for (size_t i = 1; i < section->kids.size(); i++)
-            if (!isKeyword(section->kids[i]))
-                body.push_back(section->kids[i]);
-        if (body.size() == 1 && body[0].list && head(body[0]) == "and")
-            body.assign(body[0].kids.begin() + 1, body[0].kids.end());
-        for (size_t i = 0; i < body.size(); i++) {
-            const Node & it = body[i];
-            if (!it.list || it.kids.empty())
+        if (isOrderingRelation(*section)) {
+            pairs.push_back(orderingPair(*section));
+            return pairs;
+        }
+        if (sexp::lower(head(*section)) != "and") {
+            diag->warning(":ordering con forma desconocida, se omite: " +
+                          sexp::dump(*section));
+            return pairs;
+        }
+        for (size_t i = 1; i < section->kids.size(); i++) {
+            const Node & it = section->kids[i];
+            if (isOrderingRelation(it)) {
+                pairs.push_back(orderingPair(it));
                 continue;
-            if (head(it) == "<" && it.kids.size() >= 3)
-                pairs.push_back(make_pair(sexp::dump(it.kids[1]), sexp::dump(it.kids[2])));
-            else if (it.kids.size() == 3 && !it.kids[1].list && it.kids[1].atom == "<")
-                pairs.push_back(make_pair(sexp::dump(it.kids[0]), sexp::dump(it.kids[2])));
-            else if (!it.kids.empty())
-                diag->warning(":ordering con forma desconocida, se omite: " + sexp::dump(it));
+            }
+            if (isKeyword(it))
+                continue;
+            diag->warning(":ordering con forma desconocida, se omite: " + sexp::dump(it));
         }
         return pairs;
     }
