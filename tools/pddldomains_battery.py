@@ -49,8 +49,12 @@ Per-case artifacts under OUTPUT/cases/<track>/<collection>/<problem>/:
                           (hpdl track) or over the HDDL names (hddl-native)
   plan-timed.txt          timed hierarchical plan in HPDL names, the input of
                           the HPDL+ checker
-  validate-ipc.json       `pddldomains validate --task ... --format json` output
+  validate-ipc.json       `pddldomains validate --task ... --format json`
+                          stdout (pure JSON)
+  validate-ipc.stderr.txt validator stderr, when there is any
   validate-hierarchy.json `pddldomains validate --hierarchy full --format json`
+                          stdout (pure JSON)
+  validate-hierarchy.stderr.txt validator stderr, when there is any
   translate.log           translator output when the translation failed
 The HDDL -> HPDL translation of each collection is cached under
 OUTPUT/translated/<collection>/ and reused on later runs.
@@ -58,7 +62,14 @@ OUTPUT/translated/<collection>/ and reused on later runs.
 CSV (OUTPUT/battery.csv, `;` separated):
   collection;problem;track;result;actions;seconds;ipc_valid;decomposition;checker_detail
 
-Usage (inside WSL, with the planner and ~/pddldomains-repo already built):
+Exit status: 0 when no case failed, 1 when at least one case failed, 2 for a
+setup error. A failed case is one with result `error` or `parse-error`,
+`ipc_valid=invalid` or `decomposition=invalid`; `no-plan`, `time`, `memory`
+and `unsupported` are outcomes, and `unchecked` is reported but not a failure.
+All cases still run and the CSV/artifacts are written before returning 1.
+
+Usage (with the planner and ~/pddldomains-repo already built; the reference
+environment is Linux/WSL, and `--memory` is only enforced on Linux):
 
   python3 tools/pddldomains_battery.py ~/hpdl-bat-build/planner /tmp/battery
   python3 tools/pddldomains_battery.py ~/hpdl-bat-build/planner /tmp/battery \\
@@ -68,8 +79,6 @@ Usage (inside WSL, with the planner and ~/pddldomains-repo already built):
 
 Known expected failures (reason also appended to `checker_detail` when the
 run does not produce a plan):
-- ipc-2020-htn-partial-order/satellite: its source HDDL has no `turn-time`
-  action, so the hierarchy cannot be completed.
 - ipc-2020-htn-partial-order/pcp and ipc-2023-htn-partial-order/colouring need
   interleaving in `[ ]`; SIADEX runs `[ ]` in written order without
   backtracking over the order (`<>` interleaves but explodes the search).
@@ -125,10 +134,6 @@ CSV_HEADER = (
 
 #: Expected no-plan/failure cases and why (the reason goes to checker_detail).
 KNOWN_LIMITATIONS = (
-    (
-        "ipc-2020-htn-partial-order/satellite",
-        "known limitation: the source HDDL has no turn-time action, the hierarchy cannot be completed",
-    ),
     (
         "ipc-2020-htn-partial-order/pcp",
         "known limitation: needs interleaving in [ ] (SIADEX runs [ ] in written order, no backtracking over the order)",
@@ -227,6 +232,28 @@ def known_limitation(collection: str) -> str:
         if collection == prefix or collection.startswith(prefix + "/"):
             return reason
     return ""
+
+
+def rlimit_as_supported() -> bool:
+    """RLIMIT_AS is only enforced on Linux.
+
+    On macOS setrlimit(RLIMIT_AS) aborts the child (the dynamic loader and the
+    shared libraries already reserve more virtual memory than a small limit),
+    so the memory cap is skipped there and `--memory` becomes a no-op.
+    """
+    return resource is not None and sys.platform.startswith("linux")
+
+
+FAILED_RESULTS = ("error", "parse-error")
+
+
+def is_failure(row: Row) -> bool:
+    """A case is failed when the planner crashed/errored or a verdict is invalid."""
+    return (
+        row.result in FAILED_RESULTS
+        or row.ipc_valid == "invalid"
+        or row.decomposition == "invalid"
+    )
 
 
 def signal_name(rc: int) -> str:
@@ -466,7 +493,7 @@ class Battery:
             str(problem),
         ]
         preexec = None
-        if self.args.memory and resource is not None:
+        if self.args.memory and rlimit_as_supported():
             limit = int(self.args.memory) * 1024 * 1024
 
             def preexec():  # noqa: ANN001 - setrlimit in the child
@@ -587,7 +614,12 @@ class Battery:
 
     @staticmethod
     def _parse_verdicts(result: ToolResult, log_path: Path) -> dict | None:
-        log_path.write_text(result.stdout + result.stderr, encoding="utf-8")
+        # Keep validate-*.json valid JSON: stdout only, stderr in a sibling file.
+        log_path.write_text(result.stdout, encoding="utf-8")
+        if result.stderr:
+            log_path.with_name(log_path.stem + ".stderr.txt").write_text(
+                result.stderr, encoding="utf-8"
+            )
         try:
             data = json.loads(result.stdout)
         except (json.JSONDecodeError, TypeError):
@@ -1044,6 +1076,13 @@ class Battery:
         self.output.mkdir(parents=True, exist_ok=True)
         self.write_csv()
         self.logs_dir.mkdir(parents=True, exist_ok=True)
+        if self.args.memory and not rlimit_as_supported():
+            print(
+                f"note: --memory {self.args.memory} MB is only enforced with "
+                f"RLIMIT_AS on Linux; ignored on {sys.platform}",
+                file=sys.stderr,
+                flush=True,
+            )
 
         dataset_cases: list[Case] = []
         if {"hpdl", "hddl-native"} & set(self.tracks):
@@ -1107,8 +1146,9 @@ class Battery:
         unchecked = [
             row for row in self.rows if row.result == "plan" and row.decomposition == "unchecked"
         ]
+        failed = [row for row in self.rows if is_failure(row)]
         print(
-            f"summary: cases={len(self.rows)} ok={ok} "
+            f"summary: cases={len(self.rows)} ok={ok} failed={len(failed)} "
             + " | ".join(
                 f"{track}: "
                 + ", ".join(f"{name}={count}" for name, count in sorted(counts.items()))
@@ -1117,6 +1157,14 @@ class Battery:
             flush=True,
         )
         print(f"CSV: {self.csv_path}", flush=True)
+        if failed:
+            print(f"failed cases: {len(failed)}:", flush=True)
+            for row in failed:
+                print(
+                    f"  {row.collection}/{row.problem} [{row.track}]: "
+                    f"result={row.result} ipc={row.ipc_valid} decomp={row.decomposition}",
+                    flush=True,
+                )
         if invalid:
             print(f"decomposition INVALID: {len(invalid)} case(s):", flush=True)
             for row in invalid:
@@ -1131,7 +1179,7 @@ class Battery:
                     f"  {row.collection}/{row.problem} [{row.track}]: {row.checker_detail}",
                     flush=True,
                 )
-        return 0
+        return 1 if failed else 0
 
 
 def parse_tracks(value: str) -> str:
@@ -1189,7 +1237,8 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=DEFAULT_MEMORY_MB,
         metavar="MB",
-        help="virtual memory limit per planner run, RLIMIT_AS in MB "
+        help="virtual memory limit per planner run, RLIMIT_AS in MB; only "
+        "enforced on Linux, ignored on macOS/other platforms "
         f"(default: {DEFAULT_MEMORY_MB}; 0 = no limit)",
     )
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED, help="planner seed (default: 1)")
