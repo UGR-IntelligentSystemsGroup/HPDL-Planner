@@ -1,0 +1,26 @@
+; HDDL method whose :task head binds a task parameter to a constant (t c1).
+; pandaPIparser constrains the task parameter with (= ?atParam c1) in the
+; method precondition; the native frontend must do the same, so the method
+; does not apply to (t o1).
+(define (domain head-const-hddl)
+  (:requirements :typing :hierarchy :method-preconditions :negative-preconditions :equality)
+  (:types thing - object)
+  (:constants c1 - thing)
+
+  (:predicates
+    (ok ?x - thing)
+    (done ?x - thing))
+
+  (:task t :parameters (?x - thing))
+
+  (:method m
+    :parameters (?x - thing)
+    :task (t c1)
+    :subtasks (and
+      (s1 (a ?x))))
+
+  (:action a
+    :parameters (?x - thing)
+    :precondition (ok ?x)
+    :effect (done ?x))
+)

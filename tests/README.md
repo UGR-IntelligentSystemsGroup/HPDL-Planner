@@ -7,7 +7,7 @@ planner's behaviour.
 ## How it is run
 
 ```bash
-# with CTest (44 tests, granular)
+# with CTest (55 tests, granular)
 ./build.sh && ctest --test-dir build --output-on-failure
 
 # or build and run in one go
@@ -29,6 +29,7 @@ failure).
 | Startup and CLI | `binario_existe`, `ayuda`, `sin_argumentos` | the binary not starting or the command-line interface changing |
 | Parser | `parse_blocks`, `parse_move`, `parse_hddl` | a valid domain no longer parsing |
 | Planning (golden) | `plan_blocks`, `plan_move`, `plan_hddl`, `plan_hddl_const`, `plan_goal_hddl`, `plan_bloques`, `determinismo` | the engine returning **another plan** unintentionally (`determinismo` uses `-s 7` and additionally requires that the option is not rejected and that the plan is not empty) |
+| HDDL semantics (differential vs pandaPIparser) | `plan_hddl_constraints`, `lack_hddl_constraints`, `plan_hddl_constraint_typeof`, `lack_hddl_constraint_typeof`, `plan_hddl_ordering_angle`, `lack_hddl_ordering_angle`, `hddl_ordering_forms`, `plan_hddl_head_const`, `lack_hddl_head_const`, `plan_hddl_narrow_sort`, `lack_hddl_narrow_sort` | the native frontend accepting plans that HDDL does not allow: method `:constraints` dropped instead of conjoined to the precondition, `:ordering` written as `(a < b)` ignored, a constant in the `:task` head not constraining the task parameter, and a method parameter typed narrower than the task parameter not checked. Each pair covers the HDDL that must plan (golden file) and the one that must not (`lack` on `:action `), and `hddl_ordering_forms` requires `(a < b)` and `(< a b)` to give the same plan. |
 | Recursion and cycles | `plan_iteracion`, `ciclo_sin_avance` | cycle pruning killing legitimate recursion (a task repeating with progress) or no longer cutting a loop that makes no progress |
 | Invalid inputs | `rechaza_goal_plano`, `rechaza_sintaxis`, `rechaza_dominio_incorrecto` | malformed domains/problems being accepted or a plan being produced with them |
 | Search strategy | `search_dfs_por_defecto`, `search_desconocida` | `--search dfs` no longer being the same algorithm as the default and an unknown name being rejected listing the available ones without producing a plan |

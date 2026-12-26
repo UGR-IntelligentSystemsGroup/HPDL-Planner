@@ -102,6 +102,77 @@ t_plan_goal_hddl() {
     eq "hddl: :goal compilado a red de tareas (sin :htn)" \
        "$got" "$(cat "$EXP/blocks-goal.plan")"
 }
+t_plan_hddl_constraints() {
+    # The method :constraints are a conjunct of the method precondition; on
+    # (t o1 o2) the constraint (not (= ?x ?y)) holds and the plan exists.
+    local got; got="$(plan -d "$FIX_HDDL/constraints-hddl.hddl" -p "$FIX_HDDL/constraints-hddl-problem.hddl")"
+    eq "hddl: :constraints del metodo en la precondicion, con plan" \
+       "$got" "$(cat "$EXP/constraints-hddl.plan")"
+}
+t_lack_hddl_constraints() {
+    # On (t o1 o1) the constraint (not (= ?x ?y)) is false: the method must not
+    # apply and no plan may be produced (it used to plan (a o1 o1)).
+    local got; got="$(plan -d "$FIX_HDDL/constraints-hddl.hddl" -p "$FIX_HDDL/constraints-hddl-noplan.hddl")"
+    lack "hddl: :constraints (not (= ?x ?y)) impide el plan" "$got" ":action "
+}
+t_plan_hddl_constraint_typeof() {
+    # (typeof ?x - sub) and its negation become the type_member_sub literal.
+    local got; got="$(plan -d "$FIX_HDDL/constraint-typeof-hddl.hddl" -p "$FIX_HDDL/constraint-typeof-hddl-problem.hddl")"
+    eq "hddl: :constraints (typeof ?x - sub), con plan" \
+       "$got" "$(cat "$EXP/constraint-typeof-hddl.plan")"
+    got="$(plan -d "$FIX_HDDL/constraint-typeof-hddl.hddl" -p "$FIX_HDDL/constraint-typeof-hddl-negated-problem.hddl")"
+    eq "hddl: :constraints (not (typeof ?x - sub)), con plan" \
+       "$got" "$(cat "$EXP/constraint-typeof-hddl-negated.plan")"
+}
+t_lack_hddl_constraint_typeof() {
+    local got; got="$(plan -d "$FIX_HDDL/constraint-typeof-hddl.hddl" -p "$FIX_HDDL/constraint-typeof-hddl-noplan.hddl")"
+    lack "hddl: (typeof ?x - sub) impide el plan con un objeto de su supertipo" "$got" ":action "
+    got="$(plan -d "$FIX_HDDL/constraint-typeof-hddl.hddl" -p "$FIX_HDDL/constraint-typeof-hddl-negated-noplan.hddl")"
+    lack "hddl: (not (typeof ?x - sub)) impide el plan con un objeto sub" "$got" ":action "
+}
+t_plan_hddl_ordering_angle() {
+    # :ordering written as (s2 < s1); the subtasks are listed in the opposite
+    # order, so only the link s2 -> s1 makes the plan possible.
+    local got; got="$(plan -d "$FIX_HDDL/ordering-angle-hddl.hddl" -p "$FIX_HDDL/ordering-angle-hddl-problem.hddl")"
+    eq "hddl: :ordering (s2 < s1) ordena las subtareas" \
+       "$got" "$(cat "$EXP/ordering-hddl.plan")"
+}
+t_lack_hddl_ordering_angle() {
+    # The same form with the reversed link (s1 < s2) leaves b before a, and b
+    # needs what a produces.
+    local got; got="$(plan -d "$FIX_HDDL/ordering-angle-hddl.hddl" -p "$FIX_HDDL/ordering-angle-hddl-noplan.hddl")"
+    lack "hddl: :ordering (s1 < s2) bloquea el plan" "$got" ":action "
+}
+t_hddl_ordering_forms() {
+    local angle prefix
+    angle="$(plan -d "$FIX_HDDL/ordering-angle-hddl.hddl" -p "$FIX_HDDL/ordering-angle-hddl-problem.hddl")"
+    prefix="$(plan -d "$FIX_HDDL/ordering-prefix-hddl.hddl" -p "$FIX_HDDL/ordering-prefix-hddl-problem.hddl")"
+    eq "hddl: (s2 < s1) y (< s2 s1) dan el mismo plan" "$angle" "$prefix"
+    eq "hddl: la forma (< s2 s1) da el plan esperado" \
+       "$prefix" "$(cat "$EXP/ordering-hddl.plan")"
+}
+t_plan_hddl_head_const() {
+    # (:task (t c1)): the method parameter is the task parameter and the plan
+    # applies the action to the constant.
+    local got; got="$(plan -d "$FIX_HDDL/head-const-hddl.hddl" -p "$FIX_HDDL/head-const-hddl-problem.hddl")"
+    eq "hddl: constante en la cabecera :task, con plan" \
+       "$got" "$(cat "$EXP/head-const-hddl.plan")"
+}
+t_lack_hddl_head_const() {
+    # (:task (t c1)) with the goal task (t o1): the method must not apply.
+    local got; got="$(plan -d "$FIX_HDDL/head-const-hddl.hddl" -p "$FIX_HDDL/head-const-hddl-noplan.hddl")"
+    lack "hddl: constante en la cabecera :task impide el plan con otro objeto" "$got" ":action "
+}
+t_plan_hddl_narrow_sort() {
+    # The method declares (?x - sub) for a task parameter declared (?x - thing).
+    local got; got="$(plan -d "$FIX_HDDL/narrow-sort-hddl.hddl" -p "$FIX_HDDL/narrow-sort-hddl-problem.hddl")"
+    eq "hddl: tipo del parametro del metodo mas estrecho, con plan" \
+       "$got" "$(cat "$EXP/narrow-sort-hddl.plan")"
+}
+t_lack_hddl_narrow_sort() {
+    local got; got="$(plan -d "$FIX_HDDL/narrow-sort-hddl.hddl" -p "$FIX_HDDL/narrow-sort-hddl-noplan.hddl")"
+    lack "hddl: tipo del parametro del metodo mas estrecho impide el plan" "$got" ":action "
+}
 t_plan_iteracion() {
     # Legitimate recursion: the task repeats with the same arguments but the
     # state advances between iterations (a1, a2, fin). The cycle pruning must not
@@ -494,7 +565,10 @@ t_sin_codigo_muerto() {
 
 # --------------------------------------------------------------------------
 TESTS="binario_existe ayuda sin_argumentos parse_blocks parse_move plan_blocks plan_move
-plan_hddl plan_hddl_const plan_goal_hddl plan_iteracion ciclo_sin_avance parse_hddl plan_bloques determinismo rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
+plan_hddl plan_hddl_const plan_goal_hddl plan_hddl_constraints lack_hddl_constraints
+plan_hddl_constraint_typeof lack_hddl_constraint_typeof plan_hddl_ordering_angle lack_hddl_ordering_angle
+hddl_ordering_forms plan_hddl_head_const lack_hddl_head_const plan_hddl_narrow_sort lack_hddl_narrow_sort
+plan_iteracion ciclo_sin_avance parse_hddl plan_bloques determinismo rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
 salida_texto salida_xml salida_xml_temporal salida_json arbol arbol_hddl format_output format_output_repeat format_output_order
 panda_valida search_dfs_por_defecto search_desconocida includes_resueltos gramatica_sincronizada
 sin_python2 layout sin_flex_bison_en_cmake parser_reproducible sin_bridge sin_arbol_viejo

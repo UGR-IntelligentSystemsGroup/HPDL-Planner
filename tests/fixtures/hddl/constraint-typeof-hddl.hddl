@@ -1,0 +1,36 @@
+; HDDL :constraints with the typed variable constraint (typeof ?v - T) and
+; its negation. pandaPIparser writes them as the type_member_T literal (or its
+; negation) in the method precondition; the native frontend maps them to the
+; same literal.
+(define (domain constraint-typeof-hddl)
+  (:requirements :typing :hierarchy :method-preconditions :negative-preconditions)
+  (:types sub - thing)
+
+  (:predicates
+    (ok ?x - thing)
+    (done ?x - thing))
+
+  (:task t :parameters (?x - thing))
+  (:task tn :parameters (?x - thing))
+
+  (:method m
+    :parameters (?x - thing)
+    :task (t ?x)
+    :subtasks (and
+      (s1 (a ?x)))
+    :constraints (and
+      (typeof ?x - sub)))
+
+  (:method mn
+    :parameters (?x - thing)
+    :task (tn ?x)
+    :subtasks (and
+      (s1 (a ?x)))
+    :constraints (and
+      (not (typeof ?x - sub))))
+
+  (:action a
+    :parameters (?x - thing)
+    :precondition (ok ?x)
+    :effect (done ?x))
+)

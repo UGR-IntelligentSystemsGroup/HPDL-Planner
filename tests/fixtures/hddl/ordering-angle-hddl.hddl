@@ -1,0 +1,45 @@
+; HDDL :ordering written as (subtask < subtask), the second form the HDDL
+; grammar accepts besides (< subtask subtask). The subtasks are listed in the
+; opposite order on purpose: only the ordering link s2 -> s1 makes the plan
+; possible (a produces what b needs). The t-blocked task uses the same syntax
+; with the reversed link s1 -> s2, which cannot be satisfied.
+(define (domain ordering-angle-hddl)
+  (:requirements :typing :hierarchy :method-preconditions :negative-preconditions)
+  (:types thing - object)
+
+  (:predicates
+    (start ?x - thing)
+    (ready ?x - thing)
+    (done ?x - thing))
+
+  (:task t :parameters (?x - thing))
+  (:task t-blocked :parameters (?x - thing))
+
+  (:method m
+    :parameters (?x - thing)
+    :task (t ?x)
+    :subtasks (and
+      (s1 (b ?x))
+      (s2 (a ?x)))
+    :ordering (and
+      (s2 < s1)))
+
+  (:method m-blocked
+    :parameters (?x - thing)
+    :task (t-blocked ?x)
+    :subtasks (and
+      (s1 (b ?x))
+      (s2 (a ?x)))
+    :ordering (and
+      (s1 < s2)))
+
+  (:action a
+    :parameters (?x - thing)
+    :precondition (start ?x)
+    :effect (ready ?x))
+
+  (:action b
+    :parameters (?x - thing)
+    :precondition (ready ?x)
+    :effect (done ?x))
+)
