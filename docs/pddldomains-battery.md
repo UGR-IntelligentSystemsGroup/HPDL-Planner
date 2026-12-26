@@ -303,3 +303,22 @@ the flattened domain.
 
 `checker_detail` is bounded to 500 characters in the CSV; the complete
 validator output of each case is in its `validate-*.json` artifact.
+
+### Wider sample (`htn-total-order`, 5 smallest problems per collection)
+
+`--dataset htn-total-order --tracks hpdl --time 60 --memory 4096 --seed 1`,
+140 problems, CSV at `tests/pddldomains-battery-htn-total-order.csv`:
+
+| track | cases | plan | no-plan | time | memory | parse-error | error |
+|---|---|---|---|---|---|---|---|
+| `hpdl` | 140 | 109 | 9 | 20 | 2 | 0 | 0 |
+
+45 cases are OK (`ipc_valid=valid` and `decomposition=valid`), the other 64
+plans are `decomposition=unchecked` (S2 without a fixed instant; the five
+`ipc-2023-htn-total-order/sharpsat` plans also S5 unchecked because VAL rejects
+the flattened domain). No `decomposition=invalid`. The 9 no-plan cases are
+`robot/p02..p05` and `lamps/p01..p05` (`Empty stack`); the 20 timeouts are
+`assembly-hierarchical/p03..p05`, `freecell/p01..p05`, `monroe-fully/p03,p05,
+p19,p20`, `monroe-partially/p04,p06..p08,p10`, `woodworking/p01` and
+`snake/p04,p05`; the 2 memory cases are `multiarm-blocksworld/p02` and
+`snake/p03` (`bad_alloc` under the 4096 MB limit).
