@@ -419,7 +419,8 @@ public:
      * guards, just as pandaPIparser does.
      */
     void addTypeGuards(Goal ** pre, TaskNetwork * tn, const vector<pkey> & locals,
-                       const set<int> & skip) {
+                       const set<int> & skip,
+                       const vector<Goal *> & narrow = vector<Goal *>()) {
         vector<Goal *> guards;
         set<int> done;
         // 1) the method's own parameters: one by one, like pandaPIparser
@@ -438,6 +439,9 @@ public:
             g->addParameter(locals[i]);
             guards.push_back(g);
         }
+        // 1b) task parameters whose method parameter declares a narrower sort
+        for (size_t i = 0; i < narrow.size(); i++)
+            guards.push_back(narrow[i]);
         // 2) variables that only appear in the task network
         for (int i = 0; i < tn->getNumOfNodes(); i++) {
             const Task * t = tn->getTask(i);
@@ -776,6 +780,115 @@ public:
         return id;
     }
 
+    // --- method constraints ------------------------------------------------
+    /// Conjuncts `extra` to a precondition, flattening a top-level `and`.
+    Goal * conjoin(Goal * pre, Goal * extra) {
+        if (!extra)
+            return pre;
+        if (!pre)
+            return extra;
+        if (pre->isAndGoal()) {
+            ((AndGoal *) pre)->addGoalByRef(extra);
+            return pre;
+        }
+        AndGoal * ag = new AndGoal(engine);
+        ag->addGoalByRef(pre);
+        ag->addGoalByRef(extra);
+        return ag;
+    }
+
+    /// Literal `(same ?v c)`: `same` is how this engine states object equality.
+    Goal * equalityGoal(const pkey & var, const string & cname) {
+        ensureSamePredicate();
+        ldictionaryit it = SearchDictionary(&dom->ldictionary, "same");
+        LiteralGoal * lg = new LiteralGoal(engine, it->second, newMeta("same"));
+        lg->setPolarity(true);
+        lg->addParameter(var);
+        lg->addParameter(constant(cname));
+        return lg;
+    }
+
+    /// Literal `(type_member_<type> ?v)`, the guard the engine binds locals with.
+    Goal * typeMemberGoal(const pkey & var, const string & tname) {
+        int id = typeMemberId(tname);
+        LiteralGoal * g = new LiteralGoal(engine, id, newMeta("type_member_" + sanitize(tname)));
+        g->setPolarity(true);
+        g->addParameter(var);
+        return g;
+    }
+
+    Goal * unsupportedConstraint(const Node & n, const string & mname) {
+        diag->warning("metodo " + mname + ": restriccion no soportada, se omite: " +
+                      sexp::dump(n));
+        return 0;
+    }
+
+    /// `(typeof ?v - T)` -> the `type_member_<T>` literal of the frontend.
+    Goal * typeOfGoal(const Node & n, Scope * sc, const string & mname) {
+        string vname, tname;
+        if (n.kids.size() == 4 && !n.kids[1].list && !n.kids[2].list &&
+            n.kids[2].atom == "-" && !n.kids[3].list) {
+            vname = n.kids[1].atom;
+            tname = n.kids[3].atom;
+        }
+        else {
+            vector<TypedItem> vs;
+            if (n.kids.size() == 2 && n.kids[1].list)
+                vs = typedPairs(n.kids[1].kids, 0);
+            else if (n.kids.size() == 3)
+                vs = typedPairs(n.kids, 1);
+            if (vs.empty() || vs[0].type.empty())
+                return unsupportedConstraint(n, mname);
+            vname = vs[0].name;
+            tname = vs[0].type;
+        }
+        bool ok = true;
+        pkey k = term(sexp::atom(vname), sc, &ok);
+        if (!ok)
+            return 0;
+        return typeMemberGoal(k, tname);
+    }
+
+    /**
+     * Goal of a method network's :constraints section. HDDL allows `(and ...)`,
+     * `(= a b)`, `(not (= a b))`, `(typeof ?v - T)` and `(not (typeof ?v - T))`
+     * (`()` is none); pandaPIparser writes them as one more conjunct of the
+     * method precondition, and typeof becomes `(type_member_<T> ?v)`.
+     */
+    Goal * constraintGoal(const Node & n, Scope * sc, const string & mname) {
+        if (!n.list)
+            return unsupportedConstraint(n, mname);
+        if (n.kids.empty())
+            return 0;
+        string h = sexp::lower(head(n));
+        if (h == "and") {
+            AndGoal * ag = 0;
+            for (size_t i = 1; i < n.kids.size(); i++) {
+                Goal * g = constraintGoal(n.kids[i], sc, mname);
+                if (!g)
+                    continue;
+                if (!ag)
+                    ag = new AndGoal(engine);
+                ag->addGoalByRef(g);
+            }
+            return ag;
+        }
+        if (h == "typeof")
+            return typeOfGoal(n, sc, mname);
+        if (h == "not" && n.kids.size() == 2) {
+            if (n.kids[1].list && sexp::lower(head(n.kids[1])) == "typeof") {
+                Goal * g = typeOfGoal(n.kids[1], sc, mname);
+                if (g)
+                    g->setPolarity(false);
+                return g;
+            }
+            return goal(n, sc);
+        }
+        if (h == "=")
+            return goal(n, sc);
+        return unsupportedConstraint(n, mname);
+    }
+
     // --- effects ----------------------------------------------------------
     /**
      * Builds an effect literal (or an initial state one). It returns the
@@ -922,10 +1035,14 @@ public:
             body.assign(body[0].kids.begin() + 1, body[0].kids.end());
         for (size_t i = 0; i < body.size(); i++) {
             const Node & it = body[i];
-            if (!it.list)
+            if (!it.list || it.kids.empty())
                 continue;
             if (head(it) == "<" && it.kids.size() >= 3)
                 pairs.push_back(make_pair(sexp::dump(it.kids[1]), sexp::dump(it.kids[2])));
+            else if (it.kids.size() == 3 && !it.kids[1].list && it.kids[1].atom == "<")
+                pairs.push_back(make_pair(sexp::dump(it.kids[0]), sexp::dump(it.kids[2])));
+            else if (!it.kids.empty())
+                diag->warning(":ordering con forma desconocida, se omite: " + sexp::dump(it));
         }
         return pairs;
     }
@@ -1179,6 +1296,10 @@ public:
     void buildTasks(const vector<Node> & body) {
         // 1) headers and parameters
         map<string, CompoundTask *> tasks;
+        // declared parameter names of each task: a method parameter naming one
+        // of them refers to that task parameter even if the :task head carries
+        // a constant instead of the variable
+        map<string, vector<string> > taskParamNames;
         vector<const Node *> decls = findSections(body, ":task");
         for (size_t i = 0; i < decls.size(); i++) {
             const Node & sec = *decls[i];
@@ -1188,11 +1309,13 @@ public:
             // a primitive action with the same name is a domain error
             CompoundTask * ct = new CompoundTask(engine, nameId(name), newMeta(name));
             map<string, Node> f = fieldsOf(sec, 2);
+            vector<string> pnames;
             map<string, Node>::const_iterator pit = f.find(":parameters");
             if (pit != f.end()) {
                 vector<TypedItem> ps = typedPairs(pit->second.kids, 0);
                 for (size_t k = 0; k < ps.size(); k++) {
                     pkey v = makeVar(ps[k].name);
+                    pnames.push_back(ps[k].name);
                     if (!ps[k].type.empty() && sexp::lower(ps[k].type) != "object") {
                         vector<Type *> ts;
                         Type * t = dom->getModificableType(ps[k].type.c_str());
@@ -1203,6 +1326,7 @@ public:
                     ct->addParameter(v);
                 }
             }
+            taskParamNames[name] = pnames;
             tasks[name] = ct;
         }
 
@@ -1237,14 +1361,22 @@ public:
             KeyList base = *m->getParameters();
 
             Scope sc;
+            // constants in the :task head: (= ?atParam c) goes to the precondition
+            vector<pair<size_t, string> > headConsts;
             // :task arguments -> task parameters
             for (size_t pos = 0; pos + 1 < taskHead.kids.size() && pos < base.size(); pos++) {
                 const Node & arg = taskHead.kids[pos + 1];
-                if (!arg.list && isVariableName(arg.atom))
+                if (arg.list)
+                    continue;
+                if (isVariableName(arg.atom))
                     sc.vars[arg.atom] = base[pos];
+                else
+                    headConsts.push_back(make_pair(pos, arg.atom));
             }
             // the method's own parameters (those the task does not provide)
             vector<pkey> locals;
+            // type guards for task parameters whose method sort is narrower
+            vector<Goal *> narrowGuards;
             // the task ones are already bound: they do not need a guard
             set<int> taskParams;
             for (size_t i = 0; i < base.size(); i++)
@@ -1252,9 +1384,45 @@ public:
             map<string, Node>::const_iterator pit = f.find(":parameters");
             if (pit != f.end()) {
                 vector<TypedItem> ps = typedPairs(pit->second.kids, 0);
+                vector<string> noDecl;
+                map<string, vector<string> >::const_iterator dnit = taskParamNames.find(tname);
+                const vector<string> & decl = dnit == taskParamNames.end() ? noDecl : dnit->second;
                 for (size_t k = 0; k < ps.size(); k++) {
-                    if (sc.vars.count(ps[k].name))
+                    pkey bound;
+                    bool isBound = false;
+                    map<string, pkey>::const_iterator bv = sc.vars.find(ps[k].name);
+                    if (bv != sc.vars.end()) {
+                        bound = bv->second;
+                        isBound = true;
+                    }
+                    else {
+                        // a method parameter naming a task parameter whose :task
+                        // argument is a constant is that task parameter, not a
+                        // local variable
+                        for (size_t pos = 0; pos < decl.size() && pos < base.size(); pos++) {
+                            if (decl[pos] != ps[k].name)
+                                continue;
+                            bound = base[pos];
+                            sc.vars[ps[k].name] = bound;
+                            isBound = true;
+                            break;
+                        }
+                    }
+                    if (isBound) {
+                        // the method may declare a narrower sort for the task
+                        // parameter: (type_member_<sort> ?atParam) in the precondition
+                        if (!ps[k].type.empty() && sexp::lower(ps[k].type) != "object") {
+                            string taskType = "object";
+                            if (tt->isVariable(bound)) {
+                                vctype * types = tt->getVariable(bound)->getTypes();
+                                if (types && !types->empty())
+                                    taskType = (*types)[0]->getName();
+                            }
+                            if (sexp::lower(taskType) != sexp::lower(ps[k].type))
+                                narrowGuards.push_back(typeMemberGoal(bound, ps[k].type));
+                        }
                         continue;
+                    }
                     pkey v = makeVar(ps[k].name);
                     sc.vars[ps[k].name] = v;
                     locals.push_back(v);
@@ -1275,10 +1443,16 @@ public:
             Goal * pre = 0;
             if (g != f.end())
                 pre = goal(g->second, &sc);
-            if (f.count(":constraints"))
-                diag->warning("metodo " + mname + ": :constraints omitidas (HPDL no las expresa)");
+            // the network :constraints are one more conjunct of the precondition,
+            // right after the method's own precondition (as pandaPIparser writes)
+            map<string, Node>::const_iterator cit = f.find(":constraints");
+            if (cit != f.end())
+                pre = conjoin(pre, constraintGoal(cit->second, &sc, mname));
+            // a constant in the :task head constrains the task parameter
+            for (size_t k = 0; k < headConsts.size(); k++)
+                pre = conjoin(pre, equalityGoal(base[headConsts[k].first], headConsts[k].second));
             TaskNetwork * tn = network(f, &sc);
-            addTypeGuards(&pre, tn, locals, taskParams);
+            addTypeGuards(&pre, tn, locals, taskParams, narrowGuards);
             m->setPrecondition(pre);
             m->setTaskNetwork(tn);
             ct->addMethod(m);
