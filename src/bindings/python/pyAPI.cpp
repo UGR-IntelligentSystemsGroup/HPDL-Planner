@@ -1,7 +1,7 @@
 /**
- * Este módulo implementa una api para siadex, con funcionalidad que puede ser
- * utilizada, dentro del python incrustrado dentro de la definición de dominio
- * del planificador.
+ * This module implements an api for siadex, with functionality that can be
+ * used inside the embedded python within the domain definition
+ * of the planner.
  */
 
 #include "core/common/constants.hh"
@@ -19,8 +19,8 @@ using namespace std;
 #ifdef PYTHON_FOUND
 
 /**
- * Devuelve información con la versión del planificador SIADEX.
- * No toma argumentos.
+ * Returns information with the version of the SIADEX planner.
+ * Takes no arguments.
  */
 static PyObject* siadex_ver(PyObject *self, PyObject *args) {
     if(!PyArg_ParseTuple(args, ":numargs"))
@@ -29,14 +29,14 @@ static PyObject* siadex_ver(PyObject *self, PyObject *args) {
 };
 
 /**
- * Construye un literal a partir de una lista de elementos tomados
- * de python. La lista comienza con una cadena que se corresponde
- * con el nombre del literal. El resto de elmentos son términos, que
- * pueden ser números o cadenas (que serán tratadas como símbolos). El
- * elemento None es tratado como una variable libre (sólo los goals pueden
- * tener variables libres).
- * El flag effect controla que se construya un LiteralEffect o un LiteralGoal
- * y es de uso interno.
+ * Builds a literal from a list of elements taken
+ * from python. The list starts with a string that corresponds
+ * to the name of the literal. The remaining elements are terms, which
+ * can be numbers or strings (which will be treated as symbols). The
+ * None element is treated as a free variable (only goals can
+ * have free variables).
+ * The effect flag controls whether a LiteralEffect or a LiteralGoal is built
+ * and it is for internal use.
  */
 static Literal * buildLiteral(PyObject * args, bool effect){
     Engine * engine = pythonEngine();
@@ -56,19 +56,19 @@ static Literal * buildLiteral(PyObject * args, bool effect){
 	if(l <= 0)
 	    return 0;
 
-	// Cogemos el item 0 que debe ser el nombre del literal
+	// Take item 0, which must be the name of the literal
 	e = PyTuple_GetItem(o,0);
 	if(e == NULL)
 	    return 0;
 
 	if(!PyUnicode_Check(e)){
-	    return 0;   // PyTuple_GetItem devuelve referencia prestada
+	    return 0;   // PyTuple_GetItem returns a borrowed reference
 	}
 
 	name = PyUnicode_AsUTF8(e);
 
-	// buscamos si el literal ya está definido en el diccionario de
-	// nombres de literales (debería estarlo)
+	// look whether the literal is already defined in the dictionary of
+	// literal names (it should be)
 	ldictionaryit posit = SearchDictionary(&(domain->ldictionary),name);
 	if(posit != (domain->ldictionary).end()) {
 	    if(effect)
@@ -89,33 +89,33 @@ static Literal * buildLiteral(PyObject * args, bool effect){
 	    (domain->ldictionary).insert(make_pair(lit->getName(), lit->getId()));
 	}
 
-	// Recorremos el resto de posibles argumentos construyendo
-	// las diferentes constantes.
+	// Traverse the rest of the possible arguments building
+	// the different constants.
 	for(int i=1;i<l;i++){
 	    e = PyTuple_GetItem(o,i);
 	    if(e == NULL){
 		return 0;
 	    }
 
-	    // chequear si es un flotante
+	    // check whether it is a float
 	    if(PyFloat_Check(e)){
 		lit->addParameter(make_pair(-1,(float)PyFloat_AsDouble(e)));
 	    }
-	    // chequear si es un entero
+	    // check whether it is an integer
 	    else if(PyLong_Check(e)){
 		lit->addParameter(make_pair(-1,(float)PyLong_AsLong(e)));
 	    }
 
-	    // por último chequear si es una cadena, en cuyo
-	    // caso habrá que extraer el símbolo correspondiente
+	    // finally check whether it is a string, in which
+	    // case the corresponding symbol must be extracted
 	    else if(PyUnicode_Check(e)){
 		name = PyUnicode_AsUTF8(e);
 
-		// la constante debería haberse definido con anterioridad, en otro caso
-		// se trata de un error
+		// the constant should have been defined previously, otherwise
+		// it is an error
 		ldictionaryit posit = (domain->cdictionary).find(name);
 		if(posit != (domain->ldictionary).end()) {
-		    // devolver el pkey de la constante
+		    // return the pkey of the constant
 		    lit->addParameter(make_pair((*posit).second, 0));
 		}
 		else {
@@ -139,8 +139,6 @@ static Literal * buildLiteral(PyObject * args, bool effect){
 	    }
 
 	    else {
-		//*err << "Python fatal error: Invalid term. ";
-		//*err << "While creating literal: " << lit->getName() << endl;
 		return 0;
 	    }
 	}
@@ -152,11 +150,11 @@ static Literal * buildLiteral(PyObject * args, bool effect){
 };
 
 /**
- * Construye un literal, se pasa como argumentos una tupla
- * en la que el primer elemento es el identificador del literal
- * y el resto son constantes. El literal es añadido al estado
- * como si estuviese definido en el estado inicial.
- * Devuelve 0 si hay éxito. Otro número en otro caso.
+ * Builds a literal, a tuple is passed as argument
+ * in which the first element is the identifier of the literal
+ * and the rest are constants. The literal is added to the state
+ * as if it were defined in the initial state.
+ * Returns 0 on success. Another number otherwise.
  */
 static PyObject * add_literal(PyObject * self, PyObject * args){
     Engine * engine = pythonEngine();
@@ -168,12 +166,12 @@ static PyObject * add_literal(PyObject * self, PyObject * args){
 }
 
 /**
- * Recibe como entrada una lista de elementos donde el primero es el
- * nombre del literal y el resto son los argumentos. Si alguno de los
- * argumentos es None, se considera como una variable libre con la
- * que se puede unificar.
- * Devuelve una lista de listas, con el resultado de la unificación,
- * o lista vacía si no hubo unificación o hubo algún problema.
+ * Receives as input a list of elements where the first is the
+ * name of the literal and the rest are the arguments. If any of the
+ * arguments is None, it is considered a free variable with which
+ * unification can be performed.
+ * Returns a list of lists, with the result of the unification,
+ * or an empty list if there was no unification or there was a problem.
  */
 static PyObject * get_lunifiers(PyObject * self, PyObject * args){
 

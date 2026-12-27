@@ -3,9 +3,6 @@
 #include "core/common/constantsymbol.hh"
 #include "core/common/constants.hh"
 
-extern bool PRINTING_TYPELIST;
-extern bool PRINT_OBJECTTYPE;
-
 void Type::addSuperType(Type * t){
     assert(t!=0);
     vector<Type *>::iterator i,e;
@@ -109,22 +106,4 @@ void Type::toxml(XmlWriter * writer, bool super,bool sub) const{
     writer->endTag();
 };
 
-void Type::printSuperTypes(ostream * os) const 
-{ 
-    int size = parents.size();
-
-    if(size == 0){
-	if(PRINT_OBJECTTYPE)
-	    *os << " - object";
-    }
-    else if(size == 1){
-	*os << " - ";
-	parents[0]->print(os,0);
-    }
-    else if(size > 1){
-	*os << " - (either";
-	for_each(parents.begin(),parents.end(),Print<Type>(os,1));
-	*os << ")";
-    }
-};
 

@@ -18,8 +18,8 @@ class LiteralGoal : public Goal, public Literal
 
         /**
           @brief Constructor.
-          @param n nombre del literal.
-          @param p La polaridad, por defecto positiva.
+          @param n name of the literal.
+          @param p The polarity, positive by default.
          */
         LiteralGoal(Engine * e, int id, int mid,  bool p=true);
 
@@ -32,15 +32,15 @@ class LiteralGoal : public Goal, public Literal
         virtual bool isLiteral(void) const {return true;};
 
         /**
-        * @brief realiza una copia exacta a this.
+        * @brief makes an exact copy to this.
         */
         virtual Expression * clone(void) const;
 
         virtual Literal * cloneL(void) const {return (Literal *) clone();};
 
         /**
-        @brief Imprime el contenido del objeto.
-        @param os Un flujo de salida.
+        @brief Prints the content of the object.
+        @param os An output stream.
         */
         virtual void print(ostream * os, int indent=0) const;
 
@@ -53,11 +53,11 @@ class LiteralGoal : public Goal, public Literal
 	virtual void vctoxml(XmlWriter * w) const {toxml(w);};
 
         /**
-          @brief Dado un estado, se calculan todas las posibles unificaciones, de este literal con el estado.
-          @param context, son sustituciones hechas con anterioridad, se puede dejar a null. Por ejemplo en el caso
-          de (and (l1 ?x ?y) (l2 ?x ?w)), la posible sustituci�n de ?x hecha durante la unificaci�n de l1 debe de tenerse
-          en cuenta para la unificaci�n de l2.
-          @return El resultado se devuelve en una tabla de unificadores.
+          @brief Given a state, all the possible unifications of this literal with the state are computed.
+          @param context, substitutions made previously, it can be left as null. For example in the case
+          of (and (l1 ?x ?y) (l2 ?x ?w)), the possible substitution of ?x made during the unification of l1 must be taken
+          into account for the unification of l2.
+          @return The result is returned in a table of unifiers.
          */
         virtual UnifierTable * getUnifiers(const State * state, const Unifier * context, bool inheritPolarity, pair<unsigned int,unsigned int> * protection) const;
 

@@ -1,0 +1,44 @@
+; HDDL :ordering with a single relation and no (and ...), written as
+; (subtask < subtask): hddl.y allows a bare ordering_def. The subtasks of m are
+; listed in the opposite order on purpose: only the link s2 -> s1 (a before b)
+; makes the plan possible. m-blocked lists them in the order that would plan
+; if the ordering were ignored and declares the reversed link (s2 < s1 with
+; s2 = b, s1 = a), which cannot be satisfied.
+(define (domain ordering-single-angle-hddl)
+  (:requirements :typing :hierarchy :method-preconditions :negative-preconditions)
+  (:types thing - object)
+
+  (:predicates
+    (start ?x - thing)
+    (ready ?x - thing)
+    (done ?x - thing))
+
+  (:task t :parameters (?x - thing))
+  (:task t-blocked :parameters (?x - thing))
+
+  (:method m
+    :parameters (?x - thing)
+    :task (t ?x)
+    :subtasks (and
+      (s1 (b ?x))
+      (s2 (a ?x)))
+    :ordering (s2 < s1))
+
+  (:method m-blocked
+    :parameters (?x - thing)
+    :task (t-blocked ?x)
+    :subtasks (and
+      (s1 (a ?x))
+      (s2 (b ?x)))
+    :ordering (s2 < s1))
+
+  (:action a
+    :parameters (?x - thing)
+    :precondition (start ?x)
+    :effect (ready ?x))
+
+  (:action b
+    :parameters (?x - thing)
+    :precondition (ready ?x)
+    :effect (done ?x))
+)

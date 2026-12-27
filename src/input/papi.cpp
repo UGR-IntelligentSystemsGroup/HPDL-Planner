@@ -10,12 +10,12 @@ char ver_str[] = ""
 "\nSiadex Planner\nOscar García, Luis Castillo, Juan Fdez-Olivares\n\n"
 "Parsing process: Ignacio Vellido\n";
 
-// Matriz para hacer transformaciones temporales.
+// Array for doing temporal transformations.
 int TU_Transform[6] = {1,60,3600,86400,31536000,60};
 
 extern int yyparse(Engine * engine, PAPI * papi);
 
-// el objeto que contiene el analizador lexico (lo usa la gramatica generada)
+// the object that contains the lexer (used by the generated grammar)
 MyLexer * lexer=0;
 
 PAPI::PAPI(TermTable * shared_termtable)
@@ -35,19 +35,16 @@ PAPI::PAPI(TermTable * shared_termtable)
     this->errors = false;
     fileid=-1;
     srand((unsigned int)time(0));
-    ostr = 0;
     n_problem_errors=0;
     n_problem_warnings=0;
     n_domain_errors=0;
     n_domain_warnings=0;
     hddlInput=true;
-    hddlDomain=false;
     loaders = ModelLoaders::create(hddlInput);
 };
 
 bool PAPI::parse(const char * domainfile, const char * problemfile, bool fast)
 {
-    setFastMode(fast);
     domain=loadDomain(domainfile);
     if(domain && !this->errors){
     problem=loadProblem(problemfile);
@@ -65,48 +62,8 @@ bool PAPI::parse(const char * domainfile, const char * problemfile, bool fast)
     return false;
 };
 
-bool PAPI::parse_domain(const char * domainfile, bool fast)
-{
-    setFastMode(fast);
-    domain=loadDomain(domainfile);
-    if(domain && !this->errors)
-    return true;
-    else
-    return false;
-};
 
-bool PAPI::parse_problem(const char * problemfile, bool fast)
-{
-    setFastMode(fast);
-    if(domain){
-    problem=loadProblem(problemfile);
-    }
-    if(domain && problem && !this->errors)
-    return true;
-    else
-    return false;
-};
 
-bool PAPI::parse(istream * domainfile, istream * problemfile, bool fast)
-{
-    setFastMode(fast);
-    domain=loadDomain(domainfile,"domain");
-    if(domain && !this->errors){
-    problem =loadProblem(problemfile,"problem");
-    }
-    if(domain && problem && !this->errors)
-    {
-    if(!fast) {
-        *errStream() << "( ----- ) Performing reachability test." << endl;
-        tasktablecit i, e = domain->getEndTask();
-        for(i = domain->getBeginTask(); i != e; i++)
-        (*i).second->isReachable(errStream());
-        *errStream() << "( ----- )" << endl;
-    }
-    return true;
-    }
-    else return false;
-}
 
 PAPI::~PAPI(void)
 {
@@ -121,8 +78,6 @@ PAPI::~PAPI(void)
         if(termtable)
         delete termtable;
     }
-    if(ostr)
-    delete ostr;
     ModelLoaders::destroy(loaders);
     loaders = 0;
 };
@@ -130,7 +85,6 @@ PAPI::~PAPI(void)
 ifstream * openfile(const char * fileName)
 {
     assert(fileName != NULL);
-    //*errStream() << "Loading file: " << fileName << "...\n";
     ifstream * tmp = new ifstream();
     tmp->open(fileName,ios::in);
     if(!tmp->is_open())
@@ -144,7 +98,6 @@ ifstream * openfile(const char * fileName)
 ofstream * openwfile(const char * fileName)
 {
     assert(fileName != NULL);
-    // *errStream() << "Loading file: " << fileName << "...\n";
     ofstream * tmp = new ofstream();
     tmp->open(fileName,ios::out);
     if(!tmp->is_open())
@@ -155,12 +108,6 @@ ofstream * openwfile(const char * fileName)
     return tmp;
 }
 
-/*!
- * Carga del dominio. Es aqui donde se elige el frontend: se lee el fichero, se
- * mira su estructura y, si es HDDL, lo compila el frontend nativo
- * (hddl::loadDomain) sobre el mismo objeto Domain; en otro caso se parsea con
- * la gramatica HPDL. El resto del programa no sabe de que lenguaje venia.
- */
 Domain * PAPI::loadDomain(const char * domainfile)
 {
     domain= 0;
@@ -293,19 +240,7 @@ const char * PAPI::version(void)
     return ver_str;
 };
 
-void PAPI::resetOutStream(void){
-    if(ostr)
-    delete ostr;
-    ostr = new ostringstream();
-    if(engine)
-        engine->setErrorStream(ostr);
-};
 
-const char * PAPI::readOutStream(void){
-    if(ostr)
-    return ostr->str().c_str();
-    else return 0;
-};
 
 const char * PAPI::getTFormat(void)const {
     if(problem)

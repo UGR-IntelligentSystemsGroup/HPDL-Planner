@@ -13,15 +13,15 @@ using namespace std;
 class Function;
 
 /**
- * Esta función representa a los llamados fluents en PDDL.
- * Un fluent es un literal de la forma (cabeza par1, ... , parn)
- * que tiene un comportamiento similar al de una variable.
- * Un ejemplo de fluent podría ser: (distancia granada motril)
- * que contendría el valor 50.
- * Los fluent literals pueden ser resueltos al evaluarse de tres formas:
- * - Mediante un axioma.
- * - Mediante un fluent almacenado en el estado.
- * - Usando una definición Python.
+ * This function represents the so-called fluents in PDDL.
+ * A fluent is a literal of the form (head par1, ... , parn)
+ * that behaves similarly to a variable.
+ * An example of a fluent could be: (distancia granada motril)
+ * which would contain the value 50.
+ * Fluent literals can be resolved on evaluation in three ways:
+ * - By means of an axiom.
+ * - By means of a fluent stored in the state.
+ * - Using a Python definition.
  */
 class FluentLiteral: public Evaluable, public Literal 
 {

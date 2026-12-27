@@ -1,0 +1,7 @@
+(define (problem narrow-sort-hddl-1)
+  (:domain narrow-sort-hddl)
+  (:objects o1 - thing s1 - sub)
+  (:htn
+    :tasks (and (t s1)))
+  (:init
+    (ok o1) (ok s1)))

@@ -13,12 +13,6 @@
 #include "core/lang/literal.hh"
 #include "core/lang/goals/goal.hh"
 
-/** Esta estructura sirve para mantener entre otras cosas los maintains
- * que deben ser satisfechos
- */
-//typedef vector<Goal *> vGoal;
-//typedef vGoal::const_iterator vgoalcit;
-//typedef vGoal::const_iterator vgoalit;
 
 typedef pair<unsigned int, unsigned int> TPoints;
 
@@ -29,8 +23,8 @@ class CompoundTask;
 class TaskHeader;
 
 /**
- * Esta es la clase base para todas las tareas, ya sean primitivas
- * o abstractas.
+ * This is the base class for all tasks, whether primitive
+ * or abstract.
 */
 
 class Task : public Expression, public Header
@@ -39,7 +33,7 @@ class Task : public Expression, public Header
 
         /**
          * @brief Constructor
-         * @param name el nombre de la tarea
+         * @param name the name of the task
          */
         Task(Engine * e, int id, int mid) : SessionObject(e), Expression(e), Header(e, id,mid) {parent=0; parentMethod=0;parentHeader=0; uni =0; expansionState=0; expansionStateSet=false;};
 
@@ -48,34 +42,34 @@ class Task : public Expression, public Header
         virtual ~Task(void) {};
 
         /**
-         * @brief Funcion abstracta que define si la tarea es primitiva
+         * @brief Abstract function that defines whether the task is primitive
          */
         inline virtual bool isPrimitiveTask(void) const {return false;};
         /**
-         * @brief Funcion abstracta que define si la tarea es concreta
+         * @brief Abstract function that defines whether the task is compound
          */
         inline virtual bool isCompoundTask(void) const {return false;};;
         /**
-         * @brief Funcion abstracta que define si la tarea es un objetivo
+         * @brief Abstract function that defines whether the task is a goal
          */
         inline virtual bool isGoalTask(void) const {return false;};
         /**
-         * @brief La funci�n es una descripci�n de acci�n
+         * @brief The task is an action description
          */
         inline virtual bool isTaskHeader(void) const {return false;};
 
         inline virtual bool isDurative(void) const {return false;};
 
         /**
-         * @brief Genera una cadena descriptiva con el contenido de la tarea
-         * Solo imprime las cabeceras
+         * @brief Generates a descriptive string with the content of the task
+         * Only prints the headers
          */
         virtual void printHead(ostream * os) const = 0;
 
         /**
-        * Ampliamos los par�metros que se le pueden pasar a la funci�n toxml.
-        * Se puede obtener una descripci�n mas simple (s�lo cabecera) o completa.
-        * @param complete marca si se quiere una descripci�n detallada.
+        * We extend the parameters that can be passed to the toxml function.
+        * A simpler description (header only) or a complete one can be obtained.
+        * @param complete marks whether a detailed description is wanted.
         **/
         virtual void toxml(XmlWriter * writer, bool complete) const = 0;
 
@@ -84,57 +78,57 @@ class Task : public Expression, public Header
         virtual pkey getTermId(const char * name) const = 0;
 
         /**
-        * Testea si una vez cargado el dominio y el problema,
-        * puede haber alguna precondici�n que no sea alcanzable.
-        * Es un an�lisis muy simple pero puede ayudar a descubrir algunos
-        * errores.
+        * Checks whether, once the domain and problem are loaded,
+        * there may be some precondition that is unreachable.
+        * It is a very simple analysis but it can help to find some
+        * errors.
         */
         virtual bool isReachable(ostream * err) const = 0;
 
         /**
-        * Comprueba si eventualmente una acci�n podr�a proporcionar
-        * un literal dado.
+        * Checks whether some action could eventually provide
+        * a given literal.
         */
         virtual bool provides(const Literal * l) const = 0;
 
         /**
-        * Devuelve la tarea que gener� a this.
-        * null en caso de que no exista.
+        * Returns the task that generated this.
+        * null if it does not exist.
         */
         inline CompoundTask * getParent(void) const {return parent;};
 
         /**
-        * Establece la tarea que gener� a this.
+        * Sets the task that generated this.
         */
         inline void setParent(CompoundTask * t) {parent= t;};
 
         /**
-        * Devuelve el m�todo de la tarea padre que gener� a this.
-        * null en caso de que no exista.
+        * Returns the method of the parent task that generated this.
+        * null if it does not exist.
         */
         inline Method * getParentMethod(void) const {return parentMethod;};
 
         /**
-        * Establece el m�todo de la tarea padre que gener� a this.
+        * Sets the method of the parent task that generated this.
         */
         inline void setParentMethod(Method * m) {parentMethod= m;};
 
         /**
-        * Devuelve la cabecera a la que sustitu� en la red de tareas.
-        * null en caso de que no exista.
+        * Returns the header that this task replaced in the task network.
+        * null if it does not exist.
         */
         inline TaskHeader * getParentHeader(void) const {return parentHeader;};
 
         /**
-        * Establece la cabecera a la que sustitu� en la red de tareas.
+        * Sets the header that this task replaced in the task network.
         */
         inline void setParentHeader(TaskHeader * h) {parentHeader= h;};
 
         /**
-        * Huella del estado en el momento en que esta tarea se expandio. La poda
-        * de ciclos la usa para distinguir una recursion infinita (misma tarea,
-        * mismos argumentos y mismo estado) de una repeticion legitima en la que
-        * han pasado acciones entre medias.
+        * State fingerprint at the moment this task was expanded. Cycle
+        * pruning uses it to distinguish infinite recursion (same task,
+        * same arguments and same state) from a legitimate repetition in which
+        * actions happened in between.
         */
         inline void setExpansionState(unsigned long long h) {expansionState= h; expansionStateSet= true;};
 
@@ -143,49 +137,40 @@ class Task : public Expression, public Header
         inline unsigned long long getExpansionState(void) const {return expansionState;};
 
         /**
-        * Devuelve el unificador que se utiliz� para sustituir a mis variables
-        * en caso de que est� totalemente instanciada
-        * null en caso de que no exista.
+        * Returns the unifier that was used to substitute my variables
+        * in case they are fully instantiated
+        * null if it does not exist.
         */
         inline Unifier * getUnifier(void) const {return uni;};
 
         /**
-        * Establece el unificador que se utiliz� para sustituir a mis variables
-        * en caso de que est� totalemente instanciada
-        * null en caso de que no exista.
+        * Sets the unifier that was used to substitute my variables
+        * in case they are fully instantiated
+        * null if it does not exist.
         */
         inline void setUnifier(Unifier * u) {uni = u;};
 
     protected:
-        /** Lista de v�nculos protegidos que el planificador debe mantener
-        * durante la expansi�n de las tareas.
-        * En el caso de que el maintain se encuentre en una tarea compuesta
-        * las tareas que se encuentren en su red de tareas asociada, heredaran
-        * los v�nculos a mantener.
-        * En el caso de que el maintain llegue a una tarea primitiva, previa
-        * herencia desde una tarea compuesta, la tarea primitiva al aplicar
-        * los efectos debe de verificar que los maintains no son violados. */
-//        vGoal * maintainList;
 
         /**
-        * Quien es la tarea que me genero o null si no me gener� nadie.
+        * Which task generated me, or null if nobody generated me.
         */
         CompoundTask * parent;
 
         /**
-        * El m�todo por cuya expansi�n me gener�.
+        * The method whose expansion generated me.
         */
         Method * parentMethod;
 
         /**
-        * La TaskHeader a la que sustitu� en la red de tareas.
+        * The TaskHeader that this task replaced in the task network.
         */
         TaskHeader * parentHeader;
         unsigned long long expansionState;
         bool expansionStateSet;
 
         /**
-        * El unificador que se utiliz� para hacer la sustituci�n de mis variables.
+        * The unifier that was used to substitute my variables.
         */
         Unifier * uni;
 

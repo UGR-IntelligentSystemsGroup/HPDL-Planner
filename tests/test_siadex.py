@@ -35,13 +35,13 @@ import tempfile
 import time
 import unittest
 
-try:                      # POSIX; en Windows el planificador no corre igual
+try:                      # POSIX; on Windows the planner does not run the same
     import resource
 except ImportError:       # pragma: no cover
     resource = None
 
 # ---------------------------------------------------------------------------
-# Lectura de HPDL (subconjunto suficiente: acciones, init y tareas-objetivo)
+# HPDL reading (sufficient subset: actions, init and goal tasks)
 # ---------------------------------------------------------------------------
 
 
@@ -49,7 +49,7 @@ def tokenize(text):
     """S-exprs de HPDL a lista de tokens, ignorando comentarios `;`."""
     out = []
     for line in text.splitlines():
-        # los comentarios empiezan en ';' y llegan al final de la linea
+        # comments start at ';' and run to the end of the line
         cut = line.find(";")
         if cut >= 0:
             line = line[:cut]
@@ -125,7 +125,7 @@ def read_domain(path):
             if item[0] == ":action":
                 nombre = item[1]
                 params = _after(item, ":parameters") or []
-                # "?x - tipo ?y - tipo" -> [?x, ?y]
+                # "?x - type ?y - type" -> [?x, ?y]
                 nombres = [p for p in params if isinstance(p, str)
                            and p.startswith("?")]
                 acciones[nombre] = (nombres,
@@ -183,7 +183,7 @@ def read_plan(path):
 
 
 # ---------------------------------------------------------------------------
-# Validacion del plan
+# Plan validation
 # ---------------------------------------------------------------------------
 
 
@@ -235,10 +235,10 @@ def validate_plan(actions, init, plan):
 
 
 # ---------------------------------------------------------------------------
-# Ejecucion del planificador
+# Planner execution
 # ---------------------------------------------------------------------------
 
-LIMITE_MEMORIA_BYTES = 3 * 1024 * 1024 * 1024   # 3 GB: el bug original pedia 30
+LIMITE_MEMORIA_BYTES = 3 * 1024 * 1024 * 1024   # 3 GB: the original bug asked for 30
 
 
 class Runner(object):
@@ -323,8 +323,8 @@ class TestSiadex(unittest.TestCase):
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                               timeout=30)
         salida = (proc.stdout + proc.stderr).decode("utf-8", "replace")
-        # el binario documenta la ayuda pero sale con 1; lo que importa
-        # funcionalmente es que la imprima (ver nota en el README del PR)
+        # the binary documents --help but exits with 1; what matters
+        # functionally is that it prints it (see the note in the PR README)
         self.assertIn(proc.returncode, (0, 1))
         self.assertIn("domain_file", salida,
                       "la ayuda debe documentar la opcion de dominio")
@@ -334,16 +334,16 @@ class TestSiadex(unittest.TestCase):
                                   os.path.join(EJEMPLOS,
                                                "blocks-problem.hpdl"),
                                   timeout=30)
-        # OJO: el planificador informa del error pero termina con codigo 0,
-        # asi que aqui solo se puede comprobar el mensaje.  Si algun dia se
-        # corrige el codigo de salida, anadir assertNotEqual(returncode, 0).
+        # WARNING: the planner reports the error but exits with code 0,
+        # so here we can only check the message.  If the exit code is
+        # ever fixed, add assertNotEqual(returncode, 0).
         salida = (proc.stdout + proc.stderr).decode("utf-8", "replace")
         self.assertTrue("error" in salida.lower()
                         or "unable to open" in salida.lower(),
                         "un dominio inexistente debe reportarse; "
                         "salida: %r" % salida[-300:])
 
-    # -- planes correctos, no solo "hay salida" --------------------------
+    # -- correct plans, not just "there is output" -------------------------
 
     def test_blocks_plan_valido(self):
         dominio = os.path.join(EJEMPLOS, "blocks.hpdl")
@@ -359,7 +359,7 @@ class TestSiadex(unittest.TestCase):
         self.assertTrue(plan, "el plan no puede estar vacio")
 
         estado = validate_plan(acciones, init, plan)
-        # objetivo del problema: (:tasks-goal :tasks (make-on a b))
+        # problem goal: (:tasks-goal :tasks (make-on a b))
         self.assertIn(("on", "a", "b"), estado,
                       "tras el plan debe cumplirse (on a b); plan=%r" % (plan,))
 
@@ -392,7 +392,7 @@ class TestSiadex(unittest.TestCase):
 
         estado = validate_plan(acciones, init, plan)
 
-        # objetivo HTN: entregar package-0 en city-loc-0 y package-1 en city-loc-2
+        # HTN goal: deliver package-0 at city-loc-0 and package-1 at city-loc-2
         self.assertIn(("at", "package-0", "city-loc-0"), estado)
         self.assertIn(("at", "package-1", "city-loc-2"), estado)
         self.assertIn(("capacity", "truck-0", "capacity-1"), estado,
@@ -415,8 +415,8 @@ class TestSiadex(unittest.TestCase):
         """pfile05 no tiene plan: debe agotar el arbol, no colgarse."""
         dominio = os.path.join(FIXTURE_IPC, "domain.hpdl")
         problema = os.path.join(self.tmp, "sin-solucion.hpdl")
-        # mismo dominio, objetivo imposible: entregar en una localizacion
-        # a la que no llega ninguna carretera
+        # same domain, impossible goal: deliver at a location
+        # no road reaches
         with open(problema, "w", encoding="utf-8") as fh:
             fh.write("""(define (problem imposible) (:domain dom)
   (:objects

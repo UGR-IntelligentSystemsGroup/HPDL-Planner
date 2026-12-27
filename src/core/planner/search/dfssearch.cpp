@@ -45,11 +45,8 @@ bool DepthFirstSearch::search(Plan * plan)
     const clock_t TSTART = PlanSearchAccess::startTime(plan);
 
     StackNode * next;
-    // tasknetwork->print(&cerr);
-    // tasknetwork->printDebug(&cerr);
-    // exit(EXIT_FAILURE);
 
-    // IDs de tareas root
+    // Root task IDs
     if (FLAG_TREE) {
         *plan->errStream() << "Root:";
         for (int j = 0; j != (int) tasknetwork->tasklist.size(); j++) {
@@ -57,7 +54,6 @@ bool DepthFirstSearch::search(Plan * plan)
         }
     }
 
-    // MODIFICACION
     stack_copy = stack;
 
     while (!stack.empty()) {
@@ -73,9 +69,9 @@ bool DepthFirstSearch::search(Plan * plan)
             break;
         }
         if (!(next = PlanSearchAccess::expand(plan, stack.back()))) {
-            // si se devuelve null, no hay nada mas que hacer en este
-            // contexto. Se deshacen los cambios, y se vuelve al contexto
-            // anterior.
+            // if null is returned, there is nothing more to do in this
+            // context. The changes are undone, and we go back to the previous
+            // context.
             next = stack.back();
             // For the decomposition tree
             (void)stack_copy.back();
@@ -85,12 +81,10 @@ bool DepthFirstSearch::search(Plan * plan)
             stack_copy.pop_back();
 
             if (stack.empty()) {
-                //delete next;
                 *plan->errStream() << "\n[Error]: Empty stack\n";
                 PlanSearchAccess::currentPlan(plan).clear();
                 return false;
             }
-            // *plan->errStream() << "Deshaciendo (principal)...." << endl;
             if ((int) (plan->getEngine()->getTermTable()->variables.size() - next->ttsize)
                     > LIMIT_GARBAGE)
                 plan->getEngine()->getTermTable()->performGarbageCollection(next->ttsize);
@@ -102,12 +96,12 @@ bool DepthFirstSearch::search(Plan * plan)
             }
             delete next;
         } else {
-            // En otro caso se ha generado un nuevo contexto
+            // Otherwise a new context has been generated
             stack.push_back(next);
             // For the decomposition tree
             stack_copy.push_back(next);
-            // Si en el siguiente contexto no hay tareas pendientes
-            // significa que hemos alcanzado la condicion de fin
+            // If in the next context there are no pending tasks
+            // it means we have reached the end condition
             if (next->agenda.empty()) {
                 return true;
             }
@@ -115,8 +109,8 @@ bool DepthFirstSearch::search(Plan * plan)
             // Eliminar posibles duplicados en la agenda
             int inmediate = -1;
             for (unsigned int i = 0; i < next->agenda.size(); i++) {
-                // buscar si alguna de las tareas que se encuentran en la agenda
-                // son inmediate.
+                // look for whether any of the tasks in the agenda
+                // is inmediate.
                 if (tasknetwork->isInmediate(next->agenda[i].first)) {
                     if (inmediate == -1) {
                         inmediate = i;
@@ -128,7 +122,6 @@ bool DepthFirstSearch::search(Plan * plan)
                 for (unsigned int j = 0; j != next->agenda.size();) {
                     if (i != j && next->agenda[i].first
                             == next->agenda[j].first) {
-                        //*plan->errStream() << "BORRANDO VOY" << endl;
                         next->agenda.erase(next->agenda.begin() + j);
                     } else
                         j++;
@@ -137,14 +130,14 @@ bool DepthFirstSearch::search(Plan * plan)
 
             // Hay alguna inmediate
             if (inmediate != -1) {
-                // Realizar una reestructuracion de la agenda en el contexto
-                // actual. Esta reestructuracion garantiza que no se violen
-                // las condiciones impuestas por las clausulas inmediate
+                // Perform a restructuring of the agenda in the current
+                // context. This restructuring guarantees that the conditions
+                // imposed by the inmediate clauses are not violated
                 unsigned int i = 0;
                 while (i < next->agenda.size()) {
-                    // si la tarea e no es predecesora en la red de tareas
-                    // a la inmediate es descartada para ser expandida
-                    // en esta ronda.
+                    // if task e is not a predecessor in the task network
+                    // of the inmediate it is discarded from being expanded
+                    // in this round.
                     if (!tasknetwork->before(next->agenda[i].first + 1,
                                 next->agenda[inmediate].first + 1)) {
                         next->explored.push_back(next->agenda[i]);
@@ -152,18 +145,17 @@ bool DepthFirstSearch::search(Plan * plan)
                     } else
                         i++;
                 }
-                // si queda alguna tarea (ademas de la inmediate)
-                // significa que esta debe ejecutarse antes que la inmediate
-                // por lo tanto la inmediate es descartada en esta ronda.
+                // if any task remains (besides the inmediate)
+                // it means that it must be executed before the inmediate
+                // therefore the inmediate is discarded in this round.
                 if (next->agenda.size() > 1) {
                     next->explored.push_back(next->agenda[inmediate]);
                     next->agenda.erase(next->agenda.begin() + inmediate);
                 }
             } else {
-                // garantizar que los puntos join se realizan correctamente
-                // no permitiendo que se ejecute ninguna tarea antes de la
-                // cuenta.
-                // tasknetwork->printDebug(plan->errStream());
+                // guarantee that join points are performed correctly
+                // by not allowing any task to be executed before the
+                // count.
                 unsigned int i = 0;
                 int a, b;
                 bool borrada;
@@ -174,11 +166,10 @@ bool DepthFirstSearch::search(Plan * plan)
                         a = next->agenda[i].first;
                         b = next->agenda[j].first;
                         if (a != b)
-                            // si la tarea j se ejecuta antes que la i, la i es
-                            // descartada en esta ronda
+                            // if task j is executed before task i, i is
+                            // discarded in this round
                             if (tasknetwork->before(b + 1, a + 1)) {
                                 next->explored.push_back(next->agenda[i]);
-                                //*plan->errStream() << "Borrado: " << *i << endl;
                                 next->agenda.erase(next->agenda.begin() + i);
                                 borrada = true;
                             }

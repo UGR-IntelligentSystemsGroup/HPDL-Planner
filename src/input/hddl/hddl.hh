@@ -1,22 +1,22 @@
 /**
  * @file hddl.hh
- * @brief Frontend HDDL: lee dominios y problemas HDDL (IPC) y los convierte en
- *        las estructuras internas del planificador (Domain / Problem).
+ * @brief HDDL frontend: reads HDDL (IPC) domains and problems and converts them into
+ *        the internal structures of the planner (Domain / Problem).
  *
- * Capas del parser (ver README, seccion "Arquitectura de entrada"):
+ * Parser layers (see README, section "Arquitectura de entrada"):
  *
- *   1. `sexp`         lee el texto parentizado y produce un arbol.
- *   2. `hddl` (aqui)  recorre el arbol y CONSTRUYE Domain/Problem llamando a la
- *                     misma API que usa la gramatica HPDL. No genera texto
- *                     intermedio ni vuelve a parsear nada.
- *   3. `hpdl` (bison) el otro frontend: escribe en las mismas estructuras.
- *   4. nucleo         Plan, agenda, causalidad, restricciones... solo ve
- *                     Domain/Problem, asi que no depende del lenguaje de entrada.
+ *   1. `sexp`         reads the parenthesized text and produces a tree.
+ *   2. `hddl` (here)  walks the tree and BUILDS Domain/Problem calling the
+ *                     same API used by the HPDL grammar. It generates no
+ *                     intermediate text nor parses anything again.
+ *   3. `hpdl` (bison) the other frontend: writes into the same structures.
+ *   4. core           Plan, agenda, causality, constraints... it only sees
+ *                     Domain/Problem, so it does not depend on the input language.
  *
- * Consecuencia: un dominio HDDL puede usar el tipado nativo del motor. No hacen
- * falta los predicados `type_member_*` que introduce pandaPIparser, que existen
- * solo porque el lenguaje HPDL no permite declarar el tipo de las variables
- * locales de un metodo.
+ * Consequence: an HDDL domain can use the engine native typing. They are not
+ * needed, the `type_member_*` predicates that pandaPIparser introduces, which exist
+ * only because the HPDL language does not allow declaring the type of the
+ * local variables of a method.
  */
 
 #ifndef HPDL_PARSER_HDDL_HH
@@ -32,22 +32,22 @@ class Problem;
 
 namespace hddl {
 
-/// Lo que el frontend del dominio deja para el del problema.
+/// What the domain frontend leaves for the problem one.
 struct DomainInfo {
-    /// tipos para los que se ha declarado `type_member_<tipo>`
+    /// types for which `type_member_<type>` was declared
     std::vector<std::string> typeMembers;
-    /// jerarquia de tipos (tipo -> supertipo inmediato)
+    /// type hierarchy (type -> immediate supertype)
     std::map<std::string, std::string> typeParents;
-    /// constantes del dominio: (nombre, tipo)
+    /// domain constants: (name, type)
     std::vector<std::pair<std::string, std::string> > constants;
-    /// precondicion de cada accion serializada (id -> s-expresion), para poder
-    /// compilar un :goal en el frente del problema
+    /// precondition of each serialized action (id -> s-expression), to be able to
+    /// compile a :goal in the problem frontend
     std::vector<std::pair<int, std::string> > actionPreconditions;
 
     DomainInfo(void) {}
 };
 
-/// Acumula los mensajes del frontend y cuenta errores/avisos.
+/// Accumulates the frontend messages and counts errors/warnings.
 struct Diagnostics {
     std::ostream * out;
     std::string file;
@@ -61,32 +61,32 @@ struct Diagnostics {
 };
 
 /**
- * @brief Decide si un texto es HDDL y no HPDL.
+ * @brief Decides whether a text is HDDL and not HPDL.
  *
- * Mira la estructura, no la extension: `:hierarchy`/`:ordered-subtasks`/
- * `:method-preconditions` en los requisitos, metodos en la raiz del dominio,
- * `(:htn ...)` en el problema o `(:task ...)` sin metodos anidados.
+ * It looks at the structure, not the extension: `:hierarchy`/`:ordered-subtasks`/
+ * `:method-preconditions` in the requirements, methods at the root of the domain,
+ * `(:htn ...)` in the problem or `(:task ...)` without nested methods.
  */
 bool looksLike(const std::string & text);
 
 /**
- * @brief Rellena `domain` a partir de un dominio HDDL.
- * @param text contenido del fichero
- * @param origin nombre del fichero (para los mensajes)
- * @param domain objeto ya creado por PAPI que se va a rellenar
+ * @brief Fills `domain` from an HDDL domain.
+ * @param text file content
+ * @param origin file name (for the messages)
+ * @param domain object already created by PAPI that will be filled
  */
 bool loadDomain(const std::string & text, const std::string & origin, Domain * domain,
                 Diagnostics * diag, DomainInfo * info);
 
 /**
- * @brief Rellena `problem` a partir de un problema HDDL.
- * El dominio tiene que estar cargado en el mismo PAPI.
+ * @brief Fills `problem` from an HDDL problem.
+ * The domain must be loaded in the same PAPI.
  */
 bool loadProblem(const std::string & text, const std::string & origin, Problem * problem,
                  Diagnostics * diag, const DomainInfo & info);
 
 /**
- * @brief Lee un fichero completo. Devuelve false si no puede abrirlo.
+ * @brief Reads a whole file. Returns false if it cannot open it.
  */
 bool readWholeFile(const char * fileName, std::string * content);
 

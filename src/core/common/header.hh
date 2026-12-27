@@ -9,7 +9,7 @@ class Header :public ParameterContainer
 {
     public:
         /**
-          @brief Constructor para la clase header
+          @brief Constructor for the Header class
         */
         Header(Engine * e, int i, int mid) : SessionObject(e), ParameterContainer(e) {id=i;metaid=mid;};
 

@@ -28,13 +28,13 @@ class ForallGoal : public Goal, public ParameterContainer
 	explicit ForallGoal(Engine * e = 0);
 
         /**
-          @brief Devuelve el objetivo del forall.
+          @brief Returns the goal of the forall.
          */
         inline Goal * getGoal() const {return goal;};
 
         /**
-          @brief Edita el objetivo del forall.
-          @param g el nuevo objetivo.
+          @brief Edits the goal of the forall.
+          @param g the new goal.
          */
         inline void setGoal(Goal * g) {goal = g;};
 
@@ -46,14 +46,14 @@ class ForallGoal : public Goal, public ParameterContainer
         virtual bool isForallGoal(void) const {return true;};
 
         /**
-          @brief realiza una copia exacta a this.
+          @brief makes an exact copy to this.
          */
         virtual Expression * clone(void) const;
 
         /**
-          @brief Imprime el contenido del objeto.
-          @param indent el n�mero de espacios a dejar antes de la cadena.
-          @param os Un flujo de salida por defecto la salida estandard.
+          @brief Prints the contents of the object.
+          @param indent the number of spaces to leave before the string.
+          @param os An output stream, standard output by default.
          */
         virtual void print(ostream * os, int indent=0) const;
 
@@ -76,14 +76,14 @@ class ForallGoal : public Goal, public ParameterContainer
 
     protected:
 
-        /**< @brief Estructura del forall: (forall <parameters> <goal>) */
+        /**< @brief Structure of the forall: (forall <parameters> <goal>) */
 
-        Goal *goal;         /**< @brief Objetivo que deben cumplir en un estado todos los objetos
-                              que tengan los mismos tipos que los par�metros del forall */
+        Goal *goal;         /**< @brief Goal that all objects in a state must satisfy
+                              that have the same types as the parameters of the forall */
 
         /**
-          @brief Devuelve todas las unificaciones posibles de las variables del forall con el
-          estado sta (se mira el tipo de los par�metros)
+          @brief Returns all the possible unifications of the variables of the forall with the
+          state sta (the type of the parameters is checked)
          */
         bool test(const State * sta, Unifier * context, bool inheritPolarity, Protection * p, int pos) const;
 

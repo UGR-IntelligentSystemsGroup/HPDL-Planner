@@ -9,7 +9,7 @@
 #include "core/undo/undoChangeValue.hh"
 #include "core/planner/causalTable.hh"
 
-/* lector de linea propio (sin readline: sin historial ni autocompletado) */
+/* own line reader (no history, no auto-completion) */
 #include <stdio.h>
 #include <string.h>
 static char * simple_read_line(const char * prompt)
@@ -25,7 +25,6 @@ static char * simple_read_line(const char * prompt)
 }
 
 bool FLAG_DEBUG=false;
-bool FLAG_RDEBUG=false;
 Debugger * debugger = 0;
 class Engine;
 extern int yyparse(Engine * engine, class PAPI * papi);
@@ -77,32 +76,11 @@ void Debugger::init(void)
     }
 };
 
-bool StrCmp(const string &s1, const char* s2) 
-{
-    int len = strlen(s2);
-    return strncasecmp(s1.c_str(), s2, len) == 0;
-}
 
 /** 
- * Esta funci�n realiza el autorellenado del comando al pulsar TAB en la l�nea
- * de comandos del debugger.
+ * This function performs the auto-completion of the command when pressing TAB on the
+ * command line of the debugger.
  */
-char * command_generator (const char * text,int state)
-{
-    static int list_index=0;
-
-    if (!state)
-        list_index = 0;
-
-    while((list_index < (int) autocompletion.size()) && (list_index >= 0)) {
-        if(StrCmp(autocompletion[list_index],text)) {
-            return (strdup(autocompletion[list_index++].c_str()));
-        }
-        list_index++;
-    }
-
-    return ((char *)NULL);
-}
 
 Debugger::Debugger(Engine * e) : SessionObject(e) {
     next = true;
@@ -228,9 +206,9 @@ void Debugger::printDisplays(void) const
 
 void Debugger::printLiteral(const LiteralGoal * lg) const{
 
-    // literales del estado que coinciden con mi nombre
+    // state literals that match my name
     ISTable_range  r = plan->getState()->getRange(lg->getId());
-    // axiomas del dominio que coinciden con mi nombre
+    // domain axioms that match my name
     AxiomTableRange ra = engine->getDomain()->getAxiomRange(lg->getId());
 
     bool matching=false;
@@ -398,7 +376,7 @@ void Debugger::describeSymbol(DisplayElement * exp)
         {
             if(unify(engine, (*i).second->getParameters(),lg->getParameters()))
             {
-                // imprimir el literal
+                // print the literal
                 *errStream() << "Found in State: " << endl;
                 (*i).second->printL(errStream());
                 *errStream() << endl;
@@ -418,32 +396,6 @@ void Debugger::describeSymbol(DisplayElement * exp)
     }
 }
 
-void Debugger::describeSymbol(const char * name)
-{
-    *errStream() << endl << endl << "Describe " << name << endl;
-    LiteralTableRange  r = engine->getDomain()->getLiteralRange((engine->getDomain()->ldictionary).find(name)->second);
-
-    for(literaltablecit i = r.first; i != r.second; i++)
-    {
-        (*i).second->printL(errStream());
-        *errStream() << endl;
-    }
-
-    TaskTableRange tr = engine->getDomain()->getTaskRange((engine->getDomain()->ldictionary).find(name)->second);
-
-    for(tasktablecit k = tr.first; k != tr.second; k++)
-    {
-        (*k).second->print(errStream());
-        *errStream() << endl;
-    }
-
-    const Type * typ = engine->getDomain()->getType(name);
-    if(typ)
-    {
-        typ->print(errStream());
-        *errStream() << endl;
-    }
-};
 
 void Debugger::undisplay(int index) {
     if(index >= 0  && 0 <= displayList.size()) {

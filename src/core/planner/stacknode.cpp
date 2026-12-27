@@ -9,14 +9,6 @@
 #include "core/constraints/tcnm-ac3.hh"
 #endif
 
-#ifdef USE_PC2
-#include "core/legacy/constraints/tcnm-pc2.hh"
-#endif
-
-#ifdef USE_PC2_CL
-#include "core/legacy/constraints/tcnm-pc2-cl.hh"
-#endif
-
 struct PrintUndoElementln2
 {
     ostream * os;
@@ -51,7 +43,7 @@ StackNode::StackNode(Engine * e, const VAgenda * age)
     backtrack = false; 
 };
 
-// Constructor de copia
+// Copy constructor
 StackNode::StackNode(Engine * e, const StackNode * o)
     : SessionObject(e), lAdded(o->lAdded), lDeleted(o->lDeleted), agenda(o->agenda), explored(o->explored)
 {
@@ -82,7 +74,7 @@ StackNode::StackNode(Engine * e, const StackNode * o)
 	if(o->utable)
 	    utable =  new UnifierTable(o->utable);
 
-        /*! Lista de m�todos no expandidos si task es una tarea compuesta */
+        /*! List of unexpanded methods if task is a compound task */
 	methods = 0;
 	if(o->methods)
 	    methods = new VMethods(*(o->methods));
@@ -104,19 +96,9 @@ void StackNode::undoApplyUnification(void)
     if(engine->getCurrentPlan()->FLAG_VERBOSE == 3) {
         *errStream() << "(uuu) Undoing unification." << endl;
     }
-    // antes de deshacer la unificaci�n me aseguro que la
-    // tabla de v�nculos causales no quede inconsistente
+    // before undoing the unification I make sure that the
+    // causal link table does not become inconsistent
 
-//    const Unifier * uf = 0;
-//    if(this->utable)
-//	this->utable->getUnifierAt(this->unif);
-//    const CLTable * tb =0;
-//    if (uf)
-//	tb = uf->getCLTable();
-//    if(tb && !tb->empty()){
-//	const Task * t  = tb->front().getConsumer();
-//	causalTable.eraseCausalLinks(t);
-//    }
 
     for_each(undoApply.begin(),undoApply.end(),[](UndoElement * u){u->undo();});
     undoApply.clear();
@@ -151,26 +133,11 @@ void StackNode::clearUndoEffects(void)
 void StackNode::undoTaskNetwork(TaskNetwork * tasknetwork, TPlan * plan)
 {
     if(!lAdded.empty() && !lDeleted.empty()) {
-	// Si lo �ltimo que a�adimos a la red de tareas fue una tarea primitiva
-	// es necesario eliminarla del plan
-//	VLinks::iterator i;
-//	for(i=lAdded.begin();i!=lAdded.end();i++) {
-//	    cerr << "[" << (*i).first << "," << "[" << (*i).second.first << "," << (*i).second.second << "]]" << endl;
-//	}
-//	for(i=lDeleted.begin();i!=lDeleted.end();i++) {
-//	    cerr << "[" << (*i).first << "," << "[" << (*i).second.first << "," << (*i).second.second << "]]" << endl;
-//	}
-	//cerr << "UUUUUUUUUUUUUUUUUUUUUNNNNNNNNNNNNNNNNNNNNNNNNNDDDDDDDDDDDDDDDDDDDDDDDDDDDDOOOOOOOOOOOOOOOOOOO" << endl;
-	//tasknetwork->printDebug(&cerr);
+	// If the last thing we added to the task network was a primitive task
+	// it must be removed from the plan
 
 	tasknetwork->undoReplace(oldsize, &lAdded, &lDeleted);
-	//cerr << "============================================================================================" << endl;
-//	tasknetwork->printDebug(&cerr);
-//	cerr << "UUUUUUUUUUUUUUUUUUUUUNNNNNNNNNNNNNNNNNNNNNNNNNDDDDDDDDDDDDDDDDDDDDDDDDDDDDOOOOOOOOOOOOOOOOOOO" << endl;
     }
-    //else{
-    //    cerr << "EMPTY??" << endl;
-    //}
     undoPlan(plan,tasknetwork);
 };
 
@@ -212,12 +179,8 @@ void StackNode::undoSTP(STP * stp, int l)
 	if(engine->getCurrentPlan()->FLAG_VERBOSE){
 	    *errStream() << "(uuu) Simple Temporal Network: ";
 	};
-	//cerr << "Restaurando: " << l << endl;
-	//cerr << stp->getUndoLevels() << endl;
 	while((int) l < (int) stp->getUndoLevels()){
-	    //cerr << "Quitando nivel" << endl;
 	    stp->UnSetLevel();
-	    //cerr << "Nuevo tope: " << stp->getUndoLevels() << endl;
 	}
 	if(engine->getCurrentPlan()->FLAG_VERBOSE){
 	    *errStream() << (int)stp->getUndoLevels() << endl;
@@ -244,8 +207,6 @@ StackNode::~StackNode(void)
 	delete offspring;
 	offspring=0;
     } 
-    //for_each(sAdded.begin(),sAdded.end(),Delete<Literal>());
-    // for_each(sDeleted.begin(),sDeleted.end(),Delete<Literal>());
     if(utable)
 	delete utable;
     if(methods){
@@ -291,48 +252,5 @@ void StackNode::removeTask(int index) {
     delete tmp;
 }
 
-void StackNode::restoreAllDP(void){
-    if(!explored.empty())
-	agenda.insert(agenda.end(),explored.begin(),explored.end());
-    explored.clear();
-    backtrack = false;
-    if(offspring){
-	vector<Task *>::iterator i, e = offspring->end();
-	for(i=offspring->begin(); i!= e; i++){
-	    if((*i)->isPrimitiveTask()){
-		if(!((PrimitiveTask *)(*i))->getInline()){
-		    delete (*i);
-		    (*i) = 0;
-		}
-	    }
-	    else {
-		delete (*i);
-		(*i) = 0;
-	    }
-	}
-	delete offspring;
-	offspring=0;
-    } 
-    //for_each(sAdded.begin(),sAdded.end(),Delete<Literal>());
-    // for_each(sDeleted.begin(),sDeleted.end(),Delete<Literal>());
-    if(utable)
-	delete utable;
-    utable = 0;
-    if(methods){
-	methods->clear();
-	delete methods;
-    }
-    methods = 0;
-
-    task = -1;
-    mpos = -1;
-
-    done = false; 
-    tcnStackSize=-1;
-    if(intervals)
-	delete intervals;
-    intervals = 0; 
-    taskid=-1;
-};
 
 

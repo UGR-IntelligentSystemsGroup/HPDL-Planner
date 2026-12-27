@@ -126,36 +126,36 @@
     #define PYTHON_FLAG 0
 #endif
 
-// variables globales
-// estas variables sirven para ir almacenando los valores
-// que vamos capturando
+// global variables
+// these variables are used to store the values
+// we capture
 ParameterContainer * container=0;
 LDictionary * context=0;
 LDictionary * oldContext=0;
 vector<ContainerGoal *> gcontainer;
 vector<ContainerEffect *> econtainer;
 CompoundTask * cbuilding=0;
-// Espera encontrar un n�mero
+// Expects to find a number
 bool isNumber = false;
-// Espera encontrar un at
+// Expects to find an at
 bool AtExpected=false;
-// determina si la acci�n que estamos parseando es o no durativa
+// determines whether the action being parsed is durative or not
 bool isDurative = false;
 
-// variable para construir los mensajes de error
+// variable to build the error messages
 char parerr[256];
-// imprimir o no errores de tipos
+// whether to print type errors or not
 bool errtypes=true;
 
 int contador=0;
 
-// Usar este objeto como interfaz con el debugger
+// Use this object as the interface to the debugger
 extern Debugger * debugger;
-// esperar o no tokens del debugger
+// whether to wait for debugger tokens or not
 bool inDebugContext= false;
 
-// flags del parser
-// evitar o no la mayor�a de los chequeos
+// parser flags
+// whether to skip most of the checks or not
 bool fast_parsing = false;
 
 inline int yylex(void)
@@ -205,8 +205,8 @@ struct SearchLineInfo
     }
 };
 
-// este operador verifica que no se dan definiciones
-// de tipos redundantes
+// this operator checks that no redundant type definitions
+// are given
 struct TestTypeTree {
     PAPI * papi;
     TestTypeTree(PAPI * p) : papi(p) {};
@@ -246,13 +246,13 @@ struct TestTypeTree {
 };
 
 
-// este operador verifica que un tipo est� correctamente
-// definido
+// this operator checks that a type is correctly
+// defined
 struct TestType {
    PAPI * papi;
    TestType(PAPI * p) : papi(p) {};
    void operator()(Type * t) const {
-       // Se trata del tipo number
+       // This is the number type
        if(t->getId() == 0)
         return;
 
@@ -2540,9 +2540,9 @@ yyreduce:
   case 21: /* domain_definition_7: structure_def_list RIGHTPAR  */
 #line 489 "src/input/grammar/parser.yy"
                                 {
-                                // tras la declaraci�n de acciones
-                                // comprobar que las tareas definidad en la
-                                // red de tareas realmente est�n definidas
+                                // after the action declarations
+                                // check that the tasks defined in the
+                                // task network are really defined
                                 tasktablecit i,e =engine->getDomain()->getEndTask();
                                 methodcit j, em;
                                 bool errors=false;
@@ -2727,7 +2727,7 @@ yyreduce:
                                         engine->getDomain()->errtyping = true;
                                         yyerror(engine, papi, "Using a clause that requires `:typing' and is not declared in requirements clause");
                                     }
-                                // verificamos que los tipos han sido definidos correctamente
+                                // check that the types have been correctly defined
                                 if(!fast_parsing){
                                         typetablecit b = engine->getDomain()->getBeginType();
                                         typetablecit e = engine->getDomain()->getEndType();
@@ -2837,11 +2837,11 @@ yyreduce:
                                 vector<ConstantSymbol *> * ptr = (vector<ConstantSymbol *> *) (yyvsp[-3].otype);
                                 vector<Type *> * types = (vector<Type *> *) (yyvsp[-1].otype);
                                 if(types){
-                                        // Definimos el tipo para cada una de las constantes
+                                        // Define the type for each of the constants
                                         for_each(ptr->begin(),ptr->end(),[types](Term * t){t->addTypes(types);});
-                                        // Para cada tipo a�adimos referencias inversas a las constantes
-                                        // Esto sirve para por ejemplo en un forall obtener todas las constantes
-                                        // de un tipo dado.
+                                        // For each type we add inverse references to the constants
+                                        // This is useful for example to get in a forall all the constants
+                                        // of a given type.
                                         for_each(types->begin(),types->end(),[ptr](Type * t){t->addRefsBy(ptr);});
                                         delete types;
                                 }
@@ -2854,11 +2854,11 @@ yyreduce:
 #line 714 "src/input/grammar/parser.yy"
                                 { vector<ConstantSymbol *> * ptr = new vector<ConstantSymbol *>;
                                   ConstantSymbol * n = new ConstantSymbol(engine, (yyvsp[0].type_string));
-                                  // comprobamos que la constante no se encuentre ya definida
+                                  // check that the constant is not already defined
                                   ConstantSymbol * f = engine->getTermTable()->getConstantFromName(n->getName());
                                   if(f != 0){
-                                    // Comprobar que los tipos sean iguales a la hora de generar un
-                                    // error o bien un warning
+                                    // Check that the types are equal when reporting an
+                                    // error or a warning
                                     SearchLineInfo sli(papi, f);
                                     snprintf(parerr,256,"Redefinition of the constant `%s'. (previous definition before or in line %d [%s]).",n->getName(),sli.lineNumber,sli.fileName.c_str());
                                     yywarning(engine, papi, parerr);
@@ -2879,11 +2879,11 @@ yyreduce:
 #line 735 "src/input/grammar/parser.yy"
                                 { vector<ConstantSymbol *> * ptr = (vector<ConstantSymbol *> *) (yyvsp[-1].otype);
                                   ConstantSymbol * n = new ConstantSymbol(engine, (yyvsp[0].type_string));
-                                  // comprobamos que la constante no se encuentre ya definida
+                                  // check that the constant is not already defined
                                   ConstantSymbol * f = engine->getTermTable()->getConstantFromName(n->getName());
                                   if(f != 0){
-                                      // Comprobar que los tipos sean iguales a la hora de generar un
-                                      // error o bien un warning
+                                      // Check that the types are equal when reporting an
+                                      // error or a warning
                                       SearchLineInfo sli(papi, f);
                                       snprintf(parerr,256,"Redefinition of the constant `%s'. (previous definition before or in line %d [%s]).",n->getName(),sli.lineNumber,sli.fileName.c_str());
                                       yywarning(engine, papi, parerr);
@@ -2965,7 +2965,7 @@ yyreduce:
   case 67: /* type_ref: term_name  */
 #line 806 "src/input/grammar/parser.yy"
                                 {
-                                // buscamos la referencia al tipo en el dominio
+                                // look up the type reference in the domain
                                 string * s = (string *) (yyvsp[0].otype);
                                 if(strcasecmp(s->c_str(),"object") == 0) {
                                 delete s;
@@ -2975,10 +2975,10 @@ yyreduce:
                                 Type * t = engine->getDomain()->getModificableType(s->c_str());
                                 const Type * nt;
                                 if(!t){
-                                        // cuando ocurre esto el tipo se crea de todas las maneras
-                                        // pero posiblemente se trate de un error que deber�n gestionar
-                                        // las reglas padre. Observar que en caso de que se cree como
-                                        // nuevo el tipo no tendr� ni fichero ni l�nea asociados.
+                                        // when this happens the type is created anyway
+                                        // but it is probably an error that the parent rules
+                                        // should handle. Note that if the type is created as
+                                        // new it will have neither file nor line associated.
                                         nt = engine->getDomain()->addType(s->c_str());
                                         t = engine->getDomain()->getModificableType(nt->getId());
                                         if(errtypes){
@@ -3019,8 +3019,8 @@ yyreduce:
                                   string * nameLit = (string *) (yyvsp[0].otype);
                                   LiteralEffect * lit=0;
                                   Meta * mt=0;
-                                  // buscamos si el literal ya est� definido en el diccionario de
-                                  // nombres de literales
+                                  // check whether the literal is already defined in the dictionary of
+                                  // literal names
                                   ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),(const char *) nameLit->c_str());
                                   if(posit != (engine->getDomain()->ldictionary).end()) {
                                       lit = new LiteralEffect(engine, posit->second,engine->getDomain()->metainfo.size());
@@ -3046,15 +3046,15 @@ yyreduce:
                                   container = 0;
                                   delete context;
                                   context=0;
-                                  // buscar predicados duplicados
+                                  // look for duplicate predicates
                                   int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
                                   LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                   bool duplicated=false;
                                   literaltablecit ite;
                                   for(ite = r.first; ite != r.second && !duplicated; ite++) {
                                       if(lit->sizep() == (*ite).second->sizep()) {
-                                              // tenemos dos definiciones de predicado con el mismo nombre
-                                              // y n�mero de argumentos ��No se como distinguirlos!!
+                                              // we have two predicate definitions with the same name
+                                              // and number of arguments -- I do not know how to tell them apart!!
                                               duplicated = true;
                                       }
                                   }
@@ -3078,8 +3078,8 @@ yyreduce:
                                   string * nameLit = (string *) (yyvsp[0].otype);
                                   Axiom * lit=0;
                                   Meta * mt=0;
-                                  // buscamos si el literal ya est� definido en el diccionario de
-                                  // nombres de literales
+                                  // check whether the literal is already defined in the dictionary of
+                                  // literal names
                                   ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),(const char *) nameLit->c_str());
                                   if(posit != (engine->getDomain()->ldictionary).end()) {
                                       lit = new Axiom(engine, posit->second,engine->getDomain()->metainfo.size());
@@ -3103,10 +3103,10 @@ yyreduce:
                                 {
                                   Axiom * lit= (Axiom *) container;
                                   container = 0;
-                                  // comprobaciones de correctitud
-                                  // busco en el dominio los literales con el nombre capturado
-                                  // y el n�mero de argumentos adecuado
-                                  // Esto sirve para poner los tipos seg�n est�n definidos en la tabla de literales.
+                                  // correctness checks
+                                  // look up in the domain the literals with the captured name
+                                  // and the right number of arguments
+                                  // This is used to set the types as defined in the literal table.
                                   int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
                                   LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                   bool unificacion=false;
@@ -3156,13 +3156,13 @@ yyreduce:
   case 82: /* var_typel: var_typel variable  */
 #line 980 "src/input/grammar/parser.yy"
                                 {
-                                  // si tenemos un contenedor donde meter la variable
-                                  // la a�adimos
+                                  // if we have a container to put the variable in
+                                  // we add it
                                   if(!container)
                                       *engine->err() << "(mensaje recordatorio) (-- Aqui deber�a haber un container --)" << endl;
                                   if(container){
                                       if(container->searchTermId((yyvsp[0].termtype)->first) != container->parametersEnd()){
-                                          // es raro que se tenga una variable repetida
+                                          // it is rare to have a repeated variable
                                           snprintf(parerr,256,"Duplicated variable: `%s'.",engine->getTermTable()->getVariable(*(yyvsp[0].termtype))->getName());
                                           yywarning(engine, papi, parerr);
                                       }
@@ -3178,9 +3178,9 @@ yyreduce:
                                   if(!container)
                                       *engine->err() << "(mensaje recordatorio) (-- Aqui deber�a haber un container --)" << endl;
                                   if(container && (yyvsp[0].otype)) {
-                                      // recorremos hacia atr�s todas las variables insertadas anteriormente,
-                                      // hasta encontrar la primera que no tiene tipo asignado.
-                                      // A partir de este asignamos type
+                                      // walk backwards through all the previously inserted variables,
+                                      // until we find the first one with no type assigned.
+                                      // From there on we assign type
                                       vector<Type *> * vt = (vector<Type *> *)(yyvsp[0].otype);
                                       if(!vt->empty()) {
                                           (TestTypeTree(papi))(vt);
@@ -3220,8 +3220,8 @@ yyreduce:
                                 string * nameLit = (string *) (yyvsp[0].otype);
                                 PyDefFunction * lit=0;
                                 Meta * mt=0;
-                                // buscamos si el literal ya est� definido en el diccionario de
-                                // nombres de literales
+                                // check whether the literal is already defined in the dictionary of
+                                // literal names
                                 ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),(const char *) nameLit->c_str());
                                 if(posit != (engine->getDomain()->ldictionary).end()) {
                                 lit = new PyDefFunction(engine, posit->second,engine->getDomain()->metainfo.size());
@@ -3249,7 +3249,7 @@ yyreduce:
                                 container = 0;
                                 delete context;
                                 context=0;
-                                // buscar predicados duplicados
+                                // look for duplicate predicates
                                 int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
                                 LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                 bool duplicated=false;
@@ -3257,8 +3257,8 @@ yyreduce:
                                 for(ite = r.first; ite != r.second && !duplicated; ite++)
                                 {
                                 if(lit->sizep() == (*ite).second->sizep())
-                                        // tenemos dos definiciones de predicado con el mismo nombre
-                                        // y n�mero de argumentos ��No se como distinguirlos!!
+                                        // we have two predicate definitions with the same name
+                                        // and number of arguments -- I do not know how to tell them apart!!
                                         duplicated = true;
                                 }
 
@@ -3279,9 +3279,9 @@ yyreduce:
                                 }
                                 vector<Type *> * types = (vector<Type *> *) (yyvsp[-1].otype);
                                 if(types){
-                                        // en pddl estandard se supone que el tipo es un n�mero
-                                        // pero lo dejamos abierto para la extensi�n. De momento
-                                        // se ignora el tipo en las funciones.
+                                        // in standard pddl the type is assumed to be a number
+                                        // but we leave it open for the extension. For now
+                                        // the type is ignored in functions.
                                         lit->addTypes(types);
                                         delete types;
                                 }
@@ -3347,8 +3347,8 @@ yyreduce:
                                 string * name = (string *) (yyvsp[0].otype);
                                 PrimitiveTask * priTask=0;
                                 Meta * mt = 0;
-                                // buscamos en el diccionario si la acci�n ya tiene un identificador
-                                // asociado, en cuyo caso lo reutilizamos
+                                // look in the dictionary whether the action already has an id
+                                // associated, and if so we reuse it
                                 ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),name->c_str());
                                       if(posit != (engine->getDomain()->ldictionary).end()) {
                                         priTask = new PrimitiveTask(engine, posit->second,engine->getDomain()->metainfo.size());
@@ -3372,7 +3372,7 @@ yyreduce:
   case 101: /* $@8: %empty  */
 #line 1179 "src/input/grammar/parser.yy"
                                 {
-                                        // si hay alg�n tag
+                                        // if there is any tag
                                         if((yyvsp[0].otype)){
                                         TagVector * tv = (TagVector *) (yyvsp[0].otype);
                                         tagv_ite tb, te = tv->end();
@@ -3408,8 +3408,8 @@ yyreduce:
                                 string * name = (string *) (yyvsp[0].otype);
                                 CompoundTask * compTask=0;
                                 Meta * mt=0;
-                                // buscamos en el diccionario si la acci�n ya tiene un identificador
-                                // asociado, en cuyo caso lo reutilizamos
+                                // look in the dictionary whether the action already has an id
+                                // associated, and if so we reuse it
                                 ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),name->c_str());
                                       if(posit != (engine->getDomain()->ldictionary).end()) {
                                         compTask = new CompoundTask(engine, posit->second,engine->getDomain()->metainfo.size());
@@ -3713,7 +3713,7 @@ yyreduce:
 #line 1421 "src/input/grammar/parser.yy"
                                 {
                                 string * name = (string *) (yyvsp[-3].otype);
-                                // comprobar que el m�todo no se haya definido con anterioridad
+                                // check that the method has not been defined before
                                 methodcit i,e = cbuilding->getEndMethod();
                                 bool definido=false;
                                 for(i=cbuilding->getBeginMethod();i!=e && !definido;i++)
@@ -3741,10 +3741,10 @@ yyreduce:
                                 }
                                 delete name;
 
-                                // forzamos a que cada m�todo tenga su propio contexto
+                                // force every method to have its own context
                                 oldContext = context;
                                 context = new LDictionary();
-                                // A�adimos al contexto las variables que tengo
+                                // Add to the context the variables I have
                                 keylistcit j, k = method->parametersEnd();
                                 for(j=method->parametersBegin();j!=k;j++)
                                         context->insert(make_pair(engine->getTermTable()->getVariable((*j))->getName(),(*j).first));
@@ -3817,7 +3817,7 @@ yyreduce:
                                 TextTag * mt = (TextTag *) (yyvsp[-2].otype);
                                     string text = (const char *) (yyvsp[-1].type_string);
 
-                                // Fijar el valor
+                                // Set the value
                                 if(container){
                                         string value = processTextTag(engine, text, container);
                                         mt->setValue(value.c_str());
@@ -3859,8 +3859,8 @@ yyreduce:
                                 {
                                 PrimitiveTask * priTask=0;
                                 Meta * mt = 0;
-                                // buscamos en el diccionario si la acci�n ya tiene un identificador
-                                // asociado, en cuyo caso lo reutilizamos
+                                // look in the dictionary whether the action already has an id
+                                // associated, and if so we reuse it
                                 ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),":inline");
                                       if(posit != (engine->getDomain()->ldictionary).end()) {
                                         priTask = new PrimitiveTask(engine, posit->second,engine->getDomain()->metainfo.size());
@@ -3896,8 +3896,8 @@ yyreduce:
                                 {
                                 PrimitiveTask * priTask=0;
                                 Meta * mt = 0;
-                                // buscamos en el diccionario si la acci�n ya tiene un identificador
-                                // asociado, en cuyo caso lo reutilizamos
+                                // look in the dictionary whether the action already has an id
+                                // associated, and if so we reuse it
                                 ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),":!inline");
                                       if(posit != (engine->getDomain()->ldictionary).end()) {
                                         priTask = new PrimitiveTask(engine, posit->second,engine->getDomain()->metainfo.size());
@@ -3957,8 +3957,8 @@ yyreduce:
   case 151: /* atomic_task_formula: LEFTPAR term_name $@16 term_list RIGHTPAR  */
 #line 1617 "src/input/grammar/parser.yy"
                                 {
-                                // se deja para una comprobaci�n posterior el ver
-                                // si el th se corresponde con alguna tarea del dominio
+                                // leave for a later check whether
+                                // the th corresponds to some task of the domain
                                 TaskHeader * th= (TaskHeader *) container;
                                 container = 0;
                                 (yyval.otype) = th;
@@ -3977,7 +3977,7 @@ yyreduce:
   case 153: /* task_network: LEFTPAR RIGHTPAR  */
 #line 1631 "src/input/grammar/parser.yy"
                                 {
-                                // esto es una noop
+                                // this is a noop
                                 Meta * mt = 0;
                                 PrimitiveTask * priTask;
                                 ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),":!inline");
@@ -4228,8 +4228,8 @@ yyreduce:
                                 SortGoal * sg = (SortGoal *) (yyvsp[-4].otype);
                                 Goal * g = (Goal *) (yyvsp[-1].otype);
                                 sg->setGoal(g);
-                                // Buscamos que la variable por la que queremos ordenar al menos
-                                // aparezca en la precondicion.
+                                // We require the variable we want to sort by to at least
+                                // appear in the precondition.
                                 keylistcit i, e = sg->endp();
                                 for(i=sg->beginp();i!=e;i++){
                                         if(!g->hasTerm((*i).first)) {
@@ -4446,8 +4446,8 @@ yyreduce:
   case 190: /* @27: %empty  */
 #line 1963 "src/input/grammar/parser.yy"
                                 {
-                                // creamos el forall, y lo ponemos como
-                                // el elemento que va a contener a las variables
+                                // create the forall and put it as
+                                // the element that will contain the variables
                                 ForallGoal * fag = new ForallGoal(engine);
                                 container = fag;
                                 (yyval.otype) = fag;
@@ -4579,8 +4579,8 @@ yyreduce:
                                 string * nameLit = (string *) (yyvsp[0].otype);
                                 LiteralEffect * lit=0;
                                 Meta * mt=0;
-                                // buscamos si el literal ya est� definido en el diccionario de
-                                // nombres de literales (deber�a estarlo)
+                                // check whether the literal is already defined in the dictionary of
+                                // literal names (it should be)
                                 ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),nameLit->c_str());
                                 if(posit != (engine->getDomain()->ldictionary).end()) {
                                 lit = new LiteralEffect(engine, posit->second,engine->getDomain()->metainfo.size());
@@ -4606,10 +4606,10 @@ yyreduce:
                                 {
                                 LiteralEffect * lit= (LiteralEffect *) container;
                                 container = 0;
-                                // comprobaciones de correctitud
-                                // busco en el dominio los literales con el nombre capturado
-                                  // y el n�mero de argumentos adecuado
-                                  // Esto sirve para poner los tipos seg�n est�n definidos en la tabla de literales.
+                                // correctness checks
+                                // look up in the domain the literals with the captured name
+                                  // and the right number of arguments
+                                  // This is used to set the types as defined in the literal table.
                                 int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
                                   LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                 bool unificacion=false;
@@ -4648,8 +4648,8 @@ yyreduce:
                                 string * nameLit = (string *) (yyvsp[0].otype);
                                 LiteralGoal * lit=0;
                                 Meta * mt = 0;
-                                // buscamos si el literal ya est� definido en el diccionario de
-                                // nombres de literales (deber�a estarlo)
+                                // check whether the literal is already defined in the dictionary of
+                                // literal names (it should be)
                                 ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),nameLit->c_str());
                                 if(posit != (engine->getDomain()->ldictionary).end()) {
                                 lit = new LiteralGoal(engine, posit->second,engine->getDomain()->metainfo.size());
@@ -4675,10 +4675,10 @@ yyreduce:
                                 {
                                 LiteralGoal * lit= (LiteralGoal *) container;
                                 container = 0;
-                                // comprobaciones de correctitud
-                                // busco en el dominio los literales con el nombre capturado
-                                  // y el n�mero de argumentos adecuado
-                                  // Esto sirve para poner los tipos seg�n est�n definidos en la tabla de literales.
+                                // correctness checks
+                                // look up in the domain the literals with the captured name
+                                  // and the right number of arguments
+                                  // This is used to set the types as defined in the literal table.
                                 int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
                                   LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                 bool unificacion=false;
@@ -4718,11 +4718,11 @@ yyreduce:
                                 if(!container)
                                 *engine->err() << "(mensaje recordatorio) (-- Aqui deber�a haber un container --)" << endl;
                                 if(container){
-                                // la constante deber�a haberse definido con anterioridad, en otro caso
-                                // se trata de un error
+                                // the constant should have been defined earlier, otherwise
+                                // it is an error
                                 ldictionaryit posit = (engine->getDomain()->cdictionary).find(c->c_str());
                                 if(posit != (engine->getDomain()->ldictionary).end()) {
-                                        // devolver el pkey de la constante
+                                        // return the constant's pkey
                                         container->addParameter(make_pair((*posit).second, 0));
                                         contador = container->getModificableParameters()->size()+1;
                                 }
@@ -4761,9 +4761,9 @@ yyreduce:
                                 if(!container)
                                 *engine->err() << "(mensaje recordatorio) (-- Aqui deber�a haber un container --)" << endl;
                                 if(container && (yyvsp[0].otype)){
-                                // recorremos hacia atr�s todas las variables insertadas anteriormente,
-                                // hasta encontrar la primera que no tiene tipo asignado.
-                                // A partir de este asignamos type
+                                // walk backwards through all the previously inserted variables,
+                                // until we find the first one with no type assigned.
+                                // From there on we assign type
                                 if(container->getModificableParameters()->empty())
                                         contador = 0;
                                 container->addParameter(*(yyvsp[-2].termtype));
@@ -4854,11 +4854,11 @@ yyreduce:
   case 222: /* variable: var  */
 #line 2294 "src/input/grammar/parser.yy"
                                 {
-                                  // miramos si la variable se define en un contexto en concreto
-                                  // para dar el mismo identificador, por ejemplo en el literal
-                                  // (l ?x ?y ?x) en el contexto del literal las dos variables ?x
-                                  // que aparecen tienen el mismo identificador. Esto sirve para
-                                  // que cuando cambie el valor de una de las ?x se cambien todas.
+                                  // see whether the variable is defined in a specific context
+                                  // to give it the same identifier, for example in the literal
+                                  // (l ?x ?y ?x) in the literal context both variables ?x
+                                  // that appear get the same identifier. This is used so that
+                                  // when the value of one of the ?x changes, all of them change.
                                   static pkey id;
                                   id.first=-1;
                                   id.second=0;
@@ -4867,8 +4867,8 @@ yyreduce:
                                       ldictionaryit posit = context->find((yyvsp[0].type_string));
 
                                       if(posit==context->end()){
-                                          // no se encontr� ninguna variable igual en el contexto
-                                          // se crea una nueva
+                                          // no equal variable was found in the context
+                                          // a new one is created
                                           VariableSymbol * v = new VariableSymbol(engine, -1,engine->getDomain()->metainfo.size());
                                           Meta * mt = new Meta((yyvsp[0].type_string),lexer->getLineNumber(),papi->fileid);
                                           id = engine->getTermTable()->addVariable(v);
@@ -4885,7 +4885,7 @@ yyreduce:
                                        id = engine->getTermTable()->addVariable(v);
                                        engine->getDomain()->metainfo.push_back(mt);
                                   }
-                                  // devolvemos la variable
+                                  // return the variable
                                   (yyval.termtype) = &id;
                                 }
 #line 4892 "src/input/grammar/generated/parser.cpp"
@@ -5038,9 +5038,9 @@ yyreduce:
 #line 2435 "src/input/grammar/parser.yy"
                                 {
                                 FluentVar * v = new FluentVar(engine, (yyvsp[0].termtype));
-                                // comprobar que la variable sea de tipo number
+                                // check that the variable is of type number
                                 if(!v->isType(engine->getDomain()->getType("number"))){
-                                        // Dar warning si es objeto.
+                                        // Warn if it is an object.
                                         if(v->isObjectType()) {
                                         engine->getTermTable()->getVariable(v->getId())->specializeTypes(engine->getDomain()->getModificableType("number"));
                                         snprintf(parerr,256,"Seting type of `%s' to number.",engine->getTermTable()->getVariable(v->getId())->getName());
@@ -5061,7 +5061,7 @@ yyreduce:
                                 FluentConstant * f;
                                 ldictionaryit posit = (engine->getDomain()->cdictionary).find(c->c_str());
                                 if(posit != (engine->getDomain()->ldictionary).end()) {
-                                        // devolver el pkey de la constante
+                                        // return the constant's pkey
                                         f = new FluentConstant(engine, make_pair((*posit).second, 0));
                                 }
                                 else {
@@ -5175,10 +5175,10 @@ yyreduce:
                                 {
                                 Function * lit= (Function *) container;
                                 container = 0;
-                                // comprobaciones de correctitud
-                                // busco en el dominio los literales con el nombre capturado
-                                  // y el n�mero de argumentos adecuado
-                                  // Esto sirve para poner los tipos seg�n est�n definidos en la tabla de literales.
+                                // correctness checks
+                                // look up in the domain the literals with the captured name
+                                  // and the right number of arguments
+                                  // This is used to set the types as defined in the literal table.
                                 int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
                                   LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                 bool unificacion=false;
@@ -5246,10 +5246,10 @@ yyreduce:
                                 {
                                 FluentLiteral * lit= (FluentLiteral *) container;
                                 container = 0;
-                                // comprobaciones de correctitud
-                                // busco en el dominio los literales con el nombre capturado
-                                // y el n�mero de argumentos adecuado
-                                // Esto sirve para poner los tipos seg�n est�n definidos en la tabla de literales.
+                                // correctness checks
+                                // look up in the domain the literals with the captured name
+                                // and the right number of arguments
+                                // This is used to set the types as defined in the literal table.
                                 int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
                                   LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                 bool unificacion=false;
@@ -5354,8 +5354,8 @@ yyreduce:
   case 256: /* @34: %empty  */
 #line 2800 "src/input/grammar/parser.yy"
                                 {
-                                // creamos el forall, y lo ponemos como
-                                // el elemento que va a contener a las variables
+                                // create the forall and put it as
+                                // the element that will contain the variables
                                 ForallEffect * fae = new ForallEffect(engine);
                                 container = fae;
                                 (yyval.otype) = fae;
@@ -5575,8 +5575,8 @@ yyreduce:
   case 292: /* init_el: LEFTPAR $@38 number_time_point literal_name RIGHTPAR  */
 #line 2971 "src/input/grammar/parser.yy"
                                 {
-                                /* Comprobar que la expresi�n dada por el time specifier
-                                * es un n�mero */
+                                /* Check that the expression given by the time specifier
+                                * is a number */
                                 Evaluable * n = (Evaluable *) (yyvsp[-2].otype);
                                 LiteralEffect * l = (LiteralEffect *) (yyvsp[-1].otype);
                                 if(!isNumber){
@@ -5661,8 +5661,8 @@ yyreduce:
                                 delete tv;
                                 }
 
-                                // verificar que todos los objetivos expuestos en
-                                // la red de tareas son alcanzables.
+                                // verify that all the goals exposed in
+                                // the task network are reachable.
                                 bool changes=true;
                                 while(changes){
                                 changes = false;
@@ -5699,8 +5699,8 @@ yyreduce:
                                 string * nameLit = (string *) (yyvsp[0].otype);
                                 LiteralEffect * lit=0;
                                 Meta * mt = 0;
-                                // buscamos si el literal ya est� definido en el diccionario de
-                                // nombres de literales (deber�a estarlo)
+                                // check whether the literal is already defined in the dictionary of
+                                // literal names (it should be)
                                 ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),nameLit->c_str());
                                 if(posit != (engine->getDomain()->ldictionary).end()) {
                                 lit = new LiteralEffect(engine, posit->second,engine->getDomain()->metainfo.size());
@@ -5726,10 +5726,10 @@ yyreduce:
                                 {
                                 LiteralEffect * lit= (LiteralEffect *) container;
                                 container = 0;
-                                // comprobaciones de correctitud
-                                // busco en el dominio los literales con el nombre capturado
-                                  // y el n�mero de argumentos adecuado
-                                  // Esto sirve para poner los tipos seg�n est�n definidos en la tabla de literales.
+                                // correctness checks
+                                // look up in the domain the literals with the captured name
+                                  // and the right number of arguments
+                                  // This is used to set the types as defined in the literal table.
                                 int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
                                   LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                 bool unificacion=false;
@@ -5768,8 +5768,8 @@ yyreduce:
                                 PrimitiveTask * priTask=0;
                                 Meta * mt = 0;
                                 isDurative = true;
-                                // buscamos en el diccionario si la acci�n ya tiene un identificador
-                                // asociado, en cuyo caso lo reutilizamos
+                                // look in the dictionary whether the action already has an id
+                                // associated, and if so we reuse it
                                 ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),name->c_str());
                                       if(posit != (engine->getDomain()->ldictionary).end()) {
                                         priTask = new PrimitiveTask(engine, posit->second,engine->getDomain()->metainfo.size());
@@ -5794,7 +5794,7 @@ yyreduce:
 #line 3169 "src/input/grammar/parser.yy"
                                 {
                                     container = 0;
-                                    // si hay alg�n tag
+                                    // if there is any tag
                                     if((yyvsp[0].otype)){
                                         TagVector * tv = (TagVector *) (yyvsp[0].otype);
                                         tagv_ite tb, te = tv->end();
@@ -6747,8 +6747,8 @@ yyreduce:
                                 string * nameLit = (string *) (yyvsp[0].otype);
                                 LiteralGoal * lit=0;
                                 Meta * mt = 0;
-                                // buscamos si el literal ya est� definido en el diccionario de
-                                // nombres de literales (deber�a estarlo)
+                                // check whether the literal is already defined in the dictionary of
+                                // literal names (it should be)
                                 ldictionaryit posit = SearchDictionary(&(engine->getDomain()->ldictionary),nameLit->c_str());
                                 if(posit != (engine->getDomain()->ldictionary).end()) {
                                 lit = new LiteralGoal(engine, posit->second,engine->getDomain()->metainfo.size());
@@ -6776,10 +6776,10 @@ yyreduce:
                                 {
                                 LiteralGoal * lit= (LiteralGoal *) container;
                                 container = 0;
-                                // comprobaciones de correctitud
-                                // busco en el dominio los literales con el nombre capturado
-                                  // y el n�mero de argumentos adecuado
-                                  // Esto sirve para poner los tipos seg�n est�n definidos en la tabla de literales.
+                                // correctness checks
+                                // look up in the domain the literals with the captured name
+                                  // and the right number of arguments
+                                  // This is used to set the types as defined in the literal table.
                                 int id = SearchDictionary(&(engine->getDomain()->ldictionary),lit->getName())->second;
                                   LiteralTableRange r = engine->getDomain()->getLiteralRange(id);
                                 bool unificacion=false;

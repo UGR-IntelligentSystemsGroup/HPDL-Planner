@@ -1,5 +1,5 @@
 // --------------------------------------------------------------------------------------------
-// Definición del tipo SdxLiteral que equivale a la clase Literal para python.
+// Definition of the SdxLiteral type, which is equivalent to the Literal class for python.
 // --------------------------------------------------------------------------------------------
 
 #include "core/common/constants.hh"
@@ -19,15 +19,15 @@ using namespace std;
 #ifdef PYTHON_FOUND
 
 /**
- * Estructura que define el tipo
+ * Structure that defines the type
  */
 typedef struct {
     PyObject_HEAD
-    Literal * l;  /*El literal l almacenado en el objeto python */
+    Literal * l;  /*The literal l stored in the python object */
 } SdxLiteral;
 
 /**
- * Liberar la memoria ocupada por el tipo
+ * Frees the memory occupied by the type
  */
 static void SdxLiteral_dealloc(SdxLiteral * self)
 {
@@ -37,7 +37,7 @@ static void SdxLiteral_dealloc(SdxLiteral * self)
 }
 
 /**
- * Inicialización del tipo.
+ * Initialization of the type.
  */
 static PyObject * SdxLiteral_new(PyTypeObject *type, PyObject *args, PyObject *kwds)
 {
@@ -49,7 +49,7 @@ static PyObject * SdxLiteral_new(PyTypeObject *type, PyObject *args, PyObject *k
 }
 
 /**
- * Inicialización de la estructura
+ * Initialization of the structure
  */
 static int SdxLiteral_init(SdxLiteral *self, PyObject *args, PyObject *kwds)
 {
@@ -61,7 +61,7 @@ static int SdxLiteral_init(SdxLiteral *self, PyObject *args, PyObject *kwds)
 
     self->l = 0;
 
-    // Capturamos la inicialización dada por el usuario
+    // We capture the initialization given by the user
     if (! PyArg_ParseTuple(args, "O", &n)){
         return -1;
     }
@@ -72,8 +72,8 @@ static int SdxLiteral_init(SdxLiteral *self, PyObject *args, PyObject *kwds)
 
     name = PyUnicode_AsUTF8(n);
 
-    // buscamos si el literal ya está definido en el diccionario de
-    // nombres de literales (debería estarlo)
+    // we look for whether the literal is already defined in the dictionary of
+    // literal names (it should be)
     ldictionaryit posit = SearchDictionary(&(domain->ldictionary),name);
     if(posit != (domain->ldictionary).end()) {
 	self->l = new LiteralGoal(engine, posit->second,domain->metainfo.size());
@@ -92,7 +92,7 @@ static int SdxLiteral_init(SdxLiteral *self, PyObject *args, PyObject *kwds)
 }
 
 /**
- * wrapper función de impresión.
+ * print function wrapper.
  */
 static PyObject * SdxLiteral_str(SdxLiteral * self){
     PyObject * result;
@@ -119,7 +119,7 @@ static int SdxLiteral_print(SdxLiteral * self, FILE * fp, int flags){
 };
 
 /**
- * Cambiar el signo del literal
+ * Change the sign of the literal
  */
 static PyObject * SdxLiteral_negate(SdxLiteral * self){
     if(self->l){
@@ -139,7 +139,7 @@ static PyObject * SdxLiteral_add_arg(SdxLiteral * self, PyObject *args){
     if(self->l == NULL)
 		return PyLong_FromLong(-1);
 
-    // Capturamos la inicialización dada por el usuario
+    // We capture the initialization given by the user
     if (! PyArg_ParseTuple(args, "O", &n)){
 		return PyLong_FromLong(-1);
     }
@@ -150,9 +150,9 @@ static PyObject * SdxLiteral_add_arg(SdxLiteral * self, PyObject *args){
 		self->l->addParameter(term);
     }
     else {
-		// Si el objeto no es un término entonces
-		// tratamos de crear uno con el argumento dado.
-		// Esto aporta más flexibilidad a la sintaxis
+		// If the object is not a term then
+		// we try to create one with the given argument.
+		// This gives more flexibility to the syntax
 		t = PyObject_New(SdxTerm,sptr);
 		if(SdxTerm_init(t, args,NULL)){
 	    	return PyLong_FromLong(-1);
@@ -173,7 +173,7 @@ static PyObject * SdxLiteral_set_arg(SdxLiteral * self, PyObject *args){
     if(self->l == NULL)
 		return PyLong_FromLong(-1);
 
-    // Capturamos la inicialización dada por el usuario
+    // We capture the initialization given by the user
     if (! PyArg_ParseTuple(args, "iO", &pos, &n)){
 		return PyLong_FromLong(-1);
     }
@@ -184,9 +184,9 @@ static PyObject * SdxLiteral_set_arg(SdxLiteral * self, PyObject *args){
 		self->l->setParameter(pos,term);
     }
     else {
-		// Si el objeto no es un término entonces
-		// tratamos de crear uno con el argumento dado.
-		// Esto aporta más flexibilidad a la sintaxis
+		// If the object is not a term then
+		// we try to create one with the given argument.
+		// This gives more flexibility to the syntax
 		t = PyObject_New(SdxTerm,(PyTypeObject *) sptr);
 		if(SdxTerm_init(t, args,NULL)){
 		    return PyLong_FromLong(-1);
@@ -199,8 +199,8 @@ static PyObject * SdxLiteral_set_arg(SdxLiteral * self, PyObject *args){
 };
 
 /**
- * Obtiene los literales del estado que unifican con self.
- * Self puede tener variables por lo tanto puede hacer unificaciones.
+ * Gets the literals of the state that unify with self.
+ * Self may have variables, therefore it can make unifications.
  */
 static PyObject * SdxLiteral_get_unifiers(SdxLiteral * self){
     Engine * engine = pythonEngine();
@@ -224,10 +224,10 @@ static PyObject * SdxLiteral_get_unifiers(SdxLiteral * self){
 	return Py_None;
     }
 
-    // El literal almacenado puede ser tanto un literalgoal como
-    // un literaleffect. El único que es capaz de extraer unificaciones
-    // es el literalgoal por lo tanto si me encuentro un literaleffect
-    // Es necesario transformarlo antes.
+    // The stored literal can be either a literalgoal or
+    // a literaleffect. The only one that is able to extract unifications
+    // is the literalgoal, so if I find a literaleffect
+    // It is necessary to transform it first.
     if(!self->l->isLEffect()){
 	ut = ((LiteralGoal *)self->l)->getUnifiers(plan->getState(),0,true,&p);
     }
@@ -260,7 +260,7 @@ static PyObject * SdxLiteral_insert_into_state(SdxLiteral * self){
 	return PyLong_FromLong(-1);
     }
 
-    // Lo único que podemos insertar en el estado es un literaleffect.
+    // The only thing we can insert into the state is a literaleffect.
     LiteralEffect * tmp = new LiteralEffect(engine, self->l->getId(),self->l->getMetaId(),self->l->getParameters(),self->l->getPol());
     plan->addToState((LiteralEffect *)tmp);
 
@@ -319,7 +319,7 @@ static PyTypeObject SdxLiteralType = {
 };
 
 /**
- * Inicialización del módulo
+ * Initialization of the module
  */
 static void SdxLiteral_initModule(PyObject * m){
     SdxLiteralType.tp_name      = "siadex.SdxLiteral";

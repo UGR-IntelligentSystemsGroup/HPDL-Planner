@@ -9,7 +9,7 @@ using namespace std;
 #include "core/constraints/timeInterval.hh"
 
 /**
-* @description Esta clase representa la base para todos los posibles efectos del planificador.
+* @description This class represents the base for all possible effects of the planner.
 */
 
 class Effect :public Expression
@@ -26,22 +26,22 @@ class Effect :public Expression
 	virtual bool isWhenEffect(void) const {return false;};
 
 	/**
-	  @brief Aplica el efecto sobre el estado sta. Todos los herederos deben
-	  implementar este m�todo
-	  @param sta El estado actual.
-	  @param u Vector para almacenar la informaci�n necesaria para deshacer los
-	  cambios.
-	  @param uf Almacena un unificador, que puede ser null, en el caso de que
-	  no lo sea ser� utilizado para almacenar dependencias de v�nculos causales.
-	  @return true en caso de �xito, false en otro caso.
+	  @brief Applies the effect on state sta. All inheritors must
+	  implement this method
+	  @param sta The current state.
+	  @param u Vector to store the information needed to undo the
+	  changes.
+	  @param uf Stores a unifier, which may be null, if it is
+	  not null it will be used to store causal link dependencies.
+	  @return true on success, false otherwise.
 	  */
 	virtual bool apply(State *sta, VUndo * u, Unifier * uf) { return NULL; };
 
 	/**
-	 * Analiza si el efecto es capaz de generar un literal
-	 * necesario. Esta funci�n sirve para implementar un an�lisis de
-	 * alcanzabilidad muy simple usado por el parser.
-	 * /param l El literal a comprobar
+	 * Analyses whether the effect is able to generate a needed
+	 * literal. This function implements a very simple reachability
+	 * analysis used by the parser.
+	 * /param l The literal to check
 	 */
 	virtual bool provides(const Literal * l) const { return NULL; };
 

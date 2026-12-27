@@ -10,62 +10,62 @@ using namespace std;
 #include "input/papi.hh"
 
 /**
- * Esta clase representa a un n�mero simple, que se
- * puede usar dentro de las operaciones aritm�ticas
- * o comparaciones.
+ * This class represents a simple number, which
+ * can be used inside arithmetic operations
+ * or comparisons.
  */
 class FluentNumber :public Evaluable 
 {
     public:
 	/**
-	 * Constructor de la clase.
+	 * Class constructor.
 	 */
         FluentNumber(Engine * e, pkey val) : SessionObject(e), Evaluable(e) {setValue(val); type = engine->getDomain()->getModificableType(0);};
 
 	/**
-	 * Constructor de la clase.
+	 * Class constructor.
 	 */
         FluentNumber(Engine * e, double v) : SessionObject(e), Evaluable(e) {value.first= -1; value.second=v; type = engine->getDomain()->getModificableType(0);};
 
 	/**
-	 * Constructor de copia.
+	 * Copy constructor.
 	 */
 	FluentNumber(Engine * e, const FluentNumber * other) : SessionObject(e), Evaluable(e, other) {value = other->value; type = engine->getDomain()->getModificableType(0);};
 
 	/**
-	 * Destructor de la clase.
+	 * Class destructor.
 	 */
 	virtual ~FluentNumber(void) {};
 
 	/**
-	 * Establecer el valor del fluent.
-	 * @param v El nuevo valor.
+	 * Sets the value of the fluent.
+	 * @param v The new value.
 	 */
         inline void setValue(pkey v) {value = v;};
 
 	/**
-	 * Devuelve el valor contenido por el fluent.
-	 * @return la pkey del objeto contenido.
+	 * Returns the value contained by the fluent.
+	 * @return the pkey of the contained object.
 	 */
         inline pkey getValue(void) const {return value;};
 
 	/**
-	 * Hace un clon the this.
-	 * @return una copia exacta a this.
+	 * Makes a clone of this.
+	 * @return an exact copy of this.
 	 */
         virtual Evaluable * cloneEvaluable(void) const {return new FluentNumber(engine, this);};
 
 	/**
-	 * Imprime en texto la informaci�n sobre la clase.
-	 * @param os El flujo de salida.
-	 * @param indent N�mero de espacios que se utilizar�n al principio de cada l�nea
+	 * Prints in text the information about the class.
+	 * @param os The output stream.
+	 * @param indent Number of spaces to be used at the beginning of each line
 	 */
 	virtual void printEvaluable(ostream * os,int indent=0) const {string s(indent,' '); *os << s << value.second;};
 
 	/**
-	 * Imprime en xml la informaci�n sobre la clase.
-	 * @param os El flujo de salida.
-	 * @param indent N�mero de espacios que se utilizar�n al principio de cada l�nea
+	 * Prints in xml the information about the class.
+	 * @param os The output stream.
+	 * @param indent Number of spaces to be used at the beginning of each line
 	 */
 	virtual void toxmlEvaluable(XmlWriter * writer) const {
 	    writer->startTag("fluent")
@@ -78,45 +78,45 @@ class FluentNumber :public Evaluable
         virtual void compRenameVars(Unifier * u, VUndo * undo) {};
 
 	/**
-	 * Devuelve el resultado de la evaluaci�n de la clase.
-	 * @param state el estado actual.
-	 * @param context El contexto de unificaci�n.
-	 * @return El resultado de la unificaci�n.
+	 * Returns the result of the class evaluation.
+	 * @param state the current state.
+	 * @param context The unification context.
+	 * @return The result of the unification.
 	 */
         virtual pkey eval(const State * state, const Unifier * context) const {return value;};
 
 
 	/**
-	 * Devuelve el resultado de la evaluaci�n de la clase.
-	 * Esta evaluaci�n es ligeramente diferente en el sentido de que est� pensada
-	 * para poder trabajar con las restricciones temporales impuestas sobre
-	 * las tareas. Se hace un tratamiento diferente para manejar los time points.
-	 * @param state El estado actual de planificaci�n.
-	 * @param contex El contexto de planificaci�n.
-	 * @param tp Es un par�metro de salida. Contendr� un time point si
-	 * durante la evaluaci�n se encuentra una referencia a dicho elemento.
-	 * @param pol Es un par�metro de salida. Si es true el tp no va afectado
-	 * por un signo negativo, false en otro caso.
-	 * @return un pkey con el resultado de la evaluaci�n.
+	 * Returns the result of the class evaluation.
+	 * This evaluation is slightly different in the sense that it is intended
+	 * to work with the temporal constraints imposed on
+	 * the tasks. A different treatment is done to handle the time points.
+	 * @param state The current planning state.
+	 * @param contex The planning context.
+	 * @param tp It is an output parameter. It will contain a time point if
+	 * during the evaluation a reference to that element is found.
+	 * @param pol It is an output parameter. If it is true the tp is not affected
+	 * by a negative sign, false otherwise.
+	 * @return a pkey with the result of the evaluation.
 	 */
         virtual pkey evaltp(const State * state, const Unifier * context, pkey * tp, bool * pol) const {return value;};
 
 	/**
-	 * Comprueba si la instancia es del tipo dado
-	 * @return true en caso afirmativ
+	 * Checks whether the instance is of the given type
+	 * @return true in the affirmative case
 	 */
 	virtual bool isType(const Type * t) const {return type->isSubTypeOf(t);};
 
 	/**
-	 * Sirve para identificar las instancias como de tipo fluent. 
-	 * @return true siempre
+	 * Used to identify the instances as being of fluent type. 
+	 * @return always true
 	 */
 	virtual bool isFluentNumber(void) const {return true;};
 
     protected:
-	/** Este es el valor almacenado en el fluent. */
+	/** This is the value stored in the fluent. */
         pkey value;
-	/** El tipo del fluent, generalmente ser� number. */
+	/** The type of the fluent, generally it will be number. */
 	const Type * type;
 };
 

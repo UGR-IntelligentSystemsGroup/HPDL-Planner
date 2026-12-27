@@ -9,8 +9,8 @@ class Task;
 using namespace std;
 
 /**
- * Clase para deshacer tras un backtracking los cambios
- * provocados sobre la estructura causal.
+ * Class to undo the changes on the causal structure after a
+ * backtracking.
  */
 class UndoCLinks: public UndoElement
 {
@@ -22,7 +22,7 @@ class UndoCLinks: public UndoElement
 	virtual bool isUndoCLinks(void) const {return true;};
 	virtual ~UndoCLinks(void) {};
 
-	// clave de la tarea a eliminar
+	// key of the task to remove
 	const Task * key;
 
 	virtual UndoElement * clone(void) const {

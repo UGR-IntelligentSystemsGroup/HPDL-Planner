@@ -1,0 +1,28 @@
+; HDDL method with a :constraints section. pandaPIparser writes the network
+; constraints as one more conjunct of the method precondition, right after
+; the method's own precondition; the native frontend must do the same instead
+; of dropping them. With (t o1 o1) the constraint (not (= ?x ?y)) makes the
+; method inapplicable and there is no plan.
+(define (domain constraints-hddl)
+  (:requirements :typing :hierarchy :method-preconditions :negative-preconditions :equality)
+  (:types thing - object)
+
+  (:predicates
+    (ok ?x - thing)
+    (done ?x - thing))
+
+  (:task t :parameters (?x - thing ?y - thing))
+
+  (:method m
+    :parameters (?x - thing ?y - thing)
+    :task (t ?x ?y)
+    :subtasks (and
+      (s1 (a ?x ?y)))
+    :constraints (and
+      (not (= ?x ?y))))
+
+  (:action a
+    :parameters (?x - thing ?y - thing)
+    :precondition (ok ?x)
+    :effect (done ?y))
+)

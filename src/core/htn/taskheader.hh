@@ -14,7 +14,7 @@ class TaskHeader: public Task {
 public:
     /**
     @brief Constructor.
-    @param name El nombre de la tarea.
+    @param name The name of the task.
     */
     TaskHeader(Engine * e, int id, int mid);
 
@@ -25,18 +25,18 @@ public:
     virtual ~TaskHeader(void) {};
 
     /**
-    * @brief La funci�n es una descripci�n de acci�n
+    * @brief The task is an action description
     */
     inline virtual bool isTaskHeader(void) const {return true;};
 
     /**
-    @brief realiza una copia exacta a this.
+    @brief makes an exact copy of this.
     */
     virtual Expression * clone(void) const;
 
     /**
-    @brief Imprime el contenido del objeto.
-    @param os Un flujo de salida por defecto la salida estandard.
+    @brief Prints the content of the object.
+    @param os An output stream, standard output by default.
     */
     virtual void print(ostream * os, int indent = 0) const;
 

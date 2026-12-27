@@ -6,8 +6,8 @@
 
 
 /**
- * Esta clase almacena los cambios producidos al a�adir o eliminar un literal
- * del estado.
+ * This class stores the changes produced when adding or deleting a literal
+ * from the state.
  */
 
 class UndoARLiteralState: public UndoElement
@@ -30,18 +30,17 @@ class UndoARLiteralState: public UndoElement
 
 	virtual UndoElement * clone(void) const;
 	
-	// Instante de tiempo en el cual conseguimos el efecto
-	// con respecto a la acci�n que gener� el efecto.
+	// Time instant at which we get the effect
+	// with respect to the action that generated the effect.
 	float time;
 
 	virtual void toxml(XmlWriter * writer) const;
 
     protected:
-	// flag para indicar si el literal fue a�adido o eliminado
-	// del estado.
+	// flag to indicate whether the literal was added or deleted
+	// from the state.
 	bool added;
-//	bool deleted;
-	// literal con el que estamos tratando
+	// literal we are dealing with
 	Literal * ref;
 };
 

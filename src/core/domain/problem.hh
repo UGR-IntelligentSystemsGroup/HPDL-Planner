@@ -32,43 +32,43 @@ class Problem : public SessionObject
 	inline void setProblemName(const char * n) {name = n;};
 
 	/**
-	 * @brief Devuelve un puntero al estado inicial del problema.
+	 * @brief Returns a pointer to the initial state of the problem.
 	 */
 	inline const State * getInitialState(void) const {return state;};
 
 	/**
-	 * Devuelve la red de tareas objetivo para resolver.
+	 * Returns the goal task network to solve.
 	 */
 	inline const TaskNetwork * getInitialGoal(void) const {return tasknetwork;};
 
 	/**
-	 * Metainformaci�n asociada al problema
+	 * Meta-information associated with the problem
 	 **/
 	Meta meta;
 
-	// Distintas banderas de configuraci�n.
+	// Different configuration flags.
 
-	/** Unidad de tiempo seleccionada */
+	/** Selected time unit */
 	TimeUnit FLAG_TIME_UNIT;
 
-	/** Cuando comienza el plan */
+	/** When the plan starts */
 	time_t FLAG_TIME_START;
 
-	/** Que formato de tiempo se usa para la impresi�n */
+	/** What time format is used for printing */
 	string TFORMAT;
 
-	/** Control del time-horizon */
+	/** Control of the time-horizon */
 	int MAX_THORIZON;
 	int REL_THORIZON;
 
     protected:
-	/** Estructura para el estado inicial */
+	/** Structure for the initial state */
 	State * state;
 
-	/** Estructura que mantiene informaci�n sobre la red de tareas inicial */
+	/** Structure that holds information about the initial task network */
 	TaskNetwork * tasknetwork;
 
-	/** Nombre del problema */
+	/** Name of the problem */
 	string name;
 };
 

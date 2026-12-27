@@ -10,8 +10,8 @@ using namespace std;
 enum Operation {OADD,OSUBSTRACT,OTIMES,ODIVIDE,UABS,USQRT,OPOW};
 
 /**
- * Esta clase representa las operaciones aritm�ticas binarias que
- * se llevan a cabo entre dos expresiones de tipo num�rico.
+ * This class represents the binary arithmetic operations that
+ * are carried out between two numeric expressions.
  */
 class FluentOperator: public Evaluable
 {
@@ -21,22 +21,22 @@ class FluentOperator: public Evaluable
 	FluentOperator(Engine * e, const FluentOperator * other);
 
 	/**
-	  @brief establece el primer elemento para hacer la operaci�n
+	  @brief sets the first element to perform the operation
 	  */
 	virtual void setFirst(Evaluable* first) {this->first = first;};
 
 	/**
-	  @brief establece el segundo elemento para hacer la operaci�n
+	  @brief sets the second element to perform the operation
 	  */
 	virtual void setSecond(Evaluable* second) {this->second = second;};
 
 	/**
-	  @brief establece el primer elemento para hacer la operaci�n
+	  @brief sets the first element to perform the operation
 	  */
 	virtual const Evaluable*  getFirst(void) const {return first;};
 
 	/**
-	  @brief establece el segundo elemento para hacer la operaci�n
+	  @brief sets the second element to perform the operation
 	  */
 	virtual const Evaluable* getSecond(void) const {return second;};
 
@@ -65,13 +65,13 @@ class FluentOperator: public Evaluable
 	virtual bool isType(const Type * t) const {return tnumber->isSubTypeOf(t);};
 
     protected:
-	/** El primer operando */
+	/** The first operand */
 	Evaluable * first;
-	/** El segundo operando */
+	/** The second operand */
 	Evaluable * second;
-	/** El operador */
+	/** The operator */
 	Operation op;
-	/** El tipo resultante de la operacion (numerico) */
+	/** The resulting type of the operation (numeric) */
 	const Type * tnumber;
 };
 #endif

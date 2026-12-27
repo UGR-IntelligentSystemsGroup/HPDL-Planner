@@ -1,6 +1,6 @@
 #include "core/lang/textTag.hh"
 
-// función para hacer el procesado de los metatags de texto interpretado
+// function that processes the metatags of interpreted text
 string processTextTag(Engine * engine, const string & input, const ParameterContainer * pc) {
     string output;
     vector<pair<pair<int,int>, string> > counters;
@@ -8,7 +8,7 @@ string processTextTag(Engine * engine, const string & input, const ParameterCont
     char modificador = 'n';
     bool detected_modificador = false;
 
-    // Inicializar la estructura de contadores
+    // Initialize the counters structure
     if(pc){
 	ek = pc->parametersEnd();
 	for(bk = pc->parametersBegin(); bk!=ek; bk++){
@@ -28,23 +28,17 @@ string processTextTag(Engine * engine, const string & input, const ParameterCont
     int longest;
     bool inVar = false;
 
-    //for(cb = counters.begin();cb!=ce;cb++){
-    //    cerr << (*cb).second << endl;
-    //}
 
-    //cerr << "++++" << input << endl;
     for(b=input.begin();b!=e;b++){
-	// Mientras no encontremos una interrogación se copia la entrada directamente en
-	// la salida
-	//cerr << "Examinando: " << (*b) << endl;
+	// As long as we do not find a question mark, the input is copied directly
+	// to the output
 	if(!inVar){
 	    detected_modificador = false;
 	    if(*b == '?'){
-		//cerr << "Detectado inicio variable "<< endl;
 		mark = b;
-		// Estamos en una variable, es posible una substitución
+		// We are in a variable, a substitution is possible
 		inVar = true;
-		// Detectando modificadores
+		// Detecting modifiers
 		if((b+1) != e && (b+2) != e && *(b+1) == '%'){
 		    modificador = *(b+2);
 		    b = b+2;
@@ -52,27 +46,23 @@ string processTextTag(Engine * engine, const string & input, const ParameterCont
 		}
 	    }
 	    else {
-		//cerr << os.str() << endl;
-		//cerr << "--> " << (*b) << endl;
 		os << *b;
 	    }
 	}
 	else{
-	    // Recorremos todas las cadenas a la vez buscando las cadenas que podemos
-	    // sustituir.
+	    // We walk all the strings at once looking for the strings we can
+	    // substitute.
 	    searching = false;
 	    for(cb = counters.begin();cb!=ce;cb++){
 		if((*cb).first.first != -1){
 		    if((*cb).first.first < (*cb).first.second){
-			//cerr << (*b) << " " << toupper(*b) << endl;
-			//cerr << (*cb).second[(*cb).first.first] << " " << toupper((*cb).second[(*cb).first.first]) << endl;
 			if(toupper((*cb).second[(*cb).first.first]) == toupper(*b)){
-			    // Hasta ahora la cadena va coincidiendo
+			    // So far the string keeps matching
 			    (*cb).first.first++;
 			    searching = true;
 			}
 			else{
-			    // Marcamos la cadena como inválida
+			    // We mark the string as invalid
 			    (*cb).first.first = -1;
 			}
 		    }
@@ -80,11 +70,11 @@ string processTextTag(Engine * engine, const string & input, const ParameterCont
 	    }
 
 	    if(!searching){
-		// Ninguna de las cadenas coincide o ya se sustituyó una cadena
+		// None of the strings matches or a string was already substituted
 		inVar = false;
 
-		// Recorremos de nuevo el vector, reinicializando los contadores
-		// y buscando la cadena más larga que se ha encontrado completamente
+		// We walk the vector again, resetting the counters
+		// and looking for the longest string that was found completely
 		longest = -1;
 
 		for(cb = counters.begin();cb!=ce;cb++){
@@ -92,17 +82,17 @@ string processTextTag(Engine * engine, const string & input, const ParameterCont
 			if (longest == -1)
 			    longest = distance(counters.begin(),cb);
 			else if(counters[longest].first.first < (*cb).first.first)
-			    // Ya había una sustitución pero la nueva sustución es más larga
-			    // que la anterior.
+			    // There was already a substitution but the new substitution is longer
+			    // than the previous one.
 			    longest = distance(counters.begin(),cb);
 		    }
 		    (*cb).first.first = 0;
 		}
 
 		if(longest != -1){
-		    // Hemos encontrado una substitución
-		    // sustituimos y colocamos el puntero para
-		    // que siga después de la sustitución
+		    // We have found a substitution
+		    // we substitute and place the pointer so that
+		    // it continues after the substitution
 		    if(detected_modificador){
 			os << "$" << modificador << (longest +1);
 			b = mark + (counters[longest].first.second + 2);
@@ -111,16 +101,11 @@ string processTextTag(Engine * engine, const string & input, const ParameterCont
 			os << "$" << (longest +1);
 			b = mark + (counters[longest].first.second);
 		    }
-		    //cerr << os.str() << endl;
-		    //cerr << "Se sustituyó: " << longest << endl;
-		    //cerr << "--> " << "$" << longest << endl;
-		    //cerr << "B apunta a: " << (*b) << endl;
 		}
 		else {
-		    // No hay sustituciones, escribimos todo lo que nos dejamos
-		    // atrás
+		    // There are no substitutions, we write everything we left
+		    // behind
 		    os << input.substr(distance(input.begin(),mark),distance(mark,b)+1);
-		    //cerr << "--> " << input.substr(distance(input.begin(),mark),distance(input.begin(),b)) << endl;
 		}
 	    }
 	}
@@ -128,8 +113,8 @@ string processTextTag(Engine * engine, const string & input, const ParameterCont
 
 
     if(inVar){
-	// Se acabó la cadena mientras estabamos buscando una substitución, es necesario escribir
-	// lo que queda al final.
+	// The string ended while we were looking for a substitution, it is necessary to write
+	// what is left at the end.
 	longest = -1;
 
 	for(cb = counters.begin();cb!=ce;cb++){
@@ -153,7 +138,7 @@ string processTextTag(Engine * engine, const string & input, const ParameterCont
 	    }
 	    b++;
 	    if(b!=e)
-		// aún así puede quedar algo por el final
+		// even so something may be left at the end
 		os << input.substr(distance(input.begin(),b),distance(input.begin(),e));
 	}
 	else {
@@ -162,7 +147,6 @@ string processTextTag(Engine * engine, const string & input, const ParameterCont
     }
 
     output = os.str();
-    //exit(0);
     return output;
 };
 

@@ -16,12 +16,11 @@ adapter (`src/output/`) only reads a solved `Plan`.
 | `htn/` | HTN model: `Task`, `CompoundTask`, `PrimitiveTask`, `TaskHeader`, `Method`, `TaskNetwork`. |
 | `domain/` | `Domain` (types, predicates, actions, tasks, methods, axioms) and `Problem` (objects, initial state, goal task network, metainfo). |
 | `engine/` | Session: `Engine` owns the model, error stream, plan and id counter; `SessionObject` is the virtual base pointing to its `Engine`. |
-| `planner/` | The search: `Plan`, `StackNode`, `State`, `Causal`/`CausalTable`, `Controlrules`, `ExpansionTree`, `Selector`, and the `search/` ports. |
+| `planner/` | The search: `Plan`, `StackNode`, `State`, `Causal`/`CausalTable`, `Selector`, and the `search/` ports. |
 | `constraints/` | Temporal constraint network: `STP`/TCNM with AC3 propagation, `TimeInterval`, `TimeStamped`. |
 | `unify/` | Unification of terms (`unify`, `unifier`, `unifierTable`). |
 | `undo/` | Backtracking undo log (`UndoElement` and the `undo*` change records). |
 | `debug/` | Integrated debugger (`Debugger`, used by `-g`). |
-| `legacy/` | Dead code kept for reference; not built. |
 
 ## Dependency direction
 

@@ -1,4 +1,4 @@
-# HPDL-Planner -- atajos de compilacion/ejecucion
+# HPDL-Planner -- build/run shortcuts
 BUILD_DIR ?= build
 JOBS      ?= $(shell nproc 2>/dev/null || echo 4)
 ARGS      ?= -d examples/blocks.hpdl -p examples/blocks-problem.hpdl

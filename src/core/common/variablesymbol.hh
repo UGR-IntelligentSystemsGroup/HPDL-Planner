@@ -11,15 +11,15 @@ using namespace std;
 #include "core/undo/undoChangeType.hh"
 
 /**
- * S�mbolo de variable. 
- * Las variables son s�mbolos que se deciden en tiempo de planificaci�n
- * tras realizar una unificaci�n.
+ * Variable symbol. 
+ * Variables are symbols that are decided at planning time
+ * after performing a unification.
  */
 class VariableSymbol: public Term, public TypeChangeable {
     public:
         /**
           @brief Constructor
-          @param s1: Nombre del simbolo.
+          @param s1: Name of the symbol.
           */
         VariableSymbol(Engine * e, int id, int mid) : SessionObject(e), Term(e, id) {metaid = mid;};
 
@@ -38,12 +38,12 @@ class VariableSymbol: public Term, public TypeChangeable {
         virtual bool isVariable(void) const {return true;};
 
         /**
-          @brief Devuelve un duplicado de la variable
+          @brief Returns a duplicate of the variable
           */
         virtual Term * clone(void) const;
 
         /**
-          @brief Imprime la descripci�n de la variable en un flujo por defecto el est�ndar 
+          @brief Prints the description of the variable to a stream, standard output by default 
           */
         virtual void print(ostream * os, int indent=0) const;
 
@@ -67,7 +67,7 @@ class VariableSymbol: public Term, public TypeChangeable {
         }
 
         /**
-          Dejo la estructura abierta por comodidad, �� Cuidado con lo que haces !!
+          I leave the structure open for convenience, !! Be careful with what you do !!
          **/
         VReferences references;
 

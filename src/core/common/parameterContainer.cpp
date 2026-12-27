@@ -18,20 +18,13 @@ ParameterContainer::ParameterContainer(Engine * e, const ParameterContainer * pc
 ParameterContainer::~ParameterContainer(void)
 {
 
-    //cerr << "==================================================================" << endl;
-    // si hay una variable que nos referencia eliminar dicha referencia
+    // if there is a variable referencing us, remove that reference
     keylistit i, e = parameters.end();
     for(i=parameters.begin() ;i!= e;i++) {
 	if((*i).first < -1) {
 	    engine->getTermTable()->getVariable((*i))->removeReference(this);
-	    //cerr << "(ee)";
-	    //engine->getTermTable()->getVariable(*i)->print(&cerr);
-	    //cerr << " ";
 	}
     }
-    //cerr << "Erased: " << this << endl;
-    //cerr << "==================================================================" << endl;
-    //cerr << "==================================================================" << endl;
 };
 
 void ParameterContainer::varRenaming(Unifier *u, VUndo * undo){
@@ -42,8 +35,8 @@ void ParameterContainer::varRenaming(Unifier *u, VUndo * undo){
     e = parameters.end();
     for(i=parameters.begin() ;i!= e;i++, pos++){
         if((*i).first < -1){
-	    // si queremos guardar informaci�n para posteriormente
-	    // deshacer los cambios provocados por el renaming
+	    // if we want to keep information to later
+	    // undo the changes caused by the renaming
             if(u->getSubstitution((*i).first,&p)){
 		if(undo) 
 		    undo->push_back(new UndoChangeValue(engine, this,pos,(*i),p));
@@ -53,7 +46,7 @@ void ParameterContainer::varRenaming(Unifier *u, VUndo * undo){
 	    }
             else
             {
-                //se crea una nueva entrada en la tabla de t�rminos
+                //a new entry is created in the term table
                 pkey nv = engine->getTermTable()->addVariable((VariableSymbol *) engine->getTermTable()->getVariable((*i))->clone());
 		if(undo)
 		    undo->push_back(new UndoChangeValue(engine, this,pos,(*i),nv));

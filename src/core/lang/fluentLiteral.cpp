@@ -41,14 +41,12 @@ void FluentLiteral::compRenameVars(Unifier * u, VUndo * undo)
 }
 
 pkey FluentLiteral::eval(const State* sta, const Unifier* u, Function ** f) const {
-    // cerr << "evaluando: " << this->getName() << endl;
-    // buscar la funcion que me corresponde en el estado
+    // look up the function that corresponds to me in the state
     ISTable_range range2 = sta->getRange(getId());
     for(iscit i = range2.first;i!=range2.second;i++){
         if(equal(parameters.begin(),parameters.end(),(*i).second->getParameters()->begin(),EqualPair(u))){
             if((*i).second->isFunction()){
                 pkey ret = ((Function *)(*i).second)->getValue();
-                //cerr << "[ " << ret.first << "," << ret.second << "]" << endl;
                 if(f != 0){
                     *f = (Function *) (*i).second;
                 }
@@ -62,7 +60,7 @@ pkey FluentLiteral::eval(const State* sta, const Unifier* u, Function ** f) cons
         if(unify(engine, getParameters(),(*i).second->getParameters())){
             if((*i).second->isFunction()){
                 if(((PyDefFunction *)(*i).second)->isPython()) {
-                    // llamar a python para que evalue la funcion.
+                    // call python so that it evaluates the function.
                     double result=0;
                     if(engine->getAPI()->wpython.exec(((PyDefFunction *)(*i).second)->getCode(),this,u,0,&result)){
                         return make_pair(-1,result);
@@ -74,14 +72,13 @@ pkey FluentLiteral::eval(const State* sta, const Unifier* u, Function ** f) cons
         }
     }
 
-    // no se encontro una funcion que unifique, en el estado
-    // cerr << "No encontrada!" << endl;
+    // no function that unifies was found in the state
     return make_pair(INT_MAX,0);
 };
 
 
 bool FluentLiteral::isType(const Type * t) const{
-    // buscar la funcion que me corresponde en el estado
+    // look up the function that corresponds to me in the state
     LiteralTableRange range = engine->getDomain()->getLiteralRange(getId());
     iscit i;
     for(i=range.first;i!=range.second;i++){
@@ -95,14 +92,12 @@ bool FluentLiteral::isType(const Type * t) const{
 };
 
 pkey FluentLiteral::evaltp(const State* sta, const Unifier* u, pkey * tp, bool * pol) const {
-    // buscar la funcion que me corresponde en el estado
+    // look up the function that corresponds to me in the state
     ISTable_range range2 = sta->getRange(getId());
     for(iscit i = range2.first;i!=range2.second;i++){
         if(equal(parameters.begin(),parameters.end(),(*i).second->getParameters()->begin(),EqualPair(u))){
            if((*i).second->isFunction()){
               pkey ret =  ((Function *)(*i).second)->getValue();
-              //cerr << "[ " << ret.first << "," << ret.second << "]" << endl;
-              //cerr << this->getName() << endl;
               if(isTimePoint(engine, ret)){
                   if(tp->first != -1){
                       *errStream() << "FluentLiteral:: Error: Two or more time points in the expression are not allowed." << endl;
@@ -121,7 +116,7 @@ pkey FluentLiteral::evaltp(const State* sta, const Unifier* u, pkey * tp, bool *
     if(unify(engine, getParameters(),(*i).second->getParameters())){
         if((*i).second->isFunction()){
         if(((PyDefFunction *)(*i).second)->isPython()) {
-            // llamar a python para que evalue la funci�n.
+            // call python so that it evaluates the function.
             double result=0;
             if(engine->getAPI()->wpython.exec(((PyDefFunction *)(*i).second)->getCode(),this,u,0,&result)){
             return make_pair(-1,result);
@@ -133,7 +128,7 @@ pkey FluentLiteral::evaltp(const State* sta, const Unifier* u, pkey * tp, bool *
     }
     }
 
-    // no se encontr� una funci�n que unifique, en el estado...
+    // no function that unifies was found in the state...
     return make_pair(INT_MAX,0);
 };
 

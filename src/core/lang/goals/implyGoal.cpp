@@ -107,7 +107,7 @@ Expression* ImplyGoal::clone(void) const
 UnifierTable* ImplyGoal::getUnifiers(const State* state, const Unifier* u, bool polarity, Protection * protection) const
 {
     bool pol = true;
-    // determinar si el predicado est� negado
+    // determine whether the predicate is negated
     if((!getPolarity() || !polarity) && (!(!getPolarity() && !polarity)))
         pol = false;
 
@@ -120,21 +120,21 @@ UnifierTable* ImplyGoal::getUnifiers(const State* state, const Unifier* u, bool 
 
     if(pol)
     {
-	// La �nica condici�n con la cual el imply falla
-	// es cuando se da a y no b. Es lo que compruebo.
+	// The only condition under which the imply fails
+	// is when a holds and not b. That is what I check.
 	Unifier * uf;
 	if(u)
 	    uf= u->clone();
 	else
 	    uf = new Unifier(engine);
 
-	// comprobar si el antecedente es cierto
+	// check whether the antecedent is true
 	UnifierTable * ret=0;
 	if(condition)
 	    ret = condition->getUnifiers(state,u,true,protection);
 
-	// Cuando el antecedente sea cierto el consecuente 
-	// tambi�n lo debe ser.
+	// When the antecedent is true the consequent
+	// must also be true.
 	if(ret && !ret->isEmpty()){
 	    if(goal){
 		UnifierTable * aux;
@@ -143,9 +143,9 @@ UnifierTable* ImplyGoal::getUnifiers(const State* state, const Unifier* u, bool 
 		{
 		    aux = goal->getUnifiers(state,*j,true,protection);
 		    if(aux == 0 || aux->isEmpty()){
-			// esto es un fallo, tenemos un consecuente
-			// falso con un antecedente cierto.
-			// a y no b
+			// this is a failure, we have a false consequent
+			// with a true antecedent.
+			// a and not b
 			delete aux;
 			delete ret;
 			delete uf;
@@ -165,16 +165,16 @@ UnifierTable* ImplyGoal::getUnifiers(const State* state, const Unifier* u, bool 
 	return ret; 
     }
     else {
-	// La unica situaci�n en que el imply falla cuando este est�
-	// negado es que se d� b y no a 
+	// The only situation in which the imply fails when it is
+	// negated is that b holds and not a 
 	Unifier * uf;
 	if(u)
 	    uf= u->clone();
 	else
 	    uf = new Unifier(engine);
 
-	// comprobar cuando el consecuente es cierto
-	// el antecedente tambi�n lo debe ser 
+	// check when the consequent is true
+	// the antecedent must also be true 
 	UnifierTable * ret=0;
 	if(goal)
 	    ret = goal->getUnifiers(state,u,true,protection);
@@ -187,7 +187,7 @@ UnifierTable* ImplyGoal::getUnifiers(const State* state, const Unifier* u, bool 
 		{
 		    aux = condition->getUnifiers(state,*j,true,protection);
 		    if(aux == 0 || aux->isEmpty()){
-			// esta es la situaci�n de fallo
+			// this is the failure situation
 			delete aux;
 			delete ret;
 			delete uf;
@@ -212,7 +212,7 @@ UnifierTable* ImplyGoal::getUnifiers(const State* state, const Unifier* u, bool 
 bool ImplyGoal::isReachable(ostream* err, bool p) const
 {
     bool pol = true,r=true;
-    // determinar si el predicado est� negado
+    // determine whether the predicate is negated
     if((!getPolarity() || !p) && (!(!getPolarity() && !p)))
         pol = false;
 

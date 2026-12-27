@@ -23,7 +23,7 @@ def parse_plan(lines, tasklist, leaves=None):
 
     used_ids = []    # List of already included ids
 
-    # Limpia las lineas :action y se queda con las que van al plan
+    # Strips the :action lines and keeps the ones that go to the plan
     actions = []
     for action in lines:
         line = action.replace(":action ", "")
@@ -101,8 +101,8 @@ def get_tasks(tasks, unif):
     tasks_names = OrderedDict()
 
     for line in lines:
-        # Las lineas :action no son cabeceras de tarea (no tienen id de tarea,
-        # su id es el del plan); contaminarian los candidatos por nombre.
+        # :action lines are not task headers (they have no task id,
+        # their id is the plan's); they would pollute the candidates by name.
         if ":action" in line:
             continue
         identifier =  re.search(r"\[([0-9_]+)\]", line).group(1)
@@ -138,10 +138,10 @@ def get_method_info(text):
     roots = blocks[0].split("Root:")[1].split("-")
     roots.remove('\n')
 
-    # Solo los bloques con Tarea:<id> son tareas; el bloque que va despues de
-    # la ultima tarea (si tiene lineas) son las unificaciones. No se puede
-    # recortar por posicion (blocks[1:-1]): con dos "===" seguidos el ultimo
-    # bloque de tarea quedaba fuera.
+    # Only blocks with Tarea:<id> are tasks; the block after the
+    # last task (if it has lines) holds the unifications. You cannot
+    # trim by position (blocks[1:-1]): with two "===" in a row the last
+    # task block was left out.
     info = []
     unif = {}
     for block in blocks[1:]:
@@ -193,7 +193,7 @@ def get_subtasks_ids(subtasks, taskslist, used_ids, plan=False):
     rechazaba el plan por tarea huerfana).
     """
     ids = []
-    assigned = []  # ids ya asignados en esta misma llamada
+    assigned = []  # ids already assigned in this same call
 
     for subt in subtasks:
         for ident, name in taskslist.items():

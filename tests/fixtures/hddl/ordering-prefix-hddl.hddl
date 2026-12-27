@@ -1,0 +1,32 @@
+; Same domain as ordering-angle-hddl with the ordering written in the prefix
+; form (< subtask subtask). Both forms must give the same plan.
+(define (domain ordering-prefix-hddl)
+  (:requirements :typing :hierarchy :method-preconditions :negative-preconditions)
+  (:types thing - object)
+
+  (:predicates
+    (start ?x - thing)
+    (ready ?x - thing)
+    (done ?x - thing))
+
+  (:task t :parameters (?x - thing))
+
+  (:method m
+    :parameters (?x - thing)
+    :task (t ?x)
+    :subtasks (and
+      (s1 (b ?x))
+      (s2 (a ?x)))
+    :ordering (and
+      (< s2 s1)))
+
+  (:action a
+    :parameters (?x - thing)
+    :precondition (start ?x)
+    :effect (ready ?x))
+
+  (:action b
+    :parameters (?x - thing)
+    :precondition (ready ?x)
+    :effect (done ?x))
+)

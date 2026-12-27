@@ -25,7 +25,6 @@ struct EqualPair
         if(b.first < -1)
         u->getSubstitution(a.first,&b);
     }
-    // cerr << endl << a.first << "," << a.second << " == "<< b.first << "," << b.second<< endl;
     if(a.first == b.first) {
         if(a.first > 0){
         return true;
@@ -40,111 +39,111 @@ struct EqualPair
 
 
 /**
- * Esta clase define las funciones fluent que se almacenan en el estado de
- * planificaci�n.
+ * This class defines the fluent functions stored in the planning
+ * state.
  */
 class Function: public LiteralEffect
 {
   public:
       /**
-       * Constructor de clase.
-       * @param id el identificador de la instancia
-       * @param mid el metaidentificador
-       * @param p La polaridad
-       * @param val El valor almacenado. 
+       * Class constructor.
+       * @param id the instance identifier
+       * @param mid the metaidentifier
+       * @param p The polarity
+       * @param val The stored value. 
        */
       Function(Engine * e, int id, int mid, bool p, double val);
 
       /**
-       * Constructor de clase.
-       * @param id el identificador de la instancia
-       * @param mid el metaidentificador
-       * @param p La polaridad
-       * @param val El valor almacenado. 
-       * @param parameters La lista de par�metros del fluent.
+       * Class constructor.
+       * @param id the instance identifier
+       * @param mid the metaidentifier
+       * @param p The polarity
+       * @param val The stored value. 
+       * @param parameters The parameter list of the fluent.
        */
       Function(Engine * e, int id, int mid, bool p, double val,const KeyList * parameters);
 
       /**
-       * El constructor de copia
-       * @param c La funci�n a clonar
+       * The copy constructor
+       * @param c The function to clone
        */
       Function(Engine * e, const Function *c);
 
       /**
-       * Saber si el objeto es una funci�n
-       * @return siempre true.
+       * Tell whether the object is a function
+       * @return always true.
        */
       virtual bool isFunction(void) const {return true;};
 
       /**
-       * Establecer un nuevo valor contenido por la funci�n.
-       * @param v El valor.
+       * Set a new value contained by the function.
+       * @param v The value.
        */
       inline void setValue(double v) {value.first=-1; value.second = v;};
 
       /**
-       * Establecer un nuevo valor contenido por la funci�n.
-       * @param v El valor.
+       * Set a new value contained by the function.
+       * @param v The value.
        */
       inline void setValue(pkey &nv) {value = nv;};
 
       /**
-       * Devuelve el valor almacenado en el fluent.
-       * @return pkey con el valor.
+       * Returns the value stored in the fluent.
+       * @return pkey with the value.
        */
       inline pkey getValue(void) const {return value;};
 
       /**
-       * Esta funci�n es usada por los undo
+       * This function is used by the undo objects
        */
       virtual void setVar(int pos, pkey &newval) {if(pos == -1) value = newval; else setParameter(pos,newval);}
 
       /**
-       * Obtener una descripci�n de la funci�n como una cadena.
-       * @return un puntero a cadena
+       * Get a description of the function as a string.
+       * @return a pointer to a string
        */
       virtual const char * toString(void) const {static string s; ostringstream os; printL(&os,0); s = os.str(); return s.c_str();}; 
 
       /**
-       * Funci�n heredada de los literales, imprime una descripci�n de la
-       * funci�n en un flujo de salida que se pasa como argumento.
-       * @param os El flujo donde escribiremos
-       * @param indent un n�mero de espacios que se dejar�n antes de imprimir
+       * Function inherited from literals, prints a description of the
+       * function to an output stream passed as argument.
+       * @param os The stream where we will write
+       * @param indent a number of spaces left before printing
        */
       virtual void printL(ostream * os, int indent=0) const;
 
       /**
-       * Realiza un clon de esta clase.
+       * Makes a clone of this class.
        */
       virtual Literal * cloneL(void) const;
 
       /**
-       * Devuelve en un documento xml la descripci�n de la tarea.
-       * @param writer el objeto donde escribir.
+       * Returns the task description in an xml document.
+       * @param writer the object to write to.
        **/
       virtual void toxml(XmlWriter * writer) const;
 
       /**
-       * Devuelve en un documento xml la descripci�n de la tarea.
-       * @param writer el objeto donde escribir.
+       * Returns the task description in an xml document.
+       * @param writer the object to write to.
        **/
       virtual void toxmlL(XmlWriter * writer) const {toxml(writer);};
 
       /**
-       * Obtiene la polaridad de la funci�n.
+       * Gets the polarity of the function.
        */
       virtual bool getPol(void) const {return true;};
 
       /**
-       * Establece la polaridad de la funci�n.
+       * Sets the polarity of the function.
        */
       virtual void setPol(bool t) {};
 
       virtual void vcprint(ostream * os, int indent=0) const {printL(os,indent);};
 
   protected:
-      // la funci�n si no es python deber�a tener asociado un valor
+      // the function, if it is not python, should have an associated value
       pkey value;
 };
 #endif

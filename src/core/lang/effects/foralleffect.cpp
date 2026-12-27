@@ -4,8 +4,7 @@
 #include "core/common/header.hh"
 #include "core/common/constants.hh"
 
-//Variables para controlar la impresion
-extern bool PRINTING_FORALLPARAMETERS;
+//Variables to control printing
 extern bool PRINT_NUMBERTYPE;
 extern bool PRINT_OBJECTTYPE;
 extern bool PRINT_DEFINEDTYPES;
@@ -47,16 +46,14 @@ void ForallEffect::print(ostream * os, int indent) const
 	string s(indent,' ');
 	bool PRINT_NUMBERTYPE2, PRINT_OBJECTTYPE2, PRINT_DEFINEDTYPES2;
 	
-	PRINTING_FORALLPARAMETERS = true;
 	
 	
-	PRINTING_FORALLPARAMETERS = true;
-	//Guardamos los valores antiguos
+	//Save the old values
 	PRINT_NUMBERTYPE2 = PRINT_NUMBERTYPE;
 	PRINT_OBJECTTYPE2 = PRINT_OBJECTTYPE;
 	PRINT_DEFINEDTYPES2 = PRINT_DEFINEDTYPES;
 	
-	//Fijamos los nuevos valores
+	//Set the new values
 	PRINT_NUMBERTYPE = true;
 	PRINT_OBJECTTYPE = true;
 	PRINT_DEFINEDTYPES = true;
@@ -65,12 +62,10 @@ void ForallEffect::print(ostream * os, int indent) const
 	for_each(parameters.begin(),parameters.end(),PrintKey(os, engine));
 	*os << ") " << endl;
 	
-	//Recuperamos los valores anteriores
+	//Restore the previous values
 	PRINT_OBJECTTYPE = PRINT_OBJECTTYPE2;
 	PRINT_DEFINEDTYPES = PRINT_DEFINEDTYPES2;
 	PRINT_NUMBERTYPE = PRINT_NUMBERTYPE2;	
-	PRINTING_FORALLPARAMETERS = false;	
-	PRINTING_FORALLPARAMETERS = false;
 	
 	effect->print(os,indent + NINDENT);
 	*os << s << ")";
@@ -116,7 +111,7 @@ bool ForallEffect::apply(State *sta, VUndo * undo, Unifier * uf)
 bool ForallEffect::assertl(State * sta, VUndo * undo, Unifier * context, int pos, Unifier * uf)
 {
     bool ret=false;
-    // Condici�n de parada de la recursividad
+    // Stopping condition of the recursion
     if(pos >= (int) parameters.size())
     {
 	VUndo undoUni;
@@ -135,10 +130,10 @@ bool ForallEffect::assertl(State * sta, VUndo * undo, Unifier * context, int pos
 	return ret;
     }
     else{
-	// para la variable cuantificada que toque en la llamada recursiva
+	// for the quantified variable at hand in the recursive call
 	VariableSymbol * v = (VariableSymbol *) engine->getTermTable()->getVariable(parameters[pos]);
 
-	// obtener todas las constantes que son del tipo de la variable
+	// obtain all the constants that are of the type of the variable
 	if(v->isObjectType())
 	{
 	    if(engine->getTermTable()->constants.empty()){

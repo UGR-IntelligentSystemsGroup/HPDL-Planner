@@ -11,7 +11,7 @@ adapter, not a change in the core.
 
 | File | Type | Meaning |
 |---|---|---|
-| `papi.hh/.cpp` | `PAPI` | Facade: `parse`, `parse_domain`, `parse_problem` (file or stream), temporal configuration (`TimeUnit`, `getTFormat`, horizons), Python wrapper (`wpython`), `ModelLoaderRegistry loaders`; owns the model when not lent to an `Engine`. |
+| `papi.hh/.cpp` | `PAPI` | Facade: `parse`, temporal configuration (`TimeUnit`, `getTFormat`, horizons), Python wrapper (`wpython`), `ModelLoaderRegistry loaders`; owns the model when not lent to an `Engine`. |
 | `modelloader.hh/.cpp` | `ModelLoader`, `HddlLoader`, `HpdlLoader`, `ModelLoaderRegistry` | The port (`name`, `accepts(text)`, `loadDomain`, `loadProblem`) and the ordered registry: first adapter whose `accepts` returns true wins; `HpdlLoader` accepts everything as the historic fallback. |
 
 ## Subfolders
@@ -24,10 +24,10 @@ adapter, not a change in the core.
 
 ## Key points
 
-- The overload of `PAPI` is a normal `Engine` session object: `Engine::loadDomain`
-  / `loadProblem` call PAPI and adopt the resulting pointers, so `PAPI` only
-  lends them in that mode. Constructing `PAPI` without a shared `TermTable`
-  makes it the owner.
+- The overload of `PAPI` is a normal `Engine` session object: `Engine::parse`
+  calls PAPI and adopts the resulting pointers, so `PAPI` only lends them in
+  that mode. Constructing `PAPI` without a shared `TermTable` makes it the
+  owner.
 - `PAPI` also carries the temporal settings (time unit, format, start, horizons)
   that the grammar/frontend read while parsing.
 - Diagnostics go to the session error stream (`PAPI::errStream()`), not to a

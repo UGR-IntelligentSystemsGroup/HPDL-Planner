@@ -21,74 +21,74 @@ class CompoundTask: public Task
 	CompoundTask(Engine * e, int id, int mid, const KeyList * v);
 
 	/**
-	 * El constructor de copia. Crea una copia exacta de la tarea compuesta
-	 * pasada como argumento.
-	 * /param t la tarea a copiar.
+	 * The copy constructor. Creates an exact copy of the compound task
+	 * passed as argument.
+	 * /param t the task to copy.
 	 */
 	CompoundTask(Engine * e, const CompoundTask * t);
 
 	virtual ~CompoundTask(void);
 
 	/**
-	  @brief A�ade un nuevo m�todo a la tarea.
-	  @description A�ade a la tarea el m�todo al que apunta el puntero m
-	  @param m Puntero al m�todo a a�adir.
+	  @brief Adds a new method to the task.
+	  @description Adds to the task the method pointed to by pointer m
+	  @param m Pointer to the method to add.
 	  */
 	void addMethod(Method * m);
 
 	/**
-	 * @brief Devuelve un iterador apuntando al primer m�todo de la tarea.
+	 * @brief Returns an iterator pointing to the first method of the task.
 	 */
 	methodcit getBeginMethod(void) const {return methods.begin();}
 
 	/**
-	 * @brief Devuelve un iterador apuntando al elemento despu�s del �ltimo m�todo
+	 * @brief Returns an iterator pointing to the element after the last method
 	 */
 	methodcit getEndMethod(void) const {return methods.end();};
 
 	/**
-	 * @brief Devuelve un iterador apuntando al primer m�todo de la tarea.
+	 * @brief Returns an iterator pointing to the first method of the task.
 	 */
 	methodit beginMethod(void) {return methods.begin();}
 
 	/**
-	 * @brief Devuelve un iterador apuntando al elemento despu�s del �ltimo m�todo
+	 * @brief Returns an iterator pointing to the element after the last method
 	 */
 	methodit endMethod(void) {return methods.end();};
 
 	/**
-	 * @brief Devuelve un iterador apuntando al primer m�todo de la tarea.
+	 * @brief Returns an iterator pointing to the first method of the task.
 	 */
 	methodcrit getBeginRMethod(void) const {return methods.rbegin();}
 
 	/**
-	 * @brief Devuelve un iterador apuntando al elemento despu�s del �ltimo m�todo
+	 * @brief Returns an iterator pointing to the element after the last method
 	 */
 	methodcrit getEndRMethod(void) const {return methods.rend();};
 
 	/**
-	  @brief Devuelve el n�mero de m�todos de la tarea.
+	  @brief Returns the number of methods of the task.
 	  */
 	int getNumOfMethods(void) const {return methods.size();}
 
 	/**
-	 * @brief Realiza una copia exacta de este objeto.
-	 * @description La memoria debe ser liberada por la funci�n llamadora con delete.
+	 * @brief Makes an exact copy of this object.
+	 * @description The memory must be freed by the calling function with delete.
 	 */
 	virtual Expression * clone(void) const;
 
 	/**
-	  @brief Imprime el contenido del objeto por la salida estandard.
-	  @param os un flujo de salida, por defecto la salida estandard.
+	  @brief Prints the content of the object to standard output.
+	  @param os an output stream, standard output by default.
 	  */
 	virtual void print(ostream * os, int indent=0) const;
 
 	virtual void vcprint(ostream * os, int indent=0) const {print(os,indent);};
 
 	/**
-	 * Esta funci�n escribe la informaci�n sobre la tarea compuesta
-	 * como un documento xml.
-	 * @param writer El objeto donde volcaremos el xml.
+	 * This function writes the information about the compound task
+	 * as an xml document.
+	 * @param writer The object where we will dump the xml.
 	 **/
 	virtual void toxml(XmlWriter * writer) const {toxml(writer,true);};
 
@@ -113,25 +113,25 @@ class CompoundTask: public Task
 	virtual bool provides(const Literal * l) const;
 
 	/**
-	 * Establece el flag de poda para los m�todos.
+	 * Sets the pruning flag for the methods.
 	 * Ver first.
-	 * /param v el nuevo valor.
+	 * /param v the new value.
 	 */
 	inline void setFirst(bool v = true) {first = v;};
 
         /**
-         * Selecciona los m�todos a expandir de forma aleatoria en 
-         * lugar de por orden
+         * Selects the methods to expand randomly in 
+         * instead of by order
          **/
 	inline void setRandom(bool v = true) {random = v;};
 
 	/**
-	 * Comprueba el flag de poda
+	 * Checks the pruning flag
 	 */
 	inline bool isFirst(void) const {return first;};
 
 	/**
-	 * Comprueba el flag de random en la selecci�n de m�todos 
+	 * Checks the random flag in the method selection 
 	 */
 	inline bool isRandom(void) const {return random;};
 
@@ -142,13 +142,13 @@ class CompoundTask: public Task
 
 
     protected:
-	/** Los m�todos que contiene la tarea compuesta */
+	/** The methods contained in the compound task */
 	vector<Method *> methods;
-	/** Este flag sirve para podar el resto de m�todos cuando las
-	 * precondiciones de un m�todo se han cumplido con �xito. */
+	/** This flag is used to prune the rest of the methods when the
+	 * preconditions of a method have been satisfied successfully. */
 	bool first;
         /**
-         * Modo ramdom en la selecci�n de m�todos
+         * Random mode in the method selection
          **/
         bool random;
 

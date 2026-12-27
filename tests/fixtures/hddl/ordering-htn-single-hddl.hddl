@@ -1,0 +1,23 @@
+; The :ordering of a problem's :htn uses the same ordering() as a method's, so
+; it must also accept a single relation without (and ...): (s2 < s1) and
+; (< s2 s1). The tasks of the problems are listed in the opposite order to
+; make the link observable.
+(define (domain ordering-htn-single-hddl)
+  (:requirements :typing :hierarchy :method-preconditions :negative-preconditions)
+  (:types thing - object)
+
+  (:predicates
+    (start ?x - thing)
+    (ready ?x - thing)
+    (done ?x - thing))
+
+  (:action a
+    :parameters (?x - thing)
+    :precondition (start ?x)
+    :effect (ready ?x))
+
+  (:action b
+    :parameters (?x - thing)
+    :precondition (ready ?x)
+    :effect (done ?x))
+)

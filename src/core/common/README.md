@@ -20,7 +20,7 @@ unified or compared.
 | `tag.hh`, `meta.hh` | `Tag` and `Meta`/`MetaTH`: meta-properties attached to model elements. |
 | `constants.hh` | Shared header: common `#include`s, `icaseDJBHash`/`ieqstr` hash functors, print functors, forward declarations. |
 | `clock.hh/.cpp` | `Pocima::Chronometer` family: real-time / CPU-time chronometers used for the time limit and statistics. |
-| `displayElement.hh` | `DisplayElement`: named/polarity/goal wrapper shown by the debugger. |
+| `displayElement.hh` | `DisplayElement`: named/goal wrapper shown by the debugger. |
 | `evaluable.hh` | `Evaluable`: interface of values usable in numeric/comparison expressions (`eval`, `evaltp`, clone). |
 | `expression.hh` | `Expression`: base of goals and effects (`isGoal`, `isEffect`, `print`, `toxml`). |
 | `unifiable.hh` | `Unifiable`: interface for objects a unification substitution can be applied to. |

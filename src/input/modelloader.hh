@@ -82,7 +82,6 @@ class ModelLoaderRegistry {
 
         /** setHddlInput(false): skip the HDDL adapter when selecting. */
         void setHddlEnabled(bool v) { hddlEnabled = v; }
-        bool isHddlEnabled(void) const { return hddlEnabled; }
 
     private:
         ModelLoaderRegistry(const ModelLoaderRegistry &);

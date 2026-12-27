@@ -15,8 +15,8 @@ typedef pair<int,float> pkey;
 typedef vector<ConstantSymbol *> constantTable;
 typedef vector<VariableSymbol *> varTable;
 
-// limite superior de variables basura que pueden existir
-// en la tabla de variables
+// upper limit of garbage variables that may exist
+// in the variable table
 extern int LIMIT_GARBAGE;
 
 template<class T1, class T2>
@@ -29,9 +29,9 @@ struct PrintPair{
 };
 
 /**
- * Esta clase almacena la informaci�n necesaria para gestionar tanto las
- * variables como las constantes que se est�n utilizando durante el proceso
- * de planificaci�n.
+ * This class stores the information needed to manage both the
+ * variables and the constants that are being used during the planning
+ * process.
  */
 class TermTable
 {
@@ -57,7 +57,7 @@ class TermTable
 	
 	inline Term * getTerm(const pkey &k) {return getTerm(k.first);};
 
-	// devuelve null en caso de que no se encuentre
+	// returns null if it is not found
         ConstantSymbol * getConstantFromName(const char * name);
 
         inline bool isVariable(const pkey &k) {return k.first < -2;};
@@ -76,22 +76,22 @@ class TermTable
         void print(const pkey &key, ostream * out, int nindent=0 ) const;
 
 	/**
-	 * Lanza el recolector de basura contra la tabla de t�rminos.
-	 * La tabla de t�rminos va acumulando variables a medida que el plan va avanzando.
-	 * Cuando se realiza un backtracking las variables no son eliminadas autom�ticamente
-	 * a no ser que se lance el recolector de basura. La idea es no realizar operaciones
-	 * innecesarias.
-	 * @param index Indice de la tabla te variables a partir del cual todo ser� eliminado.
+	 * Launches the garbage collector against the term table.
+	 * The term table accumulates variables as the plan advances.
+	 * When a backtracking is performed the variables are not removed automatically
+	 * unless the garbage collector is launched. The idea is not to perform unnecessary
+	 * operations.
+	 * @param index Index of the variable table from which everything will be removed.
 	 */
 	void performGarbageCollection(int index);
 
-        // Mantengo abiertas las estructuras de datos para que se pueda acceder a ellas
-        // de la manera mas comoda posible. 
-        // pero OJO se debe de guardar especial cuidado en como se realizan las modificaciones
-        // sobre las mismas.
-        // este vector sirve para mantener referencias a las (constantes)
+        // I keep the data structures open so that they can be accessed
+        // in the most convenient way possible. 
+        // but WATCH OUT, special care must be taken with how modifications
+        // are made on them.
+        // this vector is used to keep references to the (constants)
         constantTable constants;
-        // y este a las variables
+        // and this one to the variables
         varTable variables;
 
 protected:

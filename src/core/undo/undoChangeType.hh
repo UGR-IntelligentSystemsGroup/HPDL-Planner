@@ -15,9 +15,9 @@ class TypeChangeable
 };
 
 /**
- * Esta clase trata de almacenar la informaci�n necesaria para
- * poder deshacer los cambios realizados sobre los tipos de un
- * determinado objeto.
+ * This class tries to store the information needed to
+ * be able to undo the changes made on the types of a
+ * given object.
  */
 class UndoChangeType: public UndoElement 
 {

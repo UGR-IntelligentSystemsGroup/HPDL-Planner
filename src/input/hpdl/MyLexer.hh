@@ -25,14 +25,14 @@ typedef struct LexerContext{
 } LexerContext;
 
 /*!
- * Esta clase implementa una analizador lexico, usando flex.
+ * This class implements a lexical analyzer, using flex.
  */
 
 
 class MyLexer: public yyFlexLexer
 {
     public:
-        /*! La línea por la que va leyendo el analizador */
+        /*! The line the analyzer is reading */
         int lineNum;
 
 	inline int getLineNumber(void) const {return lineNum;};
@@ -44,30 +44,30 @@ class MyLexer: public yyFlexLexer
         ~MyLexer();
 
         /**
-          @brief Imprime un mensaje de error.
-          @param msg  El mensaje de error
+          @brief Prints an error message.
+          @param msg  The error message
           @return */
         void LexerError(const char* msg);
 
         void LexerWarning(const char* msg);
 
         /**
-          @brief Establece el nombre del fichero sobre el que se esta realizando el parsing.
-          Unicamente es necesario para generar los mensajes de error.
-          @param file  El nombre del fichero.
+          @brief Sets the name of the file on which the parsing is being done.
+          It is only necessary to generate the error messages.
+          @param file  The file name.
           @return */
         inline void setFileName(const char * afile) {fileName = afile;};
 
         inline const char * getFileName(void) const {return fileName.c_str();};
 
 	/**
-	 * Cambia a otro flujo, dado como un nombre de fichero
+	 * Switches to another stream, given as a file name
 	 */
 	void switchTo(string file);
 
 	/**
-	 * restaura al estado anterior.
-	 * @return false en caso de que la pila de flujos esté vacía
+	 * restores the previous state.
+	 * @return false in case the stream stack is empty
 	 */
 	bool restore(void);
 
@@ -82,29 +82,29 @@ class MyLexer: public yyFlexLexer
         int n_errors;
         int n_warnings;
 
-        /** Sesion duena del flujo de errores. */
+        /** Session that owns the error stream. */
         Engine * engine;
-        /** Flujo de errores de la sesion (std::cerr si no hay sesion). */
+        /** Error stream of the session (std::cerr if there is no session). */
         ostream * errStream(void) const { return (engine && engine->err()) ? engine->err() : &std::cerr; }
 
     private:
-        /*! Nombre del fichero, para generar errores en pantalla */
+        /*! File name, to generate errors on screen */
         string fileName;
-        /*! Mantiene un diccionario de palabras a sustituir en los mensajes de error */
+        /*! Holds a dictionary of words to substitute in the error messages */
         str_hash dictionary;
 
-        /*! Esta función es llamada por el constructor de MyLexer para construir un
-          contenedor hash para los símbolos de error. Cada vez que se encuentra una
-          de las claves en un mensaje de error son sustituidas por su valor. De esa
-          forma conseguimos mensajes de error mas explicativos.
+        /*! This function is called by the MyLexer constructor to build a
+          hash container for the error symbols. Every time one of the
+          keys is found in an error message it is substituted by its value. In that
+          way we get more explanatory error messages.
          */
         void initErrorTable();
 
-        /*! Esta función sustituye las palabras en un mensaje por sus sinónimos en
-            el diccionario.
-            @return El mensaje con las palabras cambiadas. La cadena devuelta es
-            estática al método por lo que no hay que liberarla. LLamar por segunda
-            vez al método, altera la cadena devuelta por primera vez.
+        /*! This function substitutes the words in a message by their synonyms in
+            the dictionary.
+            @return The message with the words changed. The returned string is
+            static to the method so it does not have to be freed. Calling the method
+            a second time alters the string returned the first time.
          */
         const char * replace(const char * msg);
 

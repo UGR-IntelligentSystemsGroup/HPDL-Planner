@@ -5,23 +5,9 @@
 #include "input/hpdl/MyLexer.hh"
 #include "core/common/constants.hh"
 
-//Variables globales para controlar la impresion
+//Global variables to control the printing
 bool PRINTING_FUNCTIONS = false;
-bool PRINTING_BINDS = false;
-bool PRINTING_COMPARATIONGOAL = false;
 bool PRINTING_CONSTANTSLIST = false;
-bool PRINTING_PREDICATELIST = false;
-bool PRINTING_EFFECT = false;
-bool PRINTING_TASKSNETWORK = false;
-bool PRINTING_SORTGOAL = false;
-bool PRINTING_DURATIONS = false;
-bool PRINTING_PRECONDITIONS = false;
-bool PRINTING_CONDITIONS = false;
-bool PRINTING_FORALLPARAMETERS = false;
-bool PRINTING_COMPARABLE = false;
-bool PRINTING_HEADER_FUNCTION = false;
-bool PRINTING_PARAMETERS = false;
-bool PRINTING_TYPELIST = false;
 bool PRINT_NUMBERTYPE = false;
 bool PRINT_OBJECTTYPE = false;
 bool PRINT_DEFINEDTYPES = false;
@@ -83,7 +69,7 @@ Domain::Domain(Engine * e, const char * n)
 };
 
 void Domain::initTypes(void) {
-    // antes de gestionar los tipos a�ado el tipo number
+    // before handling the types I add the type number
     Type * t = new Type();
     t->setName("number");
     t->setFileId(-1);
@@ -96,103 +82,22 @@ void Domain::addLiteral(Literal * l) {
     literaltable.insert(LiteralTable::value_type(l->getId(),l));
 }
 
-int Domain::countLiteralElements(int id) const
-{
-    return literaltable.count(id);
-}
 
-literaltablecit Domain::getNextLiteral(LiteralTableRange range, literaltablecit it) const
-{
-    if((*it).second == 0)
-        return range.second;
-    ++it;
-    if(it != range.second)
-        return it;
-    return range.second;
-}
 
-bool Domain::deleteLiteral(literaltablecit it)
-{
-    pair<LiteralTable::iterator, LiteralTable::iterator> r = literaltable.equal_range((*it).second->getId());
-    LiteralTable::iterator i;
-
-    for(i = r.first; i != r.second;++i)
-    {
-        if((*i).second == (*it).second)
-        {
-            literaltable.erase(i);
-            return false;
-        }
-    }
-    return true;
-}
 
 void Domain::addAxiom(Axiom * l) {
     axiomtable.insert(AxiomTable::value_type(l->getId(),l));
 }
 
-int Domain::countAxiomElements(int id) const
-{
-    return axiomtable.count(id);
-}
 
-axiomtablecit Domain::getNextAxiom(AxiomTableRange range, axiomtablecit it) const
-{
-    if((*it).second == 0)
-        return range.second;
-    ++it;
-    if(it != range.second)
-        return it;
-    return range.second;
-}
 
-bool Domain::deleteAxiom(axiomtablecit it)
-{
-    pair<AxiomTable::iterator, AxiomTable::iterator> r = axiomtable.equal_range((*it).second->getId());
-    AxiomTable::iterator i;
-
-    for(i = r.first; i != r.second;++i)
-    {
-        if((*i).second == (*it).second)
-        {
-            axiomtable.erase(i);
-            return false;
-        }
-    }
-    return true;
-}
 
 void Domain::addTask(Task * task) {
     tasktable.insert(TaskTable::value_type(task->getId(),task));
 }
 
-int Domain::countTaskElements(int id) const
-{
-    return tasktable.count(id);
-}
 
-tasktablecit Domain::getNextTask(TaskTableRange range, tasktablecit it) const
-{
-    if((*it).second == 0)
-        return range.second;
-    ++it;
-    if(it != range.second)
-        return it;
-    return range.second;
-}
 
-bool Domain::deleteTask(tasktablecit it) {
-    pair<TaskTable::iterator, TaskTable::iterator> r = tasktable.equal_range((*it).second->getId());
-    TaskTable::iterator i;
-
-    for(i = r.first; i != r.second;++i) {
-        if((*i).second == (*it).second) {
-            tasktable.erase(i);
-            return false;
-        }
-    }
-    return true;
-}
 
 const Type * Domain::addType(const char * t) {
     Type * nuevo;
@@ -213,13 +118,13 @@ const Type * Domain::addType(Type * type) {
     ldictionaryit i;
     i = tdictionary.find(type->getName());
     if((i != tdictionary.end())){
-        // el tipo ya se defini� con anterioridad
+        // the type was already defined previously
         return typetable[(*i).second];
     }
-    // es la primera vez que aparece el tipo
+    // it is the first time the type appears
     else {
         type->setId(typetable.size());
-        // inserci�n en la tabla de tipos, y en el diccionario de tipos
+        // insertion in the type table, and in the type dictionary
         typetable.push_back(type);
         tdictionary.insert(make_pair(type->getName(),type->getId()));
         return (const Type *) type;
@@ -260,19 +165,16 @@ vector<Task *> * Domain::getUnifyTask(TaskHeader * th,
     if(mt->candidates.size() == 1) {
         if(mt->candidates[0]->isPrimitiveTask()) {
             tcopy = (Task *) mt->candidates[0]->clone();
-            // en el preprocesamiento (ver Tasknetwork->isWellDefined), ya
-            // se comprob� que hab�a unificaci�n, y se comprob� que los tipos
-            // encajaban.
-            // A�ado las sustituciones necesarias.
+            // in the preprocessing (see Tasknetwork->isWellDefined), unification was
+            // already checked, and it was checked that the types
+            // matched.
+            // Add the necessary substitutions.
             u = new Unifier(engine);
             keylistcit p,e = th->endp();
             keylistcit b = mt->candidates[0]->beginp();
             for(p = th->beginp();p!= e; p++,b++){
                 u->addSubstitution((*b).first,(*p));
             }
-            //    VUndo * vr = new VUndo ;
-            //    tcopy->renameVars(u,vr);
-            //    undo->push_back(vr);
             tcopy->renameVars(u,0);
             undo->push_back(0);
             delete u;
@@ -286,15 +188,10 @@ vector<Task *> * Domain::getUnifyTask(TaskHeader * th,
         if((*i)->isPrimitiveTask()){
             u = new Unifier(engine);
             if(unify2((*i)->getParameters(),th->getParameters(),u)) {
-                //    cerr << "###############################################" << endl;
-                //    u->print(&cerr,0);
-                //    cerr << "###############################################" << endl;
                 tcopy = (Task *) (*i)->clone();
                 VUndo * vr = new VUndo ;
-                //tcopy->renameVars(u,vr);
                 tcopy->renameVars(u,0);
                 u->applyTypeSubstitutions(vr);
-                //tcopy->print(&cerr,0);
                 vt->push_back(tcopy);
                 undo->push_back(vr);
             }
@@ -302,12 +199,8 @@ vector<Task *> * Domain::getUnifyTask(TaskHeader * th,
         }
         else {
             if(unify(engine, th->getParameters(),(*i)->getParameters())) {
-                //    cerr << "###############################################" << endl;
-                //    u->print(&cerr,0);
-                //    cerr << "###############################################" << endl;
                 tcopy = (Task *) (*i)->clone();
                 VUndo * vr = new VUndo ;
-                //tcopy->print(&cerr,0);
                 vt->insert(vt->begin(),tcopy);
                 undo->insert(undo->begin(),vr);
             }
@@ -352,84 +245,6 @@ bool Domain::hasRequirement(const char * requirement)
     return false;
 }
 
-void Domain::print(ostream * out, int nindent) const
-{
-
-    string s(nindent,' ');
-
-    *out << s << "(define (domain " << name << ")\n";
-    // print the requeriment list
-    *out << s << "   (:requirements\n";
-    for_each(requirements.begin(),requirements.end(),Print<string>(out,nindent + 2*NINDENT));
-    *out << s << "   )\n\n";
-
-    //print de types definitition
-
-    PRINTING_TYPELIST = true;
-    *out << s << "   (:types\n";
-
-    for_each(typetable.begin(),typetable.end(),PrintTree(out,nindent + 2*NINDENT));
-    *out << s << "   )\n\n";
-    PRINTING_TYPELIST = false;
-
-    // A partir de aqui no se indica mas el tipo de dato object
-    PRINT_OBJECTTYPE = false;
-
-
-    PRINTING_CONSTANTSLIST = true;
-    constablecit cb, ce;
-    ce = engine->getTermTable()->constants.end();
-    *out << s << "   (:constants\n";
-    for(cb=engine->getTermTable()->constants.begin();cb!=ce;cb++) {
-        (*cb)->print(out, nindent);
-    }
-    *out << s << "   )\n\n";
-    PRINTING_CONSTANTSLIST = false;
-
-    PRINTING_PREDICATELIST = true;
-    literaltablecit b, e;
-    e = this->getEndLiteral();
-    *out << s << "   (:predicates" << endl;
-    for(b=this->getBeginLiteral();e!=b;b++){
-        (*b).second->printL(out, nindent);
-        *out << endl;
-    }
-    *out << s << "   )\n\n" << endl;
-    PRINTING_PREDICATELIST = false;
-
-
-    PRINTING_FUNCTIONS = true;
-    e = this->getEndLiteral();
-    *out << s << "   (:functions" << endl;
-    for(b=this->getBeginLiteral();e!=b;b++){
-        (*b).second->printL(out, nindent);
-    }
-    *out << s << "   )\n\n" << endl;
-    PRINTING_FUNCTIONS = false;
-
-    for_each(axiomtable.begin(),axiomtable.end(),Print<Axiom>(out,nindent + NINDENT));
-
-    PRINT_CONSTANTTYPE = false;
-    PRINT_NUMBERTYPE = false;
-    PRINT_OBJECTTYPE = false;
-    PRINT_DEFINEDTYPES = false;
-    PRINT_CONSTANTTYPE = false;
-    tasktablecit tb, te;
-    te = this->getEndTask();
-    for(tb=this->getBeginTask();tb!=te;tb++) {
-        if((*tb).second->isCompoundTask())
-            (*tb).second->print(out, nindent + NINDENT);
-    }
-
-    te = this->getEndTask();
-    for(tb=this->getBeginTask();tb!=te;tb++) {
-        if((*tb).second->isPrimitiveTask())
-            (*tb).second->print(out, nindent + NINDENT);
-    }
-
-    *out << s << ")";
-
-};
 
 void Domain::typeHierarchyToxml(XmlWriter * writer) const{
     writer->startTag("types");
@@ -476,16 +291,6 @@ void Domain::toxml(XmlWriter * writer) const {
 };
 
 ldictionaryit SearchDictionary(LDictionary * dict, const char * key) {
-//    ldictionaryit it;
-//    it = dict->find(key);
-//    if(it==dict->end()) {
-//        cerr << "Fallo buscando: " << key << endl;
-//        ldictionaryit b = dict->begin(), e = dict->end();
-//        while(b!=e) {
-//            cerr << b->first << ":" << b->second << endl;
-//            b++;
-//        }
-//    }
     return dict->find(key);
 };
 
@@ -499,10 +304,10 @@ struct MakeRelations{
         vector<Type *>::const_iterator beg,end;
 
         if((*typerelations)[ref->getId()*ntypes + ref->getId()])
-            // este ya se ha explorado
+            // this one has already been explored
             return;
 
-        // relacion reflexiva
+        // reflexive relation
         (*typerelations)[ref->getId()*ntypes + ref->getId()] = 1;
 
         MakeRelations mk(typerelations,ntypes);
@@ -510,11 +315,11 @@ struct MakeRelations{
         end = ref->getParentsEnd();
         beg = ref->getParentsBegin();
         for(;beg != end; beg++){
-            // relaci�n directa
+            // direct relation
             (*typerelations)[ref->getId()*ntypes+(*beg)->getId()] = 1;
-            // construyo las relaciones de mi padre
+            // build the relations of my parent
             mk((*beg));
-            // a�ado las relaciones inferidas
+            // add the inferred relations
             for(int i =0;i<ntypes;i++)
                 if((*typerelations)[(*beg)->getId()*ntypes+i])
                     (*typerelations)[ref->getId()*ntypes+i] = 1;
@@ -527,60 +332,8 @@ void Domain::buildTypeRelations(void){
     typerelations.clear();
     typerelations.insert(typerelations.begin(),this->ntypes*this->ntypes,0);
     for_each(typetable.begin(),typetable.end(),MakeRelations(&typerelations,this->ntypes));
-    //printTypeRelations(&cerr);
 };
 
-struct Internal_Print{
-    ostream * os;
-    int c;
-    Internal_Print(ostream * out) {os = out; c=0;};
-
-    void operator()(const Type * t){
-        *os << t->getName() << " [" << t->getId() << "]" << endl;
-    }
-
-    void operator()(const vector<bool> * v){
-        int i,s = v->size();
-        if(c==0){
-            *os << "    ";
-            for(i=0;i<s;i++)
-                if(i < 10){
-                    *os << "   " << i;
-                }
-                else if(i < 100){
-                    *os << "  " << i;
-                }
-                else if(i < 1000){
-                    *os << " " << i;
-                }
-                else{
-                    *os <<  i;
-                }
-            *os << endl;
-        }
-        if(c < 10){
-            *os << "   " << c;
-        }
-        else if(c < 100){
-            *os << "  " << c;
-        }
-        else if(c < 1000){
-            *os << " " << c;
-        }
-        else{
-            *os <<  c;
-        }
-        c++;
-        for(i=0;i<s;i++)
-            *os <<  "   " << (*v)[i];
-        *os << endl;
-    }
-};
-
-void Domain::printTypeRelations(ostream * os) const{
-    for_each(typetable.begin(),typetable.end(),Internal_Print(os));
-    //for_each(typerelations.begin(),typerelations.end(),Internal_Print(os));
-};
 
 const Task * Domain::getTaskMetaID(int id, int metaID) const{
     tasktablecit b, e=tasktable.equal_range(id).second;

@@ -7,8 +7,8 @@
 using namespace std;
 
 /**
- * Esta construcci�n no es parte del PDDL standard. Sirve para en las preconduciones
- * forzar la unificaci�n de una variable con una expresi�n.
+ * This construct is not part of the PDDL standard. It is used in preconditions
+ * to force the unification of a variable with an expression.
  */
 class BoundGoal: public Goal
 {

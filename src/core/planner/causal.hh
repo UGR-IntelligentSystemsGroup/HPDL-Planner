@@ -18,8 +18,8 @@ class PrimitiveTask;
 typedef pair<unsigned int, unsigned int> Protection;
 
 /**
- * Esta clase representa los enlaces causales entre
- * dos tareas.
+ * This class represents the causal links between
+ * two tasks.
  */
 class Causal{
     public:
@@ -31,15 +31,15 @@ class Causal{
 	Causal * clone(void) const {return new Causal(this);};
 
 	/**
-	 * Es un enlace normal.
+	 * It is a normal link.
 	 */
 	bool isNormalLink(void) const;
 	/**
-	 * Es un enlace con un predicado fluent.
+	 * It is a link with a fluent predicate.
 	 */
 	bool isFluentLink(void) const;
 	/**
-	 * Es un enlace con un predicado del timeline.
+	 * It is a link with a timeline predicate.
 	 */
 	bool isTimeLineLink(void) const;
 
@@ -57,26 +57,12 @@ class Causal{
 	inline unsigned int getProtectionFirst(void) const {return protection.first;};
 	inline unsigned int getProtectionSecond(void) const {return protection.second;};
 
-	/**
-	 * Imprime una descripción del vínculo causal en un flujo
-	 * dado.
-	 * @param os el flujo de salida.
-	 */
-	void print(ostream * os) const;
-
-        /**
-         * Chequea la consistencia del vinculo
-         **/
-        void checkConsistency(void) {
-            if (literal == 0)  throw std::logic_error("Causal::checkConsistency (1) Null pointer");
-            if (consumer == 0) throw std::logic_error("Causal::checkConsistency (3) Null pointer");
-        };
 
     protected:
 	LiteralEffect * literal;
 	const PrimitiveTask * producer;
 	const Task * consumer;
-	// El intervalo de protección que exige la precondición
+	// The protection interval required by the precondition
 	Protection protection;
 	float time;
 };

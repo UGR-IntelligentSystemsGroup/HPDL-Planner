@@ -105,7 +105,7 @@ UnifierTable * OrGoal::getUnifiers(const State * state, const Unifier * context,
 	}
     }
     else {
-	// asegurarse de que ninguno unifique
+	// make sure that none of them unifies
 	for(goalcit i = getBegin(); i != getEnd(); i++)
 	{
 	    ret = (*i)->getUnifiers(state,context,true,protection);

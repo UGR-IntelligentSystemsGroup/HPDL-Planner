@@ -5,21 +5,21 @@
 #include "core/common/evaluable.hh"
 
 /**
- * Esta clase será heredada por aquellos objetos que puedan llevar
- * alguna marca de tiempo (típicamente un efecto temporizado).
+ * This class will be inherited by those objects that can carry
+ * some timestamp (typically a timed effect).
  */
 
 class TimeStamped{
     public:
 	/**
-	 * Constructor por defecto.
+	 * Default constructor.
 	 */
 	TimeStamped(void) {
 	    time = 0;
 	};
 
 	/**
-	 * Constructor de copia.
+	 * Copy constructor.
 	 */
 	TimeStamped(const TimeStamped * other) {
 	    if(other->time) 
@@ -28,7 +28,7 @@ class TimeStamped{
 	};
 
 	/**
-	 * El destructor de la clase.
+	 * The class destructor.
 	 */
 	virtual ~TimeStamped() {
 	    if(time) 
@@ -36,23 +36,23 @@ class TimeStamped{
 	};
 
 	/**
-	 * Establece el momento en el cual se consigue el objetivo.
-	 * Ojo que la función hace uso del puntero directamente, no lo clona.
+	 * Sets the moment at which the goal is achieved.
+	 * Note that the function uses the pointer directly, it does not clone it.
 	 */
 	inline void setTime(Evaluable * c) {
 	    time = c;
 	};
 
 	/**
-	 * Obtiene el momento en el cual se consigue el objetivo.
+	 * Gets the moment at which the goal is achieved.
 	 */
 	inline const Evaluable * getTime(void) const {return time;};
 
 	inline Evaluable * getModificableTime(void) const {return time;};
 
 	/**
-	 * Evalua el momento en el cual se hace cierto el efecto respecto a la
-	 * tarea que lo consique.
+	 * Evaluates the moment at which the effect becomes true relative to the
+	 * task that achieves it.
 	 */
 	virtual float evalTime(void) const {
 	    if(time)
@@ -78,7 +78,7 @@ class TimeStamped{
 	virtual bool isTimed(void) const {return (time != 0);};
 
     protected:
-	/** Marca de tiempo en la cual se consigue el efecto */ 
+	/** Timestamp at which the effect is achieved */ 
 	Evaluable * time;
 };
 

@@ -31,15 +31,15 @@ class AndGoal :public ContainerGoal
            virtual bool isAndGoal(void) {return true;};
 
            /**
-            * @brief Crea una copia exacta del objeto.
-            * @description Todos los herederos deben implementar este m�todo.
+            * @brief Makes an exact copy of the object.
+            * @description All the inheritors must implement this method.
             * @author oscar
             */
            virtual Expression * clone(void) const;
 
            /**
-             @brief Imprime el contenido del objeto por la salida estandard.
-             @param indent el n�mero de espacios a dejar antes de la cadena.
+             @brief Prints the content of the object to the standard output.
+             @param indent the number of spaces to leave before the string.
             */
            virtual void print(ostream * os, int indent=0) const;
 

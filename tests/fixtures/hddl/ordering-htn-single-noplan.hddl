@@ -1,0 +1,10 @@
+(define (problem ordering-htn-single-noplan)
+  (:domain ordering-htn-single-hddl)
+  (:objects o1 - thing)
+  (:htn
+    :tasks (and
+      (s1 (a o1))
+      (s2 (b o1)))
+    :ordering (s2 < s1))
+  (:init
+    (start o1)))

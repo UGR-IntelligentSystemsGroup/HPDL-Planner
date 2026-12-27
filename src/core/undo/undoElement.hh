@@ -8,23 +8,23 @@
 using namespace std;
 
 /**
- * Esta clase trata de servir de base para todas aquellas estructuras
- * de datos que mantienen informaci�n para durante el proceso de backtracking
- * deshacer los cambios que se hicieron sobre las ED al ir hacia adelante.
- * La informaci�n que hay que mantener es demasiado variopinta para que esta
- * clase base implemente mucha funcionalidad, lo que tratamos es intentar
- * disponer de una clase ra�z para tratar de unificar toda la informaci�n.
+ * This class tries to serve as a base for all those data structures
+ * that keep information during the backtracking process to
+ * undo the changes that were made on the data structures while going forward.
+ * The information that has to be kept is too varied for this
+ * base class to implement much functionality; what we try is
+ * to have a root class to try to unify all the information.
  */
 
 class UndoElement : public virtual SessionObject
 {
     public:
 	explicit UndoElement(Engine * e = 0) : SessionObject(e) {};
-	// Es interesante poder mostrar por pantalla el contenido de las
-	// ED de undo. De esta forma se facilita la depuraci�n
+	// It is interesting to be able to show on screen the content of the
+	// undo data structures. This makes debugging easier
 	virtual void print(ostream * os) const = 0;
-	// Se supone que cada elemento almacena informaci�n suficiente para
-	// poder hacer el undo por s� mismo sin necesidad de m�s par�metros.
+	// It is assumed that each element stores enough information to
+	// be able to undo by itself without needing more parameters.
 	virtual void undo(void) = 0;
 
 	virtual bool isUndoChangeValue(void) const {return false;};
@@ -37,7 +37,7 @@ class UndoElement : public virtual SessionObject
 	virtual UndoElement * clone(void) const = 0;
 
 	/**
-	 * Devuelve una descripci�n como documento xml del cambio realizado.
+	 * Returns a description of the change made as an xml document.
 	 **/
 	virtual void toxml(ostream * os) const{
 	    XmlWriter w(os);

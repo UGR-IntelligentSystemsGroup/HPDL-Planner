@@ -1,0 +1,7 @@
+(define (problem ordering-angle-hddl-noplan)
+  (:domain ordering-angle-hddl)
+  (:objects o1 - thing)
+  (:htn
+    :tasks (and (t-blocked o1)))
+  (:init
+    (start o1)))

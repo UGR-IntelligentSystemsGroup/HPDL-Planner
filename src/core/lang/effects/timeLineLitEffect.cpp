@@ -10,14 +10,6 @@
 #include "core/constraints/tcnm-ac3.hh"
 #endif
 
-#ifdef USE_PC2
-#include "core/legacy/constraints/tcnm-pc2.hh"
-#endif
-
-#ifdef USE_PC2_CL
-#include "core/legacy/constraints/tcnm-pc2-cl.hh"
-#endif
-
 TimeLineLiteralEffect::TimeLineLiteralEffect(Engine * e, int id, int mid, bool p)
     : SessionObject(e), LiteralEffect(e, id,mid,p)
 {
@@ -93,14 +85,13 @@ void TimeLineLiteralEffect::generateNIntervals(int min,int max){
 	intervals.push_back(make_pair(start,start+duration));
     } else{
 	if(min < nmin || nmin == -1){
-	    // insertar por el inicio del vector es costoso, seguramente
-	    // esta operaci�n sea m�s r�pida.
+	    // inserting at the beginning of the vector is expensive, surely
+	    // this operation will be faster.
 	    VIntervals aux;
 	    if(nmin == -1)
 		nmin = 0;
 
 	    for(int i = nmin; i < min; i++){
-		// cerr << i << endl;
 		v = start + i*(duration+gap);
 		aux.push_back(make_pair(v,v+duration));
 	    }
@@ -120,41 +111,6 @@ void TimeLineLiteralEffect::generateNIntervals(int min,int max){
     }
 }
 
-void TimeLineLiteralEffect::generateTIntervals(int min,int max){
-    int v;
-    if(gap == 0 && intervals.empty()){
-	intervals.push_back(make_pair(start,start+duration));
-    }
-    else{
-	if(min < intervals.front().first){
-	    // Calcular el intervalo en el que cae min
-	    int t = (int) floor((min - start)*1.0/(duration + gap));
-	    if(t < nmin || nmin == -1){
-		VIntervals aux;
-		if(nmin == -1)
-		    nmin = 0;
-		for(int i = nmin; i < t; i++){
-		    v = start + i*(duration+gap);
-		    aux.push_back(make_pair(v,v+duration));
-		}
-		aux.insert(aux.end(),intervals.begin(),intervals.end());
-		intervals.swap(aux);
-		nmin = t;
-	    }
-	}
-
-	if(max > intervals.back().second){
-	    int t = (int) floor((max - start)*1.0/(duration + gap));
-	    if(nmax == -1)
-		nmax = 0;
-	    for(int i = nmax; i < t; i++){
-		v = start + i*(duration+gap);
-		intervals.push_back(make_pair(v,v+duration));
-	    }
-	    nmax = t;
-	}
-    }
-}
 
 void TimeLineLiteralEffect::merge(VIntervals & other,int  min, int max){
     
@@ -173,10 +129,6 @@ void TimeLineLiteralEffect::merge(VIntervals & other,int  min, int max){
     generateNIntervals(tmin,tmax);
     if (intervals.size() && intervals[0].first <0)
 	intervals[0].first = 0;
-    /*for(int i =0; i < (int) intervals.size(); i++)
-	cerr << intervals[i].first << " -- " << intervals[i].second << endl;*/
-    //cerr << min << " " << max << " " << tmin << " " << tmax << endl;
-    //cerr << start << " " << duration << " " << gap << endl;
 
     if(tmin > 0 && gap == 0){
 	other.clear();
@@ -205,14 +157,14 @@ void TimeLineLiteralEffect::merge(VIntervals & other,int  min, int max){
 	else if((*j).second < (*i).first)
 	    j++;
 	else{
-	    // hay intersecci�n entre los intervalos
-	    // me quedo con el m�ximo de los m�nimos
+	    // there is an intersection between the intervals
+	    // I keep the maximum of the minimums
 	    if((*i).first < (*j).first)
 		imin = (*j).first;
 	    else
 		imin = (*i).first;
 
-	    // y con el m�nimo de los m�ximos 
+	    // and the minimum of the maximums 
 	    if((*i).second > (*j).second){
 		imax = (*j).second;
 		j++;

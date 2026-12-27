@@ -1,0 +1,7 @@
+(define (problem constraints-hddl-noplan)
+  (:domain constraints-hddl)
+  (:objects o1 - thing)
+  (:htn
+    :tasks (and (t o1 o1)))
+  (:init
+    (ok o1)))

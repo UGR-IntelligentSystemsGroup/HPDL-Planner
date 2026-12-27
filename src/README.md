@@ -19,8 +19,7 @@ src/
 │   ├── constraints/  temporal constraint network (STN, TCNM/AC3)
 │   ├── unify/        unification
 │   ├── undo/         backtracking undo log
-│   ├── debug/        integrated debugger (`-g`)
-│   └── legacy/       dead code kept for reference (not built)
+│   └── debug/        integrated debugger (`-g`)
 ├── input/          input port + adapters (PAPI facade, ModelLoader registry,
 │                   HPDL grammar, native HDDL frontend)
 ├── output/         output port + adapters (PlanWriter, XmlWriter)

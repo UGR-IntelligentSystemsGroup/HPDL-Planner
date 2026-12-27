@@ -18,8 +18,7 @@ for timed domains (`:duration`), and the one `-x` renders in XML.
 
 - `CMakeLists.txt` defines `USE_AC3` for the planner target, so `Plan`,
   `StackNode` and `timeLineLitEffect.cpp` include `tcnm-ac3.hh` under
-  `#ifdef USE_AC3`. The PC2 variants live in `core/legacy/constraints/` and their
-  `.cpp` files are excluded from the build.
+  `#ifdef USE_AC3`.
 - `STP` is the type of `Plan::stp`; the plan's schedule is read from the
   earliest start times of the STP. There is no makespan optimiser — the first
   plan found is scheduled at earliest times.
@@ -28,4 +27,3 @@ for timed domains (`:duration`), and the one `-x` renders in XML.
 
 A new propagation network is a `STP`-compatible class compiled under its own
 `#ifdef` in this folder (as AC3 is under `USE_AC3`), then selected from `Plan`.
-Do not build the legacy PC2 files: they are an archive.

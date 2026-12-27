@@ -9,7 +9,7 @@
 #include "core/common/constants.hh"
 #include "core/planner/plan.hh"
 
-//Variable para controlar la impresion
+//Variable to control printing
 extern bool PRINTING_FUNCTIONS;
 
 LiteralEffect::LiteralEffect(Engine * e, int id, int mid, bool p)
@@ -117,12 +117,12 @@ bool LiteralEffect::apply(State *sta, VUndo * undo, Unifier * uf){
 
     if (getPolarity()) 
     {
-	// Es un literal de la lista de adici�n. Se a�ade al estado.
-	// solo insertamos el literal si no est� ya insertado
-	// comprobar que no se cuelen variables libres.
+	// It is a literal of the addition list. It is added to the state.
+	// we only insert the literal if it is not already inserted
+	// check that no free variables sneak in.
 	if(hasVariables())
 	{
-	    // insultar al personal y abortar.
+	    // insult the user and abort.
 	    *errStream() << "Runtime error: Trying to assert a literal in the current state with unbound vars." << endl;
 	    print(errStream(),NINDENT);
 	    exit(EXIT_FAILURE);
@@ -134,19 +134,16 @@ bool LiteralEffect::apply(State *sta, VUndo * undo, Unifier * uf){
     }
     else 
     {
-	// Es un literal de la lista de supresi�n. Se borran del estado todos los literales que unifiquen con �l.
-	// Obtenemos todos los literales del estado que tienen el mismo nombre que el literal de la lista de supresi�n
-	//cerr << "------------------------------------" << endl;
-	//problem->getState()->print(&cerr);
-	//cerr << "------------------------------------" << endl;
+	// It is a literal of the deletion list. All the literals in the state that unify with it are removed.
+	// We obtain all the literals of the state that have the same name as the literal of the deletion list
 	ISTable_mrange range = sta->getModificableRange(getId());
 	isit aux;
 	isit i = range.first;
 	isit e = range.second;
 	while(i != e){
 	    if(unify(engine, &parameters,(*i).second->getParameters())){
-		// si tratamos de eliminar un literal protegido se produce un
-		// fallo
+		// if we try to remove a protected literal a
+		// failure happens
 		if((*i).second->isLEffect()) {
 		    if(((LiteralEffect *)(*i).second)->isMaintain()) {
 			if(engine->getCurrentPlan()->FLAG_VERBOSE)

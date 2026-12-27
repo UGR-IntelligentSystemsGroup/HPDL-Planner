@@ -12,10 +12,10 @@
 using namespace std;
 
 /**
- * Esta clase representa a variables que son usadas dentro
- * de expresiones aritm�ticas o de comparaci�n.
- * Proporciona las funciones adecuadas para manejarlas y
- * evaluarlas.
+ * This class represents variables that are used inside
+ * arithmetic or comparison expressions.
+ * It provides the suitable functions to handle them and
+ * evaluate them.
  */
 class FluentVar :public Evaluable, public ValueChangeable
 {
@@ -29,13 +29,13 @@ class FluentVar :public Evaluable, public ValueChangeable
         FluentVar(Engine * e, const pkey * id) : SessionObject(e), Evaluable(e) {this->id.first=id->first; this->id.second=id->second;};
 
     /**
-     * Constructor de copia.
+     * Copy constructor.
      */
     FluentVar(Engine * e, const FluentVar * other) : SessionObject(e), Evaluable(e, other) {id = other->id;};
 
     virtual ~FluentVar(void) 
     {
-        // Al eliminar el fluent, eliminar las referencias cruzadas que pueda tener la variable.
+        // When deleting the fluent, remove the cross references the variable may have.
         if(id.first < -1)
     	engine->getTermTable()->getVariable(id)->removeReference(this);
     };
@@ -47,9 +47,9 @@ class FluentVar :public Evaluable, public ValueChangeable
         virtual Evaluable * cloneEvaluable(void) const {return new FluentVar(engine, this);};
 
     /**
-     * Imprime en texto la informaci�n sobre la clase.
-     * @param os El flujo de salida.
-     * @param indent N�mero de espacios que se utilizar�n al principio de cada l�nea
+     * Prints the information about the class as text.
+     * @param os The output stream.
+     * @param indent Number of spaces that will be used at the beginning of each line
      */
     virtual void printEvaluable(ostream * os,int indent=0) const 
     {
@@ -63,14 +63,14 @@ class FluentVar :public Evaluable, public ValueChangeable
     };
 
     /**
-     * Imprime en texto la informaci�n sobre la clase.
-     * @param os El flujo de salida.
-     * @param indent N�mero de espacios que se utilizar�n al principio de cada l�nea
+     * Prints the information about the class as text.
+     * @param os The output stream.
+     * @param indent Number of spaces that will be used at the beginning of each line
      */
         virtual void vcprint(ostream * os, int indent=0) const {printEvaluable(os,indent);};
 
     /**
-     * Imprime en xml la informaci�n sobre la clase.
+     * Prints the information about the class in xml.
      */
     virtual void toxmlEvaluable(XmlWriter * writer) const {
         writer->startTag("fluent")
@@ -90,11 +90,11 @@ class FluentVar :public Evaluable, public ValueChangeable
     };
 
     /**
-     * Esta funci�n sirve para que todas las variables hagan
-     * referencia a la misma cosa. Cuando hay una unificaci�n
-     * de dos variables, se hace que las dos tengan el mismo
-     * id de forma que cuando hay una unificaci�n la sustituci�n
-     * autom�ticamente afecta a todas las variables.
+     * This function makes all the variables
+     * refer to the same thing. When there is a unification
+     * of two variables, both are made to have the same
+     * id so that when there is a unification the substitution
+     * automatically affects all the variables.
      */
         virtual void compRenameVars(Unifier * u, VUndo * undo) 
     {
@@ -110,7 +110,7 @@ class FluentVar :public Evaluable, public ValueChangeable
         }
         else
         {
-    	//se crea una nueva entrada en la tabla de t�rminos
+    	//a new entry is created in the term table
     	pkey nv = engine->getTermTable()->addVariable((VariableSymbol *) engine->getTermTable()->getVariable(id)->clone());
     	if(undo)
     	    undo->push_back(new UndoChangeValue(engine, this,0,id,nv));
@@ -121,14 +121,14 @@ class FluentVar :public Evaluable, public ValueChangeable
     };
 
     /**
-     * Esta funci�n es una de las m�s importantes de la clase.
-     * Dado un estado y un contexto de unificaci�n, la funci�n
-     * busca en el contexto de unificaci�n si hay alguna sustituci�n
-     * de la variable. Si la encuentra devuelve dicha sustituci�n
-     * en otro caso, devuelve un error.
-     * @param El estado actual de planificaci�n.
-     * @param El contexto de unificaci�n.
-     * @return la pkey que representa el contenido de la variable.
+     * This function is one of the most important of the class.
+     * Given a state and a unification context, the function
+     * looks in the unification context for any substitution
+     * of the variable. If it finds it, it returns that substitution,
+     * otherwise it returns an error.
+     * @param The current planning state.
+     * @param The unification context.
+     * @return the pkey that represents the contents of the variable.
      */
         virtual pkey eval(const State * state, const Unifier * context) const 
     {
@@ -146,26 +146,26 @@ class FluentVar :public Evaluable, public ValueChangeable
     };
 
     /**
-     * Esta funci�n es una de las m�s importantes de la clase.
-     * Dado un estado y un contexto de unificaci�n, la funci�n
-     * busca en el contexto de unificaci�n si hay alguna sustituci�n
-     * de la variable. Si la encuentra devuelve dicha sustituci�n
-     * en otro caso, devuelve un error.
-     * @param state El estado actual de planificaci�n.
-     * @param contex El contexto de planificaci�n.
-     * @param tp Es un par�metro de salida. Contendr� un time point si
-     * durante la evaluaci�n se encuentra una referencia a dicho elemento.
-     * @param pol Es un par�metro de salida. Si es true el tp no va afectado
-     * por un signo negativo, false en otro caso.
-     * @return un pkey con el resultado de la evaluaci�n.
+     * This function is one of the most important of the class.
+     * Given a state and a unification context, the function
+     * looks in the unification context for any substitution
+     * of the variable. If it finds it, it returns that substitution,
+     * otherwise it returns an error.
+     * @param state The current planning state.
+     * @param contex The planning context.
+     * @param tp It is an output parameter. It will contain a time point if
+     * during the evaluation a reference to that element is found.
+     * @param pol It is an output parameter. If true the tp is not affected
+     * by a negative sign, false otherwise.
+     * @return a pkey with the result of the evaluation.
      */
         virtual pkey evaltp(const State * state, const Unifier * context, pkey * tp, bool * pol) const 
     {
         static pkey result = make_pair(INT32_MAX,0);
 
         if(id.first >= -1){
-    	// la variable ha sido substituida por un s�mbolo
-    	// o por un n�mero.
+    	// the variable has been substituted by a symbol
+    	// or by a number.
     	if(id.first == -1)
     	    return id;
     	else if(isTimePoint(engine, id)){
@@ -204,30 +204,30 @@ class FluentVar :public Evaluable, public ValueChangeable
     virtual void addTypes(const vector<Type *> * vt) {getVarTypes()->insert(getVarTypes()->end(),vt->begin(),vt->end());};
 
     /**
-      @brief Devuelve el primer tipo del t�rmino. 
-      @return el primer tipo o getEndType() si el t�rmino es de tipo object.
+      @brief Returns the first type of the term. 
+      @return the first type or getEndType() if the term is of type object.
       */
     virtual typecit getBeginType(void) const {return getVarTypes()->begin();};
 
     /**
-      @brief Devuelve un iterador uno despu�s del �ltimo elemento. 
+      @brief Returns an iterator one past the last element. 
       */
     virtual typecit getEndType(void) const {return getVarTypes()->end();};
 
     /**
-      @brief Devuelve el tipo apuntado por el iterador. 
+      @brief Returns the type pointed to by the iterator. 
       */
     virtual const Type * getType(typecit i) const {return (*i);};
 
     virtual vctype * getTypes(void) {if(id.first != -1) return engine->getTermTable()->getTerm(id)->getTypes(); else return 0;};
 
     /**
-      @brief Algo es de tipo object si no tiene tipos asociados.
+      @brief Something is of type object if it has no associated types.
       */
     virtual bool isObjectType(void) const {return getVarTypes()->empty();};
 
     /**
-      @brief Devuelve true si el t�rmino es del tipo indicado, false en otro caso
+      @brief Returns true if the term is of the given type, false otherwise
       */
     virtual bool isType(const Type *t) const {for(typecit i=getVarTypes()->begin(); i!=getVarTypes()->end(); i++) if((*i)->isSubTypeOf(t)) return true; return false;};
 
@@ -236,7 +236,7 @@ class FluentVar :public Evaluable, public ValueChangeable
     virtual bool hasTypeId(int id) const {for(typecit i=getVarTypes()->begin(); i!=getVarTypes()->end(); i++) if((*i)->getId()== id) return true; return false;};
 
     /**
-      @brief Elimina los tipos asociados al t�rmino
+      @brief Removes the types associated with the term
       */
     virtual void clearTypes(void) {getVarTypes()->clear();};
 

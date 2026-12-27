@@ -24,14 +24,14 @@ class Expression : public Unifiable
         virtual bool isFluent(void) const {return false;};
 
 	/**
-	 * Devuelve una descripci�n textual del objeto.
-	 * @param out El flujo donde escribir.
-	 * @param indent, el n�mero de espacios a dejar como tabulado antes de la impresi�n.
+	 * Returns a textual description of the object.
+	 * @param out The stream to write to.
+	 * @param indent, the number of spaces to leave as indentation before printing.
 	 **/
 	virtual void print(ostream * out, int indent=0) const {};
 
 	/**
-	 * Devuelve una descripci�n como cadena del objeto.
+	 * Returns a string description of the object.
 	 **/
         virtual const char * toString(void) const {
 	    static string s; ostringstream os;
@@ -40,13 +40,13 @@ class Expression : public Unifiable
 	};
 
 	/**
-	 * Realiza una copia exacta del objeto.
+	 * Makes an exact copy of the object.
 	 **/
 	virtual Expression * clone(void) const { return NULL; };
 
 	/**
-	 * Devuelve en un documento xml la descripci�n de la tarea.
-	 * @param os El flujo en el que escribir.
+	 * Returns the task description in an xml document.
+	 * @param os The stream to write to.
 	 **/
 	virtual void toxml(ostream * os) const{
 	    XmlWriter * writer = new XmlWriter(os);
@@ -56,8 +56,8 @@ class Expression : public Unifiable
 	};
 
 	/**
-	 * Devuelve en un documento xml la descripci�n de la tarea.
-	 * @param writer El objeto en donde escribir.
+	 * Returns the task description in an xml document.
+	 * @param writer The object to write into.
 	 **/
 	virtual void toxml(XmlWriter * writer) const {};
 };
