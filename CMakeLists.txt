@@ -113,7 +113,10 @@ if(HPDL_BUILD_TESTS)
   set(HPDL_TESTS
     binario_existe ayuda sin_argumentos parse_blocks parse_move
     plan_blocks plan_move plan_hddl plan_hddl_const plan_goal_hddl plan_iteracion ciclo_sin_avance parse_hddl plan_bloques determinismo
-    plan_hddl_constraints lack_hddl_constraints plan_hddl_constraint_typeof lack_hddl_constraint_typeof
+    plan_hddl_constraints lack_hddl_constraints
+    plan_goal_or lack_goal_or plan_goal_exists lack_goal_exists
+    plan_goal_check lack_goal_check goal_unsupported_error
+    plan_hddl_constraint_typeof lack_hddl_constraint_typeof
     plan_hddl_ordering_angle lack_hddl_ordering_angle hddl_ordering_forms
     plan_hddl_ordering_single_angle lack_hddl_ordering_single_angle
     plan_hddl_ordering_single_prefix lack_hddl_ordering_single_prefix hddl_ordering_problem_single

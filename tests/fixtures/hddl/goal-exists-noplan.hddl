@@ -1,0 +1,6 @@
+; No object is ready, so no witness exists and there is no plan.
+(define (problem goal-exists-noplan)
+  (:domain goal-exists-hddl)
+  (:objects o1 o2 - thing)
+  (:init (ok o1) (ok o2))
+  (:goal (exists (?x - thing) (done ?x))))

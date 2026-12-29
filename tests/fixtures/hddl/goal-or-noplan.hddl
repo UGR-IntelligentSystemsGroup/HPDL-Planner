@@ -1,0 +1,7 @@
+; Neither disjunct of the or can be achieved, while p can: a compiler that
+; dropped the or would accept (a-p o1).
+(define (problem goal-or-noplan)
+  (:domain goal-boolean-hddl)
+  (:objects o1 - thing)
+  (:init (ok o1))
+  (:goal (and (p o1) (or (dead o1) (lost o1)))))

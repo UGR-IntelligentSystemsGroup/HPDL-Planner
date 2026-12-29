@@ -102,6 +102,78 @@ t_plan_goal_hddl() {
     eq "hddl: :goal compilado a red de tareas (sin :htn)" \
        "$got" "$(cat "$EXP/blocks-goal.plan")"
 }
+t_plan_goal_or() {
+    # :goal (and (p o1) (or (dead o1) (r o1))): only the second disjunct of the
+    # or can be achieved; the first one cannot (dead is never produced).
+    local got; got="$(plan -d "$FIX_HDDL/goal-boolean-hddl.hddl" -p "$FIX_HDDL/goal-or-problem.hddl")"
+    eq "hddl: :goal con or anidado en and da su plan" \
+       "$got" "$(cat "$EXP/goal-or.plan")"
+    got="$(plan -d "$FIX_HDDL/goal-boolean-hddl.hddl" -p "$FIX_HDDL/goal-or-nested-problem.hddl")"
+    eq "hddl: :goal con or anidado en or da su plan" \
+       "$got" "$(cat "$EXP/goal-or-nested.plan")"
+}
+t_lack_goal_or() {
+    # Neither disjunct can be achieved although p can: the goal is enforced,
+    # not reduced to the conjuncts outside the or. On the base binary this
+    # plans (a-p o1) after warning and dropping the or.
+    local got; got="$(plan -d "$FIX_HDDL/goal-boolean-hddl.hddl" -p "$FIX_HDDL/goal-or-noplan.hddl")"
+    lack "hddl: :goal or con disyuntos inalcanzables no da plan" "$got" ":action "
+}
+t_plan_goal_exists() {
+    # exists (?x - thing) (done ?x): only o2 is ready, so o2 is the witness.
+    local got; got="$(plan -d "$FIX_HDDL/goal-exists-hddl.hddl" -p "$FIX_HDDL/goal-exists-problem.hddl")"
+    eq "hddl: :goal exists elige el testigo y da su plan" \
+       "$got" "$(cat "$EXP/goal-exists.plan")"
+    got="$(plan -d "$FIX_HDDL/goal-exists-and-hddl.hddl" -p "$FIX_HDDL/goal-exists-and-problem.hddl")"
+    eq "hddl: :goal exists con cuerpo (and ...) da su plan" \
+       "$got" "$(cat "$EXP/goal-exists-and.plan")"
+}
+t_lack_goal_exists() {
+    # No object is ready: no witness exists and there is no plan.
+    local got; got="$(plan -d "$FIX_HDDL/goal-exists-hddl.hddl" -p "$FIX_HDDL/goal-exists-noplan.hddl")"
+    lack "hddl: :goal exists sin testigo no da plan" "$got" ":action "
+}
+t_plan_goal_check() {
+    # (not (q o1)) holds initially and stays true after the achiever; the
+    # equality checks (= o1 o1) and (not (= o1 o2)) hold.
+    local got; got="$(plan -d "$FIX_HDDL/goal-check-hddl.hddl" -p "$FIX_HDDL/goal-check-not-problem.hddl")"
+    eq "hddl: :goal (not (r o1)) se comprueba despues del logro, con plan" \
+       "$got" "$(cat "$EXP/goal-check-not.plan")"
+    got="$(plan -d "$FIX_HDDL/goal-check-hddl.hddl" -p "$FIX_HDDL/goal-check-eq-problem.hddl")"
+    eq "hddl: :goal igualdad y negacion de igualdad, con plan" \
+       "$got" "$(cat "$EXP/goal-check-eq.plan")"
+    got="$(plan -d "$FIX_HDDL/goal-boolean-hddl.hddl" -p "$FIX_HDDL/goal-not-init-problem.hddl")"
+    eq "hddl: :goal (not (q o1)) ya cierta al inicio, plan vacio" "$got" ""
+}
+t_lack_goal_check() {
+    # (p o1) is only achievable together with q (a-pq): the negation holds
+    # initially but becomes false after the achiever, and the check runs after
+    # the achievers, so the goal is not met. The base binary planned (a-pq o1)
+    # after warning and dropping the not. Same for a false equality.
+    local got; got="$(plan -d "$FIX_HDDL/goal-check-hddl.hddl" -p "$FIX_HDDL/goal-check-not-noplan.hddl")"
+    lack "hddl: :goal (not (q o1)) que el logro invalida no da plan" "$got" ":action "
+    got="$(plan -d "$FIX_HDDL/goal-check-hddl.hddl" -p "$FIX_HDDL/goal-check-eq-noplan.hddl")"
+    lack "hddl: :goal (= o1 o2) falsa no da plan" "$got" ":action "
+}
+t_goal_unsupported_error() {
+    # Anything the compiler does not support is an error, never a silently
+    # dropped part: on the base binary (forall in :goal) warned and planned
+    # (a-p o1). The diagnostic and the plan-file absence are asserted, not the
+    # exit code (main exits 0 also on parse errors, see tests/README.md).
+    local out rc=0
+    { $TMO "$BIN" --seed 1 -d "$FIX_HDDL/goal-boolean-hddl.hddl" \
+        -p "$FIX_HDDL/goal-forall-problem.hddl" -o "$TMP/forall.txt" >/dev/null 2>"$TMP/forall.err"; } 2>/dev/null || rc=$?
+    out="$(cat "$TMP/forall.err" | tr -d '\r')"
+    has  "hddl: :goal con forall es error" "$out" \
+         "parte del :goal no compilable a tareas (forall no soportado): (forall (?y - thing) (q ?y))"
+    has  "hddl: el error del :goal se contabiliza" "$out" "1 errors 1 warnings parsing problem file"
+    if [ -e "$TMP/forall.txt" ]; then
+        lack "hddl: :goal con forall no escribe fichero de plan" "$(cat "$TMP/forall.txt")" ":action "
+        no "hddl: :goal con forall no escribe fichero de plan" "existe $TMP/forall.txt"
+    else
+        ok "hddl: :goal con forall no escribe fichero de plan"
+    fi
+}
 t_plan_hddl_constraints() {
     # The method :constraints are a conjunct of the method precondition; on
     # (t o1 o2) the constraint (not (= ?x ?y)) holds and the plan exists.
@@ -802,6 +874,8 @@ t_sin_codigo_muerto() {
 # --------------------------------------------------------------------------
 TESTS="binario_existe ayuda sin_argumentos parse_blocks parse_move plan_blocks plan_move
 plan_hddl plan_hddl_const plan_goal_hddl plan_hddl_constraints lack_hddl_constraints
+plan_goal_or lack_goal_or plan_goal_exists lack_goal_exists
+plan_goal_check lack_goal_check goal_unsupported_error
 plan_hddl_constraint_typeof lack_hddl_constraint_typeof plan_hddl_ordering_angle lack_hddl_ordering_angle
 hddl_ordering_forms plan_hddl_ordering_single_angle lack_hddl_ordering_single_angle
 plan_hddl_ordering_single_prefix lack_hddl_ordering_single_prefix hddl_ordering_problem_single

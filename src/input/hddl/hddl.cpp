@@ -256,6 +256,13 @@ public:
     /// one warning per domain when :when/:forall effects use it undeclared
     bool warnedWhen;
     bool warnedForall;
+    /// counter for the synthetic tasks of the richer :goal forms
+    int goalSynthCounter = 0;
+    /// cache `predicate/arity` -> synthetic variable achiever task
+    map<string, int> varAchieverCache;
+    /// true when the goal carries checks (negation or equality): every network
+    /// of the compilation is then a chain so the checks run after the achievers
+    bool goalNeedsOrder = false;
 
     Builder(Engine * e, Domain * d, Problem * p, Diagnostics * g, int fid)
         : engine(e), dom(d), prob(p), diag(g), fileid(fid), sameId(-1), noopId(-1),
@@ -765,42 +772,742 @@ public:
         return tid;
     }
 
-    /// Compiles the whole `:goal` into a task network (parallel).
+    /// A compiled part of the goal: the task and the parameters of its header.
+    /// Ground tasks carry none; `exists` carries one variable per quantified one.
+    struct GoalPart {
+        int tid;
+        vector<pkey> params;
+        bool check;
+        GoalPart(int t = -1, const vector<pkey> & p = vector<pkey>(), bool c = false)
+            : tid(t), params(p), check(c) {}
+    };
+
+    void goalUnsupported(const string & why, const Node & n) {
+        diag->error("parte del :goal no compilable a tareas (" + why + "): " + sexp::dump(n));
+    }
+
+    bool isSimpleTerm(const Node & n) const {
+        return !n.list && !isVariableName(n.atom);
+    }
+
+    /// Does the formula carry a check (negated literal or object equality)?
+    bool formulaHasCheck(const Node & n) const {
+        if (!n.list || n.kids.empty() || n.kids[0].list)
+            return false;
+        string h = sexp::lower(head(n));
+        if (h == "not" || h == "=" || h == "same")
+            return true;
+        for (size_t i = 1; i < n.kids.size(); i++)
+            if (formulaHasCheck(n.kids[i]))
+                return true;
+        return false;
+    }
+
+    TaskHeader * goalHeader(const GoalPart & part) {
+        TaskHeader * th = new TaskHeader(engine, part.tid,
+            newMetaTH(achieverName.count(part.tid) ? achieverName[part.tid] : "goal"));
+        for (size_t i = 0; i < part.params.size(); i++)
+            th->addParameter(part.params[i]);
+        return th;
+    }
+
+    /**
+     * Network for a list of compiled parts. With `goalNeedsOrder` the parts are
+     * chained so every check is expanded after all the achievers (the checks
+     * have no effects, and the engine's agenda does not reliably postpone a
+     * task whose link has been rewritten by an expansion: a parallel leaf set
+     * pushes its successor as soon as one leaf completes). Without checks the
+     * parts stay parallel, as plain goals always did.
+     */
+    TaskNetwork * goalNetwork(const vector<GoalPart> & parts, bool ordered) {
+        TaskNetwork * net = new TaskNetwork(engine);
+        if (parts.empty()) {
+            TaskHeader * th = new TaskHeader(engine, noopActionId(), newMetaTH("noop-empty"));
+            net->addTask(th);
+            net->fixTaskNetwork();
+            return net;
+        }
+        // achievers first, checks last (each group in the order written)
+        vector<const GoalPart *> seq;
+        for (size_t i = 0; i < parts.size(); i++)
+            if (!parts[i].check)
+                seq.push_back(&parts[i]);
+        for (size_t i = 0; i < parts.size(); i++)
+            if (parts[i].check)
+                seq.push_back(&parts[i]);
+        vector<int> idx;
+        for (size_t i = 0; i < seq.size(); i++)
+            idx.push_back(net->addTask(goalHeader(*seq[i])));
+        if (ordered)
+            for (size_t i = 0; i + 1 < idx.size(); i++)
+                net->link(idx[i], idx[i + 1]);
+        net->fixTaskNetwork();
+        return net;
+    }
+
+    /**
+     * A check task: a compound task whose only method has the condition as its
+     * precondition and an empty (`noop-empty`, inline) network. It changes no
+     * state; it is placed after the achievers by the chained network.
+     */
+    int makeCheckTask(const Node & cond) {
+        ostringstream tn;
+        tn << "__goal_chk_" << goalSynthCounter++;
+        string tname = tn.str();
+        int tid = nameId(tname);
+        CompoundTask * ct = new CompoundTask(engine, tid, newMeta(tname));
+        Method * m = new Method(engine, newMeta("m_" + tname), ct);
+        Scope sc;
+        Goal * pre = goal(cond, &sc);
+        if (!pre) {
+            diag->error("no se pudo compilar la condicion del :goal: " + sexp::dump(cond));
+            return -1;
+        }
+        m->setPrecondition(pre);
+        TaskNetwork * tnw = new TaskNetwork(engine);
+        TaskHeader * th = new TaskHeader(engine, noopActionId(), newMetaTH("noop-empty"));
+        tnw->addTask(th);
+        tnw->fixTaskNetwork();
+        m->setTaskNetwork(tnw);
+        ct->addMethod(m);
+        dom->addTask(ct);
+        achieverName[tid] = tname;
+        return tid;
+    }
+
+    /**
+     * Synthetic achiever task for a predicate whose arguments may be variables
+     * (the witness of an `exists`): `__goal_v<k>_<pred>` with one parameter per
+     * argument position (typed as the predicate declares). One `already` method
+     * (the predicate itself as precondition, empty network) and one method per
+     * action whose positive effect produces the predicate. The action's effect
+     * variables are mapped to the task parameters (constant effect arguments
+     * add a `(same ?param c)` condition); its remaining parameters become type
+     * guarded locals and its precondition is regressed the same way the ground
+     * achievers do, using this same task for positive variable preconditions.
+     */
+    int varAchieverFor(int pid, const string & pname, int arity, set<string> * chain, int depth) {
+        if (depth > 6)
+            return -1;
+        string key = "v:" + sexp::lower(pname) + "/" + std::to_string(arity);
+        map<string, int>::const_iterator cached = varAchieverCache.find(key);
+        if (cached != varAchieverCache.end())
+            return cached->second;
+        if (chain->count(key))
+            return -1;
+
+        ostringstream tnss;
+        tnss << "__goal_v" << goalSynthCounter++ << "_" << pname;
+        string tname = tnss.str();
+        int tid = nameId(tname);
+        CompoundTask * ct = new CompoundTask(engine, tid, newMeta(tname));
+        for (int pos = 0; pos < arity; pos++) {
+            ostringstream vn;
+            vn << "?gv" << tid << "_" << pos;
+            pkey v = makeVar(vn.str());
+            vector<Type *> ts = predicateTypes(pid, pos);
+            if (!ts.empty())
+                setTypes(v, ts);
+            ct->addParameter(v);
+        }
+        varAchieverCache[key] = tid;
+        achieverName[tid] = tname;
+        chain->insert(key);
+
+        // --- "already holds" method ----------------------------------------
+        if ((int) ct->getParameters()->size() == arity) {
+            Method * m = new Method(engine, newMeta("m_already_" + tname), ct);
+            KeyList base = *m->getParameters();
+            Scope sc;
+            Node lit = sexp::list();
+            lit.kids.push_back(sexp::atom(pname));
+            for (int k = 0; k < arity; k++) {
+                string nm = tt->getVariable(base[k])->getName();
+                sc.vars[nm] = base[k];
+                lit.kids.push_back(sexp::atom(nm));
+            }
+            m->setPrecondition(goal(lit, &sc));
+            TaskNetwork * tnw = new TaskNetwork(engine);
+            TaskHeader * th = new TaskHeader(engine, noopActionId(), newMetaTH("noop-empty"));
+            tnw->addTask(th);
+            tnw->fixTaskNetwork();
+            m->setTaskNetwork(tnw);
+            ct->addMethod(m);
+        }
+
+        // --- one method per action producing the predicate -----------------
+        tasktablecit it, e = dom->getEndTask();
+        for (it = dom->getBeginTask(); it != e; ++it) {
+            Task * t = (*it).second;
+            if (!t->isPrimitiveTask() || t->getId() == noopId)
+                continue;
+            PrimitiveTask * act = (PrimitiveTask *) t;
+            vector<const LiteralEffect *> leffs;
+            collectLiteralEffects(act->getEffect(), &leffs);
+            for (size_t em = 0; em < leffs.size(); em++) {
+                const LiteralEffect * le = leffs[em];
+                if (!le->getPol() || le->getId() != pid || le->sizep() != arity)
+                    continue;
+
+                ostringstream mn;
+                mn << "m_" << tname << "_" << act->getName();
+                Method * meth = new Method(engine, newMeta(mn.str()), ct);
+                KeyList base = *meth->getParameters();
+                if ((int) base.size() != arity)
+                    continue;
+
+                // scope of the method: the task parameters under their names
+                Scope gsc;
+                vector<string> baseNames;
+                for (int k = 0; k < arity; k++) {
+                    string bn = tt->getVariable(base[k])->getName();
+                    baseNames.push_back(bn);
+                    gsc.vars[bn] = base[k];
+                }
+                map<string, pkey> varMap;      // action var name -> pkey in the method
+                map<string, string> ren;       // action var name -> target var name
+                // (same ?param c) and (same ?param1 ?param2) conditions
+                vector<pair<string, string> > samePairs;
+
+                // positions of the predicate that hold a concrete object
+                bool compatible = true;
+                for (int k = 0; k < arity; k++) {
+                    pkey ep = le->getParameter(k);
+                    if (tt->isVariable(ep)) {
+                        string an = tt->getVariable(ep)->getName();
+                        map<string, pkey>::iterator vm = varMap.find(an);
+                        if (vm != varMap.end()) {
+                            // the same action variable fills two positions
+                            string other = tt->getVariable(vm->second)->getName();
+                            if (other != baseNames[k])
+                                samePairs.push_back(make_pair(baseNames[k], other));
+                        }
+                        else {
+                            varMap[an] = base[k];
+                            ren[an] = baseNames[k];
+                        }
+                    }
+                    else if (tt->isConstant(ep)) {
+                        samePairs.push_back(make_pair(baseNames[k],
+                            tt->getConstant(ep)->getName()));
+                    }
+                    else
+                        compatible = false;
+                }
+                if (!compatible)
+                    continue;
+
+                // the action parameters not fixed by the effect are locals
+                vector<pkey> locals;
+                for (keylistcit p = act->parametersBegin(); p != act->parametersEnd(); p++) {
+                    if (!tt->isVariable(*p))
+                        continue;
+                    string an = tt->getVariable(*p)->getName();
+                    if (varMap.count(an))
+                        continue;
+                    ostringstream fn;
+                    fn << an << "_l" << goalSynthCounter++;
+                    pkey fv = makeVar(fn.str());
+                    vector<Type *> aty = *tt->getVariable(*p)->getTypes();
+                    if (!aty.empty())
+                        setTypes(fv, aty);
+                    varMap[an] = fv;
+                    ren[an] = fn.str();
+                    gsc.vars[fn.str()] = fv;
+                    locals.push_back(fv);
+                }
+
+                // precondition of the action: positives are regressed, the rest
+                // is kept as a condition (same as the ground achievers)
+                struct VarSub {
+                    int tid;
+                    vector<pkey> params;
+                };
+                vector<VarSub> subs;
+                vector<Node> conds;
+                map<int, Node>::const_iterator ap = actPre.find(act->getId());
+                if (ap != actPre.end()) {
+                    vector<Node> lits;
+                    flattenLiterals(ap->second, &lits);
+                    for (size_t l = 0; l < lits.size(); l++) {
+                        Node ln = renameNode(lits[l], ren);
+                        if (!ln.list || ln.kids.empty() || ln.kids[0].list) {
+                            conds.push_back(ln);
+                            continue;
+                        }
+                        if (!isPositiveAtom(ln)) {
+                            conds.push_back(ln);
+                            continue;
+                        }
+                        string pn = head(ln);
+                        ldictionaryit pit = SearchDictionary(&dom->ldictionary, pn.c_str());
+                        if (pit == dom->ldictionary.end()) {
+                            conds.push_back(ln);
+                            continue;
+                        }
+                        int subpid = pit->second;
+                        int subarity = (int) ln.kids.size() - 1;
+                        bool simple = true, allConst = true;
+                        for (size_t a = 1; a < ln.kids.size(); a++) {
+                            if (ln.kids[a].list) {
+                                simple = false;
+                                break;
+                            }
+                            if (isVariableName(ln.kids[a].atom)) {
+                                allConst = false;
+                                if (!gsc.vars.count(ln.kids[a].atom)) {
+                                    simple = false;
+                                    break;
+                                }
+                            }
+                        }
+                        if (!simple) {
+                            conds.push_back(ln);
+                            continue;
+                        }
+                        if (allConst) {
+                            int sub = achieverFor(ln, chain, depth + 1);
+                            if (sub > 0) {
+                                VarSub vs;
+                                vs.tid = sub;
+                                subs.push_back(vs);
+                            }
+                            else
+                                conds.push_back(ln);
+                        }
+                        else {
+                            vector<pkey> hp;
+                            for (size_t a = 1; a < ln.kids.size(); a++) {
+                                if (isVariableName(ln.kids[a].atom))
+                                    hp.push_back(gsc.vars[ln.kids[a].atom]);
+                                else
+                                    hp.push_back(constant(ln.kids[a].atom));
+                            }
+                            int sub = varAchieverFor(subpid, pn, subarity, chain, depth + 1);
+                            if (sub > 0) {
+                                VarSub vs;
+                                vs.tid = sub;
+                                vs.params = hp;
+                                subs.push_back(vs);
+                            }
+                            else
+                                conds.push_back(ln);
+                        }
+                    }
+                }
+                if (!samePairs.empty())
+                    ensureSamePredicate();
+                for (size_t sp = 0; sp < samePairs.size(); sp++) {
+                    Node eq = sexp::list();
+                    eq.kids.push_back(sexp::atom("same"));
+                    eq.kids.push_back(sexp::atom(samePairs[sp].first));
+                    eq.kids.push_back(sexp::atom(samePairs[sp].second));
+                    conds.push_back(eq);
+                }
+
+                Goal * pre = 0;
+                if (!conds.empty()) {
+                    Node all = sexp::list();
+                    all.kids.push_back(sexp::atom("and"));
+                    for (size_t c = 0; c < conds.size(); c++)
+                        all.kids.push_back(conds[c]);
+                    pre = goal(all, &gsc);
+                }
+
+                TaskNetwork * tnw = new TaskNetwork(engine);
+                vector<int> idx;
+                for (size_t s = 0; s < subs.size(); s++) {
+                    TaskHeader * sh = new TaskHeader(engine, subs[s].tid,
+                        newMetaTH(achieverName.count(subs[s].tid)
+                                      ? achieverName[subs[s].tid] : "subgoal"));
+                    for (size_t q = 0; q < subs[s].params.size(); q++)
+                        sh->addParameter(subs[s].params[q]);
+                    idx.push_back(tnw->addTask(sh));
+                }
+                TaskHeader * ah =
+                    new TaskHeader(engine, act->getId(), newMetaTH(act->getName()));
+                for (keylistcit p = act->parametersBegin(); p != act->parametersEnd(); p++) {
+                    if (!tt->isVariable(*p))
+                        continue;
+                    string an = tt->getVariable(*p)->getName();
+                    map<string, pkey>::const_iterator vmm = varMap.find(an);
+                    if (vmm != varMap.end())
+                        ah->addParameter(vmm->second);
+                }
+                int aidx = tnw->addTask(ah);
+                for (size_t s = 0; s < idx.size(); s++)
+                    tnw->link(idx[s], aidx); // subgoals before the action
+                tnw->fixTaskNetwork();
+
+                // the task parameters and the action locals are bound with the
+                // type guards, as every other method of the frontend
+                vector<pkey> guardVars = base;
+                for (size_t l = 0; l < locals.size(); l++)
+                    guardVars.push_back(locals[l]);
+                set<int> noSkip;
+                addTypeGuards(&pre, tnw, guardVars, noSkip);
+
+                meth->setPrecondition(pre);
+                meth->setTaskNetwork(tnw);
+                ct->addMethod(meth);
+            }
+        }
+
+        chain->erase(key);
+        dom->addTask(ct);
+        return tid;
+    }
+
+    /// Body of an `exists`: only a positive conjunction of atoms whose terms are
+    /// the quantified variables or constants. Anything else is an error.
+    bool compileExistsBody(const Node & f, Scope * sc, set<string> * chain,
+                           vector<GoalPart> * parts) {
+        if (!f.list || f.kids.empty() || f.kids[0].list) {
+            goalUnsupported("formula mal formada en :exists", f);
+            return false;
+        }
+        string h = head(f);
+        if (h == "and") {
+            for (size_t i = 1; i < f.kids.size(); i++)
+                if (!compileExistsBody(f.kids[i], sc, chain, parts))
+                    return false;
+            return true;
+        }
+        if (h == "or" || h == "not" || h == "=" || h == "exists" || h == "forall" ||
+            h == "imply" || h == "<" || h == "<=" || h == ">" || h == ">=" ||
+            h == "!=" || h == "<>") {
+            goalUnsupported("solo se soporta una conjuncion de atomos positivos en :exists", f);
+            return false;
+        }
+        string pn = h;
+        ldictionaryit pit = SearchDictionary(&dom->ldictionary, pn.c_str());
+        if (pit == dom->ldictionary.end()) {
+            diag->error("predicado no declarado en el :goal: `" + pn + "'");
+            return false;
+        }
+        int pid = pit->second;
+        int arity = (int) f.kids.size() - 1;
+        bool allConst = true;
+        vector<pkey> hp;
+        for (size_t a = 1; a < f.kids.size(); a++) {
+            const Node & arg = f.kids[a];
+            if (arg.list) {
+                goalUnsupported("termino no simple en :exists", f);
+                return false;
+            }
+            if (isVariableName(arg.atom)) {
+                allConst = false;
+                map<string, pkey>::const_iterator it = sc->vars.find(arg.atom);
+                if (it == sc->vars.end()) {
+                    diag->error("variable no ligada en el :goal: `" + arg.atom + "'");
+                    return false;
+                }
+                hp.push_back(it->second);
+            }
+            else
+                hp.push_back(constant(arg.atom));
+        }
+        if (allConst) {
+            int sub = achieverFor(f, chain, 0);
+            if (sub < 0) {
+                diag->error("no se pudo compilar el objetivo " + sexp::dump(f));
+                return false;
+            }
+            parts->push_back(GoalPart(sub));
+        }
+        else {
+            int sub = varAchieverFor(pid, pn, arity, chain, 1);
+            if (sub < 0) {
+                diag->error("no se pudo compilar el objetivo " + sexp::dump(f));
+                return false;
+            }
+            parts->push_back(GoalPart(sub, hp));
+        }
+        return true;
+    }
+
+    /**
+     * Compiles a goal formula of the richer language:
+     *  - `and`: its children, in order;
+     *  - `or`: `__goal_or_<k>`, one method per disjunct (empty precondition,
+     *    subtasks = the network of that disjunct);
+     *  - `exists (?x - T)`: `__goal_exists_<k>` with one typed parameter per
+     *    quantified variable (its header carries fresh variables, the type
+     *    guards of its only method bind the witness) and the positive
+     *    conjunction of its body as subtasks;
+     *  - `(not atom)` and `(= a b)` / `(not (= a b))`: check tasks;
+     *  - ground positive atoms: `__goal_<k>_<pred>` (the regression of
+     *    `achieverFor`).
+     * Anything outside this language is an error (never dropped).
+     */
+    bool compileFormula(const Node & f, set<string> * chain, vector<GoalPart> * out) {
+        if (!f.list || f.kids.empty() || f.kids[0].list) {
+            goalUnsupported("formula mal formada", f);
+            return false;
+        }
+        string h = head(f);
+        if (h == "and") {
+            for (size_t i = 1; i < f.kids.size(); i++)
+                if (!compileFormula(f.kids[i], chain, out))
+                    return false;
+            return true;
+        }
+        if (h == "or") {
+            if (f.kids.size() < 2) {
+                goalUnsupported("or sin disyuntos", f);
+                return false;
+            }
+            vector<vector<GoalPart> > disj;
+            for (size_t i = 1; i < f.kids.size(); i++) {
+                if (formulaHasCheck(f.kids[i])) {
+                    goalUnsupported("negacion o igualdad dentro de :or", f.kids[i]);
+                    return false;
+                }
+                vector<GoalPart> dp;
+                if (!compileFormula(f.kids[i], chain, &dp))
+                    return false;
+                for (size_t q = 0; q < dp.size(); q++)
+                    if (dp[q].check) {
+                        goalUnsupported("negacion o igualdad dentro de :or", f.kids[i]);
+                        return false;
+                    }
+                disj.push_back(dp);
+            }
+
+            ostringstream tnss;
+            tnss << "__goal_or_" << goalSynthCounter++;
+            string tname = tnss.str();
+            int tid = nameId(tname);
+            CompoundTask * ct = new CompoundTask(engine, tid, newMeta(tname));
+            for (size_t i = 0; i < disj.size(); i++) {
+                ostringstream mn;
+                mn << "m_" << tname << "_" << i;
+                Method * m = new Method(engine, newMeta(mn.str()), ct);
+                m->setPrecondition(0);
+                m->setTaskNetwork(goalNetwork(disj[i], false));
+                ct->addMethod(m);
+            }
+            dom->addTask(ct);
+            achieverName[tid] = tname;
+            out->push_back(GoalPart(tid));
+            return true;
+        }
+        if (h == "exists") {
+            if (f.kids.size() != 3 || !f.kids[1].list) {
+                goalUnsupported("exists mal formado", f);
+                return false;
+            }
+            vector<TypedItem> vs = typedPairs(f.kids[1].kids, 0);
+            if (vs.empty()) {
+                goalUnsupported("exists sin variables", f);
+                return false;
+            }
+            for (size_t i = 0; i < vs.size(); i++) {
+                // the witness is bound by the type_member_<T> guard, and the
+                // frontend only generates those facts for named types
+                if (vs[i].type.empty() || sexp::lower(vs[i].type) == "object") {
+                    goalUnsupported("variable de :exists sin tipo concreto", f);
+                    return false;
+                }
+            }
+            ostringstream tnss;
+            tnss << "__goal_exists_" << goalSynthCounter++;
+            string tname = tnss.str();
+            int tid = nameId(tname);
+            CompoundTask * ct = new CompoundTask(engine, tid, newMeta(tname));
+            vector<pkey> ctParams;
+            for (size_t i = 0; i < vs.size(); i++) {
+                pkey v = makeVar(vs[i].name);
+                if (sexp::lower(vs[i].type) != "object") {
+                    vector<Type *> ts;
+                    Type * t = dom->getModificableType(vs[i].type.c_str());
+                    if (t)
+                        ts.push_back(t);
+                    setTypes(v, ts);
+                }
+                ct->addParameter(v);
+                ctParams.push_back(v);
+            }
+            Method * mbody = new Method(engine, newMeta("m_body_" + tname), ct);
+            KeyList base = *mbody->getParameters();
+            if (base.size() != vs.size()) {
+                goalUnsupported("exists: parametros del metodo no casan", f);
+                return false;
+            }
+            Scope esc;
+            for (size_t i = 0; i < vs.size(); i++)
+                esc.vars[vs[i].name] = base[i];
+            vector<GoalPart> bodyParts;
+            if (!compileExistsBody(f.kids[2], &esc, chain, &bodyParts))
+                return false;
+            if (bodyParts.empty()) {
+                goalUnsupported("exists con cuerpo vacio", f);
+                return false;
+            }
+            TaskNetwork * tnw = goalNetwork(bodyParts, false);
+            Goal * pre = 0;
+            vector<pkey> noLocals;
+            set<int> noSkip;
+            addTypeGuards(&pre, tnw, noLocals, noSkip);
+            mbody->setPrecondition(pre);
+            mbody->setTaskNetwork(tnw);
+            ct->addMethod(mbody);
+            dom->addTask(ct);
+            achieverName[tid] = tname;
+            // the header of the exists in its parent network carries a fresh
+            // variable per quantified variable: the method guards bind them
+            vector<pkey> hparams;
+            for (size_t i = 0; i < vs.size(); i++) {
+                ostringstream hn;
+                hn << "?ew" << goalSynthCounter++ << "_" << i;
+                pkey hv = makeVar(hn.str());
+                const vector<Type *> * ts = tt->getVariable(ctParams[i])->getTypes();
+                if (ts && !ts->empty()) {
+                    vector<Type *> copy = *ts;
+                    setTypes(hv, copy);
+                }
+                hparams.push_back(hv);
+            }
+            out->push_back(GoalPart(tid, hparams));
+            return true;
+        }
+        if (h == "not") {
+            if (f.kids.size() != 2 || !f.kids[1].list) {
+                goalUnsupported("not mal formado", f);
+                return false;
+            }
+            const Node & c = f.kids[1];
+            if (c.kids.empty() || c.kids[0].list) {
+                goalUnsupported("not de una formula", f);
+                return false;
+            }
+            string ch = head(c);
+            if (ch == "not" || ch == "and" || ch == "or" || ch == "exists" ||
+                ch == "forall" || ch == "imply") {
+                goalUnsupported("not de una formula booleana no soportado", f);
+                return false;
+            }
+            if (ch == "=" || ch == "!=" || ch == "<>" || ch == "<" || ch == "<=" ||
+                ch == ">" || ch == ">=") {
+                if (ch != "=" || c.kids.size() != 3 || !isSimpleTerm(c.kids[1]) ||
+                    !isSimpleTerm(c.kids[2]) || isNumber(c.kids[1]) ||
+                    isNumber(c.kids[2])) {
+                    goalUnsupported("comparacion numerica no soportada", f);
+                    return false;
+                }
+            }
+            else {
+                ldictionaryit pit = SearchDictionary(&dom->ldictionary, ch.c_str());
+                if (pit == dom->ldictionary.end()) {
+                    diag->error("predicado no declarado en el :goal: `" + ch + "'");
+                    return false;
+                }
+                for (size_t a = 1; a < c.kids.size(); a++) {
+                    if (!isSimpleTerm(c.kids[a])) {
+                        goalUnsupported("literal negado no soportado", f);
+                        return false;
+                    }
+                }
+            }
+            int tid = makeCheckTask(f);
+            if (tid < 0)
+                return false;
+            out->push_back(GoalPart(tid, vector<pkey>(), true));
+            return true;
+        }
+        if (h == "=" || h == "!=" || h == "<>" || h == "<" || h == "<=" ||
+            h == ">" || h == ">=") {
+            if (h != "=" || f.kids.size() != 3 || !isSimpleTerm(f.kids[1]) ||
+                !isSimpleTerm(f.kids[2]) || isNumber(f.kids[1]) || isNumber(f.kids[2])) {
+                goalUnsupported("comparacion numerica no soportada", f);
+                return false;
+            }
+            int tid = makeCheckTask(f);
+            if (tid < 0)
+                return false;
+            out->push_back(GoalPart(tid, vector<pkey>(), true));
+            return true;
+        }
+        if (h == "same") {
+            int tid = makeCheckTask(f);
+            if (tid < 0)
+                return false;
+            out->push_back(GoalPart(tid, vector<pkey>(), true));
+            return true;
+        }
+        if (h == "forall" || h == "imply") {
+            goalUnsupported(h + " no soportado", f);
+            return false;
+        }
+        // a positive ground atom
+        ldictionaryit pit = SearchDictionary(&dom->ldictionary, h.c_str());
+        if (pit == dom->ldictionary.end()) {
+            diag->error("predicado no declarado en el :goal: `" + h + "'");
+            return false;
+        }
+        for (size_t a = 1; a < f.kids.size(); a++) {
+            if (!isSimpleTerm(f.kids[a])) {
+                goalUnsupported("atomo con variable libre o termino compuesto", f);
+                return false;
+            }
+        }
+        int tid = achieverFor(f, chain, 0);
+        if (tid < 0) {
+            diag->error("no se pudo compilar el objetivo " + sexp::dump(f));
+            return false;
+        }
+        out->push_back(GoalPart(tid));
+        return true;
+    }
+
+    /// Compiles the whole `:goal` into a task network. Plain positive
+    /// conjunctive goals keep the historical parallel network and task names;
+    /// the richer language is compiled to the synthetic tasks above and chained
+    /// when it has checks. Any part outside the language is an error.
     TaskNetwork * compileGoal(const Node & goalNode) {
+        int errorsBefore = diag->errors;
         vector<Node> lits;
         flattenLiterals(goalNode, &lits);
         if (lits.empty()) {
             diag->error("el :goal no contiene literales planificables");
             return 0;
         }
-        TaskNetwork * net = new TaskNetwork(engine);
-        vector<int> heads;
+        bool plain = true;
+        for (size_t i = 0; i < lits.size(); i++)
+            if (!isPositiveAtom(lits[i])) {
+                plain = false;
+                break;
+            }
+        if (plain) {
+            TaskNetwork * net = new TaskNetwork(engine);
+            vector<int> heads;
+            set<string> chain;
+            for (size_t i = 0; i < lits.size(); i++) {
+                const Node & lit = lits[i];
+                int tid = achieverFor(lit, &chain, 0);
+                if (tid < 0) {
+                    diag->error("no se pudo compilar el objetivo " + sexp::dump(lit));
+                    continue;
+                }
+                heads.push_back(net->addTask(
+                    new TaskHeader(engine, tid, newMetaTH(achieverName.count(tid)
+                                                         ? achieverName[tid] : "goal"))));
+            }
+            if (heads.empty()) {
+                delete net;
+                return 0;
+            }
+            net->fixTaskNetwork();
+            return net;
+        }
+        goalNeedsOrder = formulaHasCheck(goalNode);
+        vector<GoalPart> parts;
         set<string> chain;
-        int skipped = 0;
-        for (size_t i = 0; i < lits.size(); i++) {
-            const Node & lit = lits[i];
-            if (!isPositiveAtom(lit)) {
-                diag->warning("parte del :goal no compilable a tareas, se omite: " +
-                              sexp::dump(lit));
-                skipped++;
-                continue;
-            }
-            int tid = achieverFor(lit, &chain, 0);
-            if (tid < 0) {
-                diag->error("no se pudo compilar el objetivo " + sexp::dump(lit));
-                skipped++;
-                continue;
-            }
-            heads.push_back(net->addTask(
-                new TaskHeader(engine, tid, newMetaTH(achieverName.count(tid) ? achieverName[tid]
-                                                                     : "goal"))));
-        }
-        if (heads.empty()) {
-            delete net;
+        if (!compileFormula(goalNode, &chain, &parts))
             return 0;
-        }
-        net->fixTaskNetwork();
-        return net;
+        if (parts.empty() || diag->errors > errorsBefore)
+            return 0;
+        return goalNetwork(parts, goalNeedsOrder);
     }
 
     void ensureSamePredicate() {

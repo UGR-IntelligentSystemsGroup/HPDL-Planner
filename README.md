@@ -147,7 +147,7 @@ fills `Domain`/`Problem`; nothing in the core changes.
 | `:subtasks` + `:ordering` | partial-order network (`link` for each `<`) |
 | `:subtasks` with no ordering | parallel network |
 | `(:htn :tasks ...)` in the problem | goal task network |
-| `(:goal (and ...))` in the problem | compiled task network (see below) |
+| `(:goal ...)` in the problem | compiled task network (see below) |
 | object typing | real engine types, not flattened |
 | method with no subtasks (`:ordered-subtasks (and)`) | empty action `noop-empty` (inline; the `-t` tree prints it as `:inline`) |
 | `:when cond effect` in an action's `:effect` | the engine's `WhenEffect` (the condition is a goal in the action scope, the body another effect) |
@@ -186,21 +186,40 @@ If the problem carries `(:goal ...)` instead of `(:htn ...)`, the frontend **com
 into a task network** by regression, which is the only thing the engine knows how to
 plan:
 
-- for each literal of the goal, `__goal_<k>_<predicate>` is created;
-- each task has an `already` method (its precondition is the literal itself, empty
-  network) and one method per action that produces that literal;
-- an action's method requires as **subtasks** its positive preconditions (which are
-  compiled the same way, recursively) and then the action;
-- negative preconditions cannot be "achieved": they remain as a condition.
+- for each ground positive atom, `__goal_<k>_<predicate>` is created; each such task
+  has an `already` method (its precondition is the atom itself, empty network) and one
+  method per action that produces that literal, requiring as **subtasks** the positive
+  preconditions of the action (compiled the same way, recursively) and then the action;
+- `(or a b ...)` (any arity, nested): `__goal_or_<k>` with **one method per disjunct**
+  (empty precondition, subtasks = that disjunct's network, parallel when it is a
+  conjunction);
+- `(exists (?x - T) (p ?x))` (a positive conjunction of atoms whose terms are the
+  quantified variables or constants): `__goal_exists_<k>` with one typed parameter per
+  quantified variable; its method regresses the body through synthetic
+  `__goal_v<k>_<pred>` achiever tasks whose parameters are variables (the witness), so
+  the quantifier binds it and the action is applied to it;
+- `(not (atom))`, `(= a b)`, `(not (= a b))` (and `(same a b)`): **checks**, not
+  achievements: `__goal_chk_<k>` with one method whose precondition is the literal
+  (built through `Builder::goal`, so `=` becomes `same`) and an empty (`noop-empty`,
+  inline) network.
 
-A `chain` of literals in progress cuts cycles and recursion is bounded to 6 levels
-(what cannot be compiled is left as a normal condition). Only **conjunctions of positive
-literals with constant arguments** are compiled: `not`, `or`, `forall`, `exists` and
-`imply` are skipped with a warning.
+Plain positive conjunctive goals keep the historical parallel network and names
+(`__goal_<k>_<pred>`). A goal with checks is compiled to a **chain**: achievers first,
+checks last, every step linked to the next. This relies on the engine expanding in
+network order: a task is only pushed to the agenda once its predecessors are expanded
+(`TaskNetwork::replaceTN` / `replacePrimitive` add only the successors of the replaced
+task, and `dfssearch` removes a task that has predecessors in the agenda), so the checks
+are evaluated on the final state. `not`/`=` inside an `or` is rejected (no sound
+encoding); anything else outside the list above (`forall`, `imply`, numeric comparisons,
+unknown predicates, a negated or compound formula, free variables) is an **error**
+(`parte del :goal no compilable a tareas (...)`), never a silently dropped part. A
+`chain` of literals in progress cuts cycles and recursion is bounded to 6 levels (what
+cannot be compiled is left as a normal condition).
 
 The compilation needs the action preconditions, so it is **only available with domains
 read in HDDL**; with an HPDL domain an error is emitted explaining that there the goal
-is written with `(:tasks-goal ...)`.
+is written with `(:tasks-goal ...)`. `:htn` and `:goal` together keeps the current
+behaviour: the `:htn` is planned and a warning notes that the `:goal` is ignored.
 
 ```bash
 # domain and problem in classic PDDL/HDDL: only :goal, no :htn

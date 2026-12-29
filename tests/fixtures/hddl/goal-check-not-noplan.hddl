@@ -1,0 +1,8 @@
+; (p o1) forces q too (a-pq); the check (not (q o1)) then fails
+; because it is evaluated after the achiever. A compiler that dropped the
+; not would accept (a-pq o1).
+(define (problem goal-check-not-noplan)
+  (:domain goal-check-hddl)
+  (:objects o1 - thing)
+  (:init (ok o1))
+  (:goal (and (p o1) (not (q o1)))))

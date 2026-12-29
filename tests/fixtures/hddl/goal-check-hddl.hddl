@@ -1,0 +1,21 @@
+; p is only achievable together with q (a-pq); a-r achieves r alone.
+; Used to prove the negation/equality checks run after the achievers.
+(define (domain goal-check-hddl)
+  (:requirements :strips :typing :hierarchy :negative-preconditions :equality)
+  (:types thing - object)
+  (:predicates
+    (ok ?x - thing)
+    (p ?x - thing)
+    (q ?x - thing)
+    (r ?x - thing))
+
+  (:action a-pq
+    :parameters (?x - thing)
+    :precondition (ok ?x)
+    :effect (and (p ?x) (q ?x)))
+
+  (:action a-r
+    :parameters (?x - thing)
+    :precondition (ok ?x)
+    :effect (r ?x))
+)

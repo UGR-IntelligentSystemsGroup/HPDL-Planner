@@ -55,9 +55,13 @@ uses**. Typing is native (no flattened `type_member_*` predicates needed).
   `(hddl_root)`. The `:htn :parameters` are the locals of that method (type
   guards included), so `C` and the network resolve their variables in the same
   scope.
-- `(:goal (and ...))` → compiled by regression into a task network
-  (`__goal_<k>_<pred>` tasks with `already` and per-action methods); requires the
-  domain to have been read as HDDL (it needs action preconditions).
+- `(:goal ...)` → compiled by regression into a task network: `__goal_<k>_<pred>` for
+  ground positive atoms, `__goal_or_<k>` (one method per disjunct) for `or`,
+  `__goal_exists_<k>` (typed parameters, variable achievers `__goal_v<k>_<pred>` for the
+  witness) for `exists`, and `__goal_chk_<k>` check tasks (precondition only, empty
+  network) for `not` and object equality. Plain positive goals keep the parallel
+  network; a goal with checks is chained achievers-then-checks. Requires the domain to
+  have been read as HDDL (it needs action preconditions).
 - Two engine requirements injected, not syntax: `(type_member_<type> ?v)` guards
   at the start of the precondition (plus their `:init` facts) and
   `(= ?a ?b)` → `(same ?a ?b)`.
@@ -68,9 +72,8 @@ A constraint (of a method or of the problem's `:htn`) whose form is outside the
 boolean condition language — a conditional effect `when ...`, a numeric
 function, an undeclared predicate, a malformed node — is dropped with
 `restriccion no soportada, se omite: <dump>`. Also: an `:ordering` relation with
-an unknown form, `:forall` in `:goal`, and any part of the `:goal` that is not
-compilable. `:when`/`:forall` effects used without declaring
-`:conditional-effects` warn once per kind (`uso de :when sin declarar
+conditional effects `:when` in an `:action`. `:when`/`:forall` effects used without
+declaring `:conditional-effects` warn once per kind (`uso de :when sin declarar
 :conditional-effects`, `uso de :forall en efecto sin declarar
 :conditional-effects`) instead of being rejected.
 
@@ -91,6 +94,15 @@ A method carrying `:ordered-subtasks` (or `:ordered-tasks`) **and**
 :subtasks a la vez`): HDDL makes them alternatives and preferring the ordered
 section would plan a network the file does not describe. No `.hddl` of the
 PDDLDomains catalog (1438 files) mixes both forms.
+
+## Errors in the `:goal`
+
+A part of the `:goal` outside the compiled language is an **error**, not a
+warning: `parte del :goal no compilable a tareas (<reason>): <dump>` (the
+supported language: positive atoms, `or`, `exists` over a positive
+conjunction, `not` of an atom, object equality). The old
+`parte del :goal no compilable a tareas, se omite: <dump>` warning is gone, so
+no goal section is silently weakened.
 
 ## Adding here
 

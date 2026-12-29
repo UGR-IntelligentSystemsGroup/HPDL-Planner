@@ -1,0 +1,7 @@
+; (p o1) via a-pq and (not (r o1)): q turns true but the checked
+; literal r stays false, so the goal is met.
+(define (problem goal-check-not-1)
+  (:domain goal-check-hddl)
+  (:objects o1 - thing)
+  (:init (ok o1))
+  (:goal (and (p o1) (not (r o1)))))
