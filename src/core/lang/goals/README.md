@@ -31,6 +31,27 @@ precondition, an axiom body or a problem goal.
 - Goals compose: a `Goal` returns a `UnifierTable`; containers combine the
   tables of their children.
 - `Goal` objects are session objects: construct them with the `Engine *`.
+- **Polarity.** A goal has its own `polarity` sign and `getUnifiers` receives the
+  `inheritPolarity` of its parent; the effective sign is affirmed when both
+  agree (an even number of `not`s). The polarity is copied on `clone()` and
+  printed (`(not ...)`) and exported (`polarity="negated"`) by `print`/`toxml`.
+  The negated forms are the logical negation, not a negation of each child:
+  - `AndGoal` negated, `(not (and a b))` = `(or (not a) (not b))`: the children
+    are evaluated as written and the negation holds when the conjunction has no
+    unifier from the context (it returns one unifier, a copy of the context, and
+    leaves no bindings behind, like `OrGoal` negated).
+  - `OrGoal` negated, `(not (or a b))` = `(and (not a) (not b))`: every child
+    must fail; one context unifier.
+  - `ExistsGoal` negated, `(not (exists (?x) body))` = `(forall (?x) (not body))`:
+    holds when no binding of the quantified variable satisfies the body; one
+    context unifier (the same shape `ForallGoal` uses for its negated branch).
+  - `ForallGoal` negated: holds when some binding of the variable is a
+    counterexample; one context unifier.
+  - `ImplyGoal` negated, `(not (imply a b))` = `(and a (not b))`: the antecedent
+    must hold and the consequent fail under the same bindings; one context
+    unifier.
+  - `LiteralGoal` negated does not unify with any positive state literal (and
+    leaves the negated causal link when a negated literal is found).
 
 ## Adding a goal kind
 

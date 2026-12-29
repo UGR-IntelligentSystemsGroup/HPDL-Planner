@@ -66,14 +66,11 @@ UnifierTable * AndGoal::getUnifiers(const State * state, const Unifier * context
     UnifierTable * ret;
     UnifierTable * aux = new UnifierTable();
     UnifierTable * ret2;
-    
+
     bool pol = true;
-    // determinar si el predicado est� negado
+    // determine whether the conjunction is negated
     if((!getPolarity() || !inheritPolarity) && (!(!getPolarity() && !inheritPolarity)))
         pol = false;
-
-    if(context)
-        aux->addUnifier(context->clone());
 
     pair<unsigned int, unsigned int>  p;
     if(time) {
@@ -82,10 +79,16 @@ UnifierTable * AndGoal::getUnifiers(const State * state, const Unifier * context
 	protection = &p;
     }
 
+    if(context)
+        aux->addUnifier(context->clone());
+
+    // build the conjunction as written: the children are evaluated with their
+    // own polarity (inheritPolarity = true), the negation of the whole is
+    // applied afterwards (see below)
     for(goalcit i = getBegin(); i != getEnd(); i++) {
         ret = new UnifierTable();
         for(unifiercit j = aux->getUnifierBegin(); j != aux->getUnifierEnd(); j++) {
-            ret2 = (*i)->getUnifiers(state,*j,pol,protection);
+            ret2 = (*i)->getUnifiers(state,*j,true,protection);
             if(ret2 != 0){
                 ret->addUnifiers(ret2);
                 delete ret2;
@@ -93,7 +96,7 @@ UnifierTable * AndGoal::getUnifiers(const State * state, const Unifier * context
         }
         if(aux->isEmpty()) {
             if(i == getBegin()) {
-                ret2 = (*i)->getUnifiers(state,0,pol,protection);
+                ret2 = (*i)->getUnifiers(state,0,true,protection);
                 if(ret2 != 0){
                     ret->addUnifiers(ret2);
                     delete ret2;
@@ -101,15 +104,33 @@ UnifierTable * AndGoal::getUnifiers(const State * state, const Unifier * context
             }
             else {
                 delete aux;
-                return ret;
+                aux = ret;
+                ret = 0;
+                break;
             }
         }
         delete aux;
         aux = ret;
         ret = 0;
-
     }
-    return aux;
+
+    if(pol)
+        return aux;
+
+    // Negated conjunction: (not (and a b)) is (or (not a) (not b)), i.e. the
+    // negation holds when the conjunction has no unifier from this context.
+    // Like the other negated goals (or, forall) it leaves no bindings behind:
+    // one unifier, a copy of the context (a fresh one when there is none).
+    bool holds = aux->isEmpty();
+    delete aux;
+    if(!holds)
+        return 0;
+    UnifierTable * neg = new UnifierTable();
+    if(context)
+        neg->addUnifier(context->clone());
+    else
+        neg->addUnifier(new Unifier(engine));
+    return neg;
 }
 
 pkey AndGoal::getTermId(const char * name) const
