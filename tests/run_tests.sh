@@ -373,6 +373,20 @@ t_hddl_both_subtasks_error() {
         "$out" "metodo m: :ordered-subtasks y :subtasks a la vez"
     lack "hddl: el metodo con las dos formas no planifica" "$out" ":action "
 }
+t_hddl_inline_tree() {
+    # A method without subtasks is filled with the inline action `noop-empty`:
+    # `-t` prints it as `:inline` (in the method network and in the task list)
+    # like the HPDL frontend's inlines, not as a subtask, so a converter does
+    # not count an action that is not in the plan. The plan does not change.
+    local out got
+    out="$(run -t -d "$FIX_HDDL/empty-method-hddl.hddl" -p "$FIX_HDDL/empty-method-hddl-problem.hddl")"
+    has "hddl: la red de un metodo vacio imprime (:inline ())" "$out" "(:inline ())"
+    has "hddl: la lista de tareas imprime la accion inline como (:inline)" \
+        "$out" ":action (:inline)"
+    lack "hddl: noop-empty ya no aparece en el arbol" "$out" "noop-empty"
+    got="$(plan -d "$FIX_HDDL/empty-method-hddl.hddl" -p "$FIX_HDDL/empty-method-hddl-problem.hddl")"
+    eq "hddl: la accion inline no aparece en el plan" "$got" "$(cat "$EXP/empty-method-hddl.plan")"
+}
 t_plan_hddl_head_const() {
     # (:task (t c1)): the method parameter is the task parameter and the plan
     # applies the action to the constant.
@@ -795,6 +809,7 @@ hddl_ordering_bad_shape_warns hddl_constraint_boolean hddl_htn_constraints hddl_
 boolean_negation_engine
 plan_hddl_when_effect hddl_when_effect_without_requirement plan_hddl_forall_effect hddl_nested_effects
 hddl_method_effect_warns hddl_unknown_fields_warn hddl_both_subtasks_error
+hddl_inline_tree
 plan_hddl_head_const lack_hddl_head_const plan_hddl_narrow_sort lack_hddl_narrow_sort
 plan_iteracion ciclo_sin_avance parse_hddl plan_bloques determinismo rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
 salida_texto salida_xml salida_xml_temporal salida_json arbol arbol_hddl format_output format_output_repeat format_output_order

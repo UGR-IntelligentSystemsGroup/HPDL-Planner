@@ -309,6 +309,15 @@ actions) and `ipc-2020-htn-partial-order/barman-bdi/p01`, where the native
 frontend prints `###` with an empty plan while the `hpdl` track finds an
 18-action plan (a native-frontend finding).
 
+Note on the tree printer (after the table above was measured): the empty-method
+filler is an inline action, and the `-t` tree now prints it as `:inline` —
+`(:inline ())` in the method network and `[n] <i> :action (:inline)` in the
+task list, byte for byte the lines the HPDL frontend prints for its inlines —
+so `pddldomains translate plan --from siadex` accepts it (`error: the plan has
+0 actions and the tree 1` on the old printer, a valid plan on the new one).
+Those `hddl-native` `parse-error` rows with a plan are converter-side only and
+disappear on a rerun of the battery; the numbers of the table predate the fix.
+
 Native plans (or errors) that look like SIADEX findings rather than converter
 limitations: 5 native plans are `ipc_valid=invalid` on the original HDDL
 (`blocksworld-gtohp/p01`, `hiking/p01`, `monroe-fully-observable/p19`,

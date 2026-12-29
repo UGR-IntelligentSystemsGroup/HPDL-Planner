@@ -328,6 +328,13 @@ void PrimitiveTask::toxml(XmlWriter * writer, bool complete) const
 
 void PrimitiveTask::printHead(ostream * os) const
 {
+    if (isInline()) {
+        // an inline primitive has no name in the plan: it is printed as the
+        // `:inline` pseudo-action of the HPDL frontend, whatever the frontend
+        // called it (`noop-empty` in HDDL)
+        *os << ":action (:inline)" << endl;
+        return;
+    }
     *os << ":action (" << getName();
     for_each(parameters.begin(),parameters.end(), PrintKey(os, engine));
     *os << ")" << endl;

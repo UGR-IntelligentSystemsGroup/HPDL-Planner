@@ -121,6 +121,7 @@ if(HPDL_BUILD_TESTS)
     hddl_constraint_unsupported_warns boolean_negation_engine
     plan_hddl_when_effect hddl_when_effect_without_requirement plan_hddl_forall_effect hddl_nested_effects
     hddl_method_effect_warns hddl_unknown_fields_warn hddl_both_subtasks_error
+    hddl_inline_tree
     plan_hddl_head_const lack_hddl_head_const plan_hddl_narrow_sort lack_hddl_narrow_sort
     rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
     salida_texto salida_xml salida_xml_temporal salida_json arbol arbol_hddl

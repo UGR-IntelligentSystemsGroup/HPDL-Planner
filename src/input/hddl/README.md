@@ -18,7 +18,10 @@ uses**. Typing is native (no flattened `type_member_*` predicates needed).
 - `(:task t :parameters ...)` + root `(:method ...)` → `CompoundTask` + `Method`s;
   `:ordered-subtasks` → sequential network, `:subtasks` + `:ordering` → partial
   order (`(< id1 id2)` and `(id1 < id2)` are both read), `:subtasks` without order
-  → parallel; method without subtasks → empty inline `noop-empty` action.
+  → parallel; method without subtasks → empty inline `noop-empty` action (the
+  `-t` tree prints it as `:inline`, the same lines the HPDL frontend prints for
+  its inlines: `(:inline ())` in the method network and `:action (:inline)` in
+  the task list).
 - A method's `:constraints` are one more conjunct of the method precondition, after
   its own precondition (where `pandaPIparser` writes them). The constraint
   language is the whole **boolean** goal description: `and`, `or`, `not` of

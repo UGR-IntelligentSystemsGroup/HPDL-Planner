@@ -149,7 +149,7 @@ fills `Domain`/`Problem`; nothing in the core changes.
 | `(:htn :tasks ...)` in the problem | goal task network |
 | `(:goal (and ...))` in the problem | compiled task network (see below) |
 | object typing | real engine types, not flattened |
-| method with no subtasks (`:ordered-subtasks (and)`) | empty action `noop-empty` (inline) |
+| method with no subtasks (`:ordered-subtasks (and)`) | empty action `noop-empty` (inline; the `-t` tree prints it as `:inline`) |
 | `:when cond effect` in an action's `:effect` | the engine's `WhenEffect` (the condition is a goal in the action scope, the body another effect) |
 | `:forall (?v - T) effect` in an action's `:effect` | the engine's `ForallEffect` (the quantified variables with their types) |
 

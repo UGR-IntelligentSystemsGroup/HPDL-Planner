@@ -1,0 +1,27 @@
+; A method without subtasks is filled with the inline action `noop-empty`
+; (the engine does not expand an empty network). It does nothing in the plan
+; and the `-t` tree must print it as `:inline`, the way the HPDL frontend
+; prints its inlines, not as an ordinary subtask or action.
+(define (domain empty-method)
+  (:requirements :typing :hierarchy)
+  (:types thing - object)
+  (:predicates (p ?x - thing) (done ?x - thing))
+
+  (:task t :parameters (?x - thing))
+  (:task u :parameters (?x - thing))
+
+  (:method m-t :parameters (?x - thing)
+    :task (t ?x)
+    :precondition (p ?x)
+    :ordered-subtasks (and))
+
+  (:method m-u :parameters (?x - thing)
+    :task (u ?x)
+    :precondition (p ?x)
+    :ordered-subtasks (and
+      (s1 (a ?x))))
+
+  (:action a
+    :parameters (?x - thing)
+    :precondition (p ?x)
+    :effect (and (done ?x))))
