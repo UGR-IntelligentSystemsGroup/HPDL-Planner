@@ -1,0 +1,7 @@
+; Same domain with the task on o3: (p o3) does not hold, so the :when inside
+; the :forall must not assert (q o3) and there is no plan.
+(define (problem nested-effect-hddl-2)
+  (:domain nested-effect)
+  (:objects o1 o2 o3 - thing)
+  (:init (p o1) (p o2))
+  (:htn :tasks (and (t o1 o3))))

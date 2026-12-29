@@ -29,6 +29,18 @@ uses**. Typing is native (no flattened `type_member_*` predicates needed).
   goal). `(typeof ?v - T)` is the only HDDL-specific form: it becomes the
   `(type_member_<T> ?v)` literal (negated when the constraint is), in any
   position of the formula.
+- `:when` and `:forall` effects of an action are the engine's `WhenEffect` and
+  `ForallEffect`. `Builder::effect` recurses: the condition of a `:when` is a goal
+  built with `Builder::goal` in the action's variable scope and its body is another
+  effect (`and` of literals included); a `:forall` adds its typed variables to the
+  `ForallEffect` (the same `quantifiedVariables` helper the `forall`/`exists` goals
+  use) and builds the body effect. Both nestings are built: `:when` inside `:forall`
+  (which the HPDL grammar accepts too) and `:forall` inside `:when` (which the HPDL
+  grammar does **not** accept: its `cond_effect` only admits literal effects, so that
+  nesting only comes from HDDL). HDDL corpora often omit `:conditional-effects` from
+  `:requirements`: the file is not rejected, the effects are built and one warning per
+  kind is printed (`uso de :when sin declarar :conditional-effects`,
+  `uso de :forall en efecto sin declarar :conditional-effects`).
 - A constant in the `:task` head, `(:task (t c))`, adds `(same ?atParam c)` to the
   method precondition and binds the matching method parameter to the task parameter;
   a method parameter whose sort is narrower than the task parameter's adds a
@@ -53,8 +65,11 @@ A constraint (of a method or of the problem's `:htn`) whose form is outside the
 boolean condition language — a conditional effect `when ...`, a numeric
 function, an undeclared predicate, a malformed node — is dropped with
 `restriccion no soportada, se omite: <dump>`. Also: an `:ordering` relation with
-an unknown form, conditional effects `:when` in an `:action`, `:forall` in
-`:goal`, and any part of the `:goal` that is not compilable.
+an unknown form, `:forall` in `:goal`, and any part of the `:goal` that is not
+compilable. `:when`/`:forall` effects used without declaring
+`:conditional-effects` warn once per kind (`uso de :when sin declarar
+:conditional-effects`, `uso de :forall en efecto sin declarar
+:conditional-effects`) instead of being rejected.
 
 ## Adding here
 

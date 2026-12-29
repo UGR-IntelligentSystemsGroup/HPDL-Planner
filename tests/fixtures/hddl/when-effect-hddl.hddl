@@ -1,0 +1,26 @@
+; HDDL conditional effect (:when): the condition is a goal in the action
+; scope and the body is another effect. It must plan the same as its HPDL
+; twin (tests/fixtures/hpdl/when-effect.hpdl); before the frontend built
+; the WhenEffect it warned, dropped the effect and ended in Empty stack.
+(define (domain when-effect)
+  (:requirements :typing :hierarchy :conditional-effects)
+  (:types thing - object)
+  (:predicates (p ?x - thing) (q ?x - thing) (ok ?x - thing))
+
+  (:task t :parameters (?x - thing))
+
+  (:method m :parameters (?x - thing)
+    :task (t ?x)
+    :ordered-subtasks (and
+      (s1 (a ?x))
+      (s2 (b ?x))))
+
+  (:action a
+    :parameters (?x - thing)
+    :precondition (p ?x)
+    :effect (when (p ?x) (q ?x)))
+
+  (:action b
+    :parameters (?x - thing)
+    :precondition (q ?x)
+    :effect (and (ok ?x))))

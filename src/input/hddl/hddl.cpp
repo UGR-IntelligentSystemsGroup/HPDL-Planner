@@ -20,6 +20,7 @@
 
 #include "core/common/constants.hh"
 #include "core/common/constantsymbol.hh"
+#include "core/common/parameterContainer.hh"
 #include "core/common/termTable.hh"
 #include "core/common/type.hh"
 #include "core/common/variablesymbol.hh"
@@ -35,6 +36,7 @@
 #include "core/lang/effects/andEffect.hh"
 #include "core/lang/effects/literaleffect.hh"
 #include "core/lang/effects/foralleffect.hh"
+#include "core/lang/effects/wheneffect.hh"
 #include "core/lang/fluentConstant.hh"
 #include "core/lang/fluentNumber.hh"
 #include "core/lang/fluentVar.hh"
@@ -218,9 +220,15 @@ public:
     map<string, int> achieverCache;
     /// name of each `__goal_*` task (the TaskHeader needs it as meta)
     map<int, string> achieverName;
+    /// the domain declares :conditional-effects (only used to warn otherwise)
+    bool conditionalEffects;
+    /// one warning per domain when :when/:forall effects use it undeclared
+    bool warnedWhen;
+    bool warnedForall;
 
     Builder(Engine * e, Domain * d, Problem * p, Diagnostics * g, int fid)
-        : engine(e), dom(d), prob(p), diag(g), fileid(fid), sameId(-1), noopId(-1) {
+        : engine(e), dom(d), prob(p), diag(g), fileid(fid), sameId(-1), noopId(-1),
+          conditionalEffects(false), warnedWhen(false), warnedForall(false) {
         tt = e->getTermTable();
     }
 
@@ -334,6 +342,28 @@ public:
 
     // --- goals ------------------------------------------------------------
     Goal * goal(const Node & n, Scope * sc);
+
+    /**
+     * Adds the typed variables of a `(?x ?y - type ...)` list to a quantifier
+     * (`ParameterContainer`: a ForallGoal, an ExistsGoal or a ForallEffect)
+     * and binds them in the scope, so the body resolves them. It is what the
+     * HPDL grammar does with `variable_typed_list`.
+     */
+    void quantifiedVariables(const Node & varList, Scope * sc, ParameterContainer * pc) {
+        vector<TypedItem> vs = typedPairs(varList.kids, 0);
+        for (size_t i = 0; i < vs.size(); i++) {
+            pkey v = makeVar(vs[i].name);
+            sc->vars[vs[i].name] = v;
+            pc->addParameter(v);
+            if (!vs[i].type.empty() && sexp::lower(vs[i].type) != "object") {
+                vector<Type *> ts;
+                Type * t = dom->getModificableType(vs[i].type.c_str());
+                if (t)
+                    ts.push_back(t);
+                setTypes(v, ts);
+            }
+        }
+    }
 
     Goal * literalGoal(const Node & n, Scope * sc, bool polarity) {
         if (n.kids.empty())
@@ -1067,8 +1097,37 @@ public:
             return ae;
         }
         if (h == "when") {
-            diag->warning("efecto condicional (:when) omitido: no soportado por el frontend HDDL");
-            return 0;
+            if (!conditionalEffects && !warnedWhen) {
+                warnedWhen = true;
+                diag->warning("uso de :when sin declarar :conditional-effects");
+            }
+            if (n.kids.size() != 3)
+                return 0;
+            // the condition is a goal in the action/method variable scope (the
+            // same one the precondition uses); the body is another effect
+            Goal * cond = goal(n.kids[1], sc);
+            Effect * body = effect(n.kids[2], sc);
+            if (!cond || !body)
+                return 0;
+            return new WhenEffect(engine, cond, body);
+        }
+        if (h == "forall") {
+            if (!conditionalEffects && !warnedForall) {
+                warnedForall = true;
+                diag->warning("uso de :forall en efecto sin declarar :conditional-effects");
+            }
+            if (n.kids.size() != 3 || !n.kids[1].list)
+                return 0;
+            // the quantified variables live in the body effect only
+            ForallEffect * fe = new ForallEffect(engine);
+            quantifiedVariables(n.kids[1], sc, fe);
+            Effect * body = effect(n.kids[2], sc);
+            if (!body) {
+                delete fe;
+                return 0;
+            }
+            fe->setEffect(body);
+            return fe;
         }
         bool polarity = true;
         const Node * lit = &n;
@@ -1658,37 +1717,13 @@ Goal * Builder::goal(const Node & original, Scope * sc) {
     }
     if (h == "forall" && n.kids.size() == 3) {
         ForallGoal * fg = new ForallGoal(engine);
-        vector<TypedItem> vs = typedPairs(n.kids[1].kids, 0);
-        for (size_t i = 0; i < vs.size(); i++) {
-            pkey v = makeVar(vs[i].name);
-            sc->vars[vs[i].name] = v;
-            fg->addParameter(v);
-            if (!vs[i].type.empty() && sexp::lower(vs[i].type) != "object") {
-                vector<Type *> ts;
-                Type * t = dom->getModificableType(vs[i].type.c_str());
-                if (t)
-                    ts.push_back(t);
-                setTypes(v, ts);
-            }
-        }
+        quantifiedVariables(n.kids[1], sc, fg);
         fg->setGoal(goal(n.kids[2], sc));
         return fg;
     }
     if (h == "exists" && n.kids.size() == 3) {
         ExistsGoal * eg = new ExistsGoal(engine);
-        vector<TypedItem> vs = typedPairs(n.kids[1].kids, 0);
-        for (size_t i = 0; i < vs.size(); i++) {
-            pkey v = makeVar(vs[i].name);
-            sc->vars[vs[i].name] = v;
-            eg->addParameter(v);
-            if (!vs[i].type.empty() && sexp::lower(vs[i].type) != "object") {
-                vector<Type *> ts;
-                Type * t = dom->getModificableType(vs[i].type.c_str());
-                if (t)
-                    ts.push_back(t);
-                setTypes(v, ts);
-            }
-        }
+        quantifiedVariables(n.kids[1], sc, eg);
         eg->setGoal(goal(n.kids[2], sc));
         return eg;
     }
@@ -1821,6 +1856,18 @@ bool loadDomain(const std::string & text, const std::string & origin, Domain * d
     b.buildTypes(findSection(body, ":types"), &typeOrder, &typeParents);
     b.buildConstants(findSection(body, ":constants"));
     b.buildPredicates(findSection(body, ":predicates"), &typeOrder, typeParents);
+    // The requirements are not validated, but :conditional-effects is read to
+    // warn (once per domain) when a :when/:forall effect uses it undeclared.
+    const Node * reqSec = findSection(body, ":requirements");
+    if (reqSec) {
+        for (size_t k = 1; k < reqSec->kids.size(); k++) {
+            if (!reqSec->kids[k].list &&
+                sexp::lower(reqSec->kids[k].atom) == ":conditional-effects") {
+                b.conditionalEffects = true;
+                break;
+            }
+        }
+    }
     b.buildActions(body);
     b.buildTasks(body);
 

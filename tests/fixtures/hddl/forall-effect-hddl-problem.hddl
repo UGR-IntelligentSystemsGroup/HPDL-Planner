@@ -1,0 +1,5 @@
+(define (problem forall-effect-hddl-1)
+  (:domain forall-effect)
+  (:objects o1 o2 - thing)
+  (:init (p o1))
+  (:htn :tasks (and (t o1 o2))))

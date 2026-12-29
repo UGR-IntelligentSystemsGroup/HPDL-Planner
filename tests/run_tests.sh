@@ -276,6 +276,61 @@ t_hddl_constraint_unsupported_warns() {
         "$out" "restriccion no soportada, se omite: (when (done ?x) (ok ?x))"
     has "hddl: la restriccion omitida no impide el plan" "$out" ":action (a o1)"
 }
+t_plan_hddl_when_effect() {
+    # A :when effect of an action is built as the engine's WhenEffect (the
+    # condition is a goal in the action scope, the body another effect). The
+    # HDDL domain and its HPDL twin must give the same plan; the old frontend
+    # warned and dropped the effect (Empty stack).
+    local hddl hpdl
+    hddl="$(plan -d "$FIX_HDDL/when-effect-hddl.hddl" -p "$FIX_HDDL/when-effect-hddl-problem.hddl")"
+    hpdl="$(plan -d "$FIX_HPDL/when-effect.hpdl" -p "$FIX_HPDL/when-effect-problem.hpdl")"
+    eq "hddl: efecto :when, plan" "$hddl" "$(cat "$EXP/when-effect.plan")"
+    eq "hddl: efecto :when coincide con su gemelo HPDL" "$hddl" "$hpdl"
+}
+t_hddl_when_effect_without_requirement() {
+    # Real HDDL corpora often omit :conditional-effects: the effects are built
+    # anyway, one warning per kind (not per occurrence) and the plan is the
+    # same as with the requirement declared.
+    local out fw ff got
+    out="$(run -d "$FIX_HDDL/when-effect-noreq-hddl.hddl" -p "$FIX_HDDL/when-effect-noreq-hddl-problem.hddl")"
+    has "hddl: :when sin :conditional-effects avisa" \
+        "$out" "uso de :when sin declarar :conditional-effects"
+    has "hddl: :forall en efecto sin :conditional-effects avisa" \
+        "$out" "uso de :forall en efecto sin declarar :conditional-effects"
+    fw="$(printf '%s\n' "$out" | grep -c "uso de :when sin declarar" || true)"
+    ff="$(printf '%s\n' "$out" | grep -c "uso de :forall en efecto sin declarar" || true)"
+    eq "hddl: un solo aviso de :when por dominio" "$fw" "1"
+    eq "hddl: un solo aviso de :forall por dominio" "$ff" "1"
+    got="$(printf '%s\n' "$out" | grep -E '^:action ' || true)"
+    eq "hddl: el aviso de :conditional-effects no impide el plan" \
+       "$got" "$(cat "$EXP/when-effect-noreq-hddl.plan")"
+}
+t_plan_hddl_forall_effect() {
+    # A :forall effect quantifies over every constant of its type: the plan
+    # applies b to o2, which only holds if the forall body was applied to the
+    # whole type. HDDL and its HPDL twin must agree.
+    local hddl hpdl
+    hddl="$(plan -d "$FIX_HDDL/forall-effect-hddl.hddl" -p "$FIX_HDDL/forall-effect-hddl-problem.hddl")"
+    hpdl="$(plan -d "$FIX_HPDL/forall-effect.hpdl" -p "$FIX_HPDL/forall-effect-problem.hpdl")"
+    eq "hddl: efecto :forall, plan" "$hddl" "$(cat "$EXP/forall-effect.plan")"
+    eq "hddl: efecto :forall coincide con su gemelo HPDL" "$hddl" "$hpdl"
+}
+t_hddl_nested_effects() {
+    # Both nestings of conditional effects: a :when inside a :forall (which
+    # the HPDL grammar also accepts) and a :forall inside a :when (which the
+    # HPDL grammar does not accept; only the HDDL frontend builds it). The
+    # condition of the :when is checked for every candidate, so the variant
+    # without the precondition fails.
+    local got
+    got="$(plan -d "$FIX_HDDL/nested-effect-hddl.hddl" -p "$FIX_HDDL/nested-effect-hddl-problem.hddl")"
+    eq "hddl: :when dentro de :forall, plan" "$got" "$(cat "$EXP/nested-effect-hddl.plan")"
+    got="$(plan -d "$FIX_HDDL/nested-effect-hddl.hddl" -p "$FIX_HDDL/nested-effect-hddl-noplan.hddl")"
+    lack "hddl: :when dentro de :forall respeta la condicion" "$got" ":action "
+    got="$(plan -d "$FIX_HDDL/when-forall-hddl.hddl" -p "$FIX_HDDL/when-forall-hddl-problem.hddl")"
+    eq "hddl: :forall dentro de :when, plan" "$got" "$(cat "$EXP/when-forall-hddl.plan")"
+    got="$(plan -d "$FIX_HDDL/when-forall-hddl.hddl" -p "$FIX_HDDL/when-forall-hddl-noplan.hddl")"
+    lack "hddl: :forall dentro de :when respeta la condicion" "$got" ":action "
+}
 t_plan_hddl_head_const() {
     # (:task (t c1)): the method parameter is the task parameter and the plan
     # applies the action to the constant.
@@ -696,6 +751,7 @@ hddl_ordering_forms plan_hddl_ordering_single_angle lack_hddl_ordering_single_an
 plan_hddl_ordering_single_prefix lack_hddl_ordering_single_prefix hddl_ordering_problem_single
 hddl_ordering_bad_shape_warns hddl_constraint_boolean hddl_htn_constraints hddl_constraint_unsupported_warns
 boolean_negation_engine
+plan_hddl_when_effect hddl_when_effect_without_requirement plan_hddl_forall_effect hddl_nested_effects
 plan_hddl_head_const lack_hddl_head_const plan_hddl_narrow_sort lack_hddl_narrow_sort
 plan_iteracion ciclo_sin_avance parse_hddl plan_bloques determinismo rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
 salida_texto salida_xml salida_xml_temporal salida_json arbol arbol_hddl format_output format_output_repeat format_output_order

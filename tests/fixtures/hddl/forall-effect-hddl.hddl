@@ -1,0 +1,26 @@
+; HDDL universal effect (:forall): the body applies to every constant of
+; the quantified type. The plan uses o2 for b, which only holds if the forall
+; effect really quantifies over the whole type; the HPDL twin
+; (tests/fixtures/hpdl/forall-effect.hpdl) must give the same plan.
+(define (domain forall-effect)
+  (:requirements :typing :hierarchy :conditional-effects)
+  (:types thing - object)
+  (:predicates (p ?x - thing) (q ?x - thing) (done ?x - thing))
+
+  (:task t :parameters (?x - thing ?y - thing))
+
+  (:method m :parameters (?x - thing ?y - thing)
+    :task (t ?x ?y)
+    :ordered-subtasks (and
+      (s1 (a ?x))
+      (s2 (b ?y))))
+
+  (:action a
+    :parameters (?x - thing)
+    :precondition (p ?x)
+    :effect (forall (?z - thing) (q ?z)))
+
+  (:action b
+    :parameters (?y - thing)
+    :precondition (q ?y)
+    :effect (and (done ?y))))

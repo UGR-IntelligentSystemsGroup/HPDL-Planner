@@ -1,0 +1,5 @@
+(define (problem when-effect-hddl-1)
+  (:domain when-effect)
+  (:objects o1 - thing)
+  (:init (p o1))
+  (:htn :tasks (and (t o1))))

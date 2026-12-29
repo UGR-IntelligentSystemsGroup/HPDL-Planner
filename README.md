@@ -150,6 +150,8 @@ fills `Domain`/`Problem`; nothing in the core changes.
 | `(:goal (and ...))` in the problem | compiled task network (see below) |
 | object typing | real engine types, not flattened |
 | method with no subtasks (`:ordered-subtasks (and)`) | empty action `noop-empty` (inline) |
+| `:when cond effect` in an action's `:effect` | the engine's `WhenEffect` (the condition is a goal in the action scope, the body another effect) |
+| `:forall (?v - T) effect` in an action's `:effect` | the engine's `ForallEffect` (the quantified variables with their types) |
 
 Two things are **not** syntax translation but engine requirements:
 
@@ -161,6 +163,14 @@ Two things are **not** syntax translation but engine requirements:
   constraint.
 - **`same`.** HPDL cannot express equality between objects, so `(= ?a ?b)` becomes
   `(same ?a ?b)` with `(same x x)` in `:init`.
+
+Conditional effects are not translation either: `:when` and `:forall` effects of an
+`:action` become the engine's `WhenEffect` and `ForallEffect`, so they compose inside an
+`and` and with each other (`:when` inside `:forall`, and `:forall` inside `:when` — the
+latter only in HDDL: the HPDL grammar only admits literal effects as the body of a
+`:when`). The requirement is not enforced: real HDDL corpora often omit
+`:conditional-effects`, so the domain is read anyway and one warning per kind is printed
+(`uso de :when sin declarar :conditional-effects`).
 
 Ignored with a warning: `:constraints` (HPDL cannot express them).
 

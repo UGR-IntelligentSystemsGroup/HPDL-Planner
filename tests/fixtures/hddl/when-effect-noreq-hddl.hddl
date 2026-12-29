@@ -1,0 +1,31 @@
+; HDDL conditional effects without declaring :conditional-effects. Real HDDL
+; corpora omit the requirement often: the effects are built anyway, one warning
+; per kind (not per occurrence) is printed and the plan is unchanged.
+(define (domain when-effect-noreq)
+  (:requirements :typing :hierarchy)
+  (:types thing - object)
+  (:predicates (p ?x - thing) (q ?x - thing) (ok ?x - thing))
+
+  (:task t :parameters (?x - thing))
+
+  (:method m :parameters (?x - thing)
+    :task (t ?x)
+    :ordered-subtasks (and
+      (s1 (a ?x))
+      (s2 (b ?x))
+      (s3 (c ?x))))
+
+  (:action a
+    :parameters (?x - thing)
+    :precondition (p ?x)
+    :effect (when (p ?x) (q ?x)))
+
+  (:action b
+    :parameters (?x - thing)
+    :precondition (q ?x)
+    :effect (and (ok ?x) (when (q ?x) (q ?x))))
+
+  (:action c
+    :parameters (?x - thing)
+    :precondition (ok ?x)
+    :effect (forall (?z - thing) (when (q ?z) (q ?z)))))
