@@ -172,7 +172,13 @@ latter only in HDDL: the HPDL grammar only admits literal effects as the body of
 `:conditional-effects`, so the domain is read anyway and one warning per kind is printed
 (`uso de :when sin declarar :conditional-effects`).
 
-Ignored with a warning: `:constraints` (HPDL cannot express them).
+Ignored with a warning: nothing is dropped in silence. Method `:effect` and
+`:causal-links`, fields outside the known set of `:action`/`:method`/`:task`/`:htn`
+and unknown problem sections warn instead of being ignored, and a method that mixes
+`:ordered-subtasks` with `:subtasks`/`:ordering` is an error (HDDL makes them
+alternatives). `:constraints` are **not** ignored: a method's `:constraints` are a
+conjunct of its precondition and the problem's `:htn :constraints` go through the
+synthetic root task `hddl_root`.
 
 ### PDDL `:goal`
 

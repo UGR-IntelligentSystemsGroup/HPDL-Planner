@@ -1,0 +1,9 @@
+; Unknown :htn field and unknown problem section: both warn and are ignored.
+(define (problem unknown-fields-hddl-1)
+  (:domain unknown-fields)
+  (:objects o1 - thing)
+  (:init (p o1))
+  (:htn
+    :tasks (and (t o1))
+    :bogus (x))
+  (:metric total-cost))

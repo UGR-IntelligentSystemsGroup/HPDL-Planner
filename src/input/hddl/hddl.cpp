@@ -176,6 +176,37 @@ string sanitize(const string & t) {
     return r;
 }
 
+/// Known keyword fields of each section: any other one is reported and dropped.
+const set<string> & actionFields() {
+    static const set<string> f = { ":parameters", ":precondition", ":effect" };
+    return f;
+}
+
+const set<string> & methodFields() {
+    static const set<string> f = { ":task",        ":parameters", ":precondition",
+                                   ":constraints", ":subtasks",   ":ordered-subtasks",
+                                   ":ordered-tasks", ":tasks",    ":ordering" };
+    return f;
+}
+
+const set<string> & taskFields() {
+    static const set<string> f = { ":parameters" };
+    return f;
+}
+
+const set<string> & htnFields() {
+    static const set<string> f = { ":parameters",       ":constraints", ":tasks",
+                                   ":subtasks",         ":ordered-subtasks",
+                                   ":ordered-tasks",    ":ordering" };
+    return f;
+}
+
+const set<string> & problemSections() {
+    static const set<string> f = { ":domain", ":requirements", ":objects",
+                                   ":init",   ":htn",          ":goal" };
+    return f;
+}
+
 /// Copy of the tree replacing atoms according to `m`.
 Node renameNode(const Node & n, const map<string, string> & m) {
     if (!n.list) {
@@ -849,6 +880,31 @@ public:
         return g;
     }
 
+    /**
+     * Reports the keyword fields of a section (`key value` pairs from `from`
+     * on) that the frontend does not read. Dropping them silently plans over a
+     * model the planner never saw: a method `:effect` (the SHOP2 pre-effect),
+     * `:causal-links` or a misspelled field.
+     */
+    void warnUnknownFields(const Node & sec, size_t from, const set<string> & known,
+                           const string & where, bool method = false) {
+        for (size_t i = from; i + 1 < sec.kids.size(); i++) {
+            if (!isKeyword(sec.kids[i]))
+                continue;
+            const string & key = sec.kids[i].atom;
+            if (known.count(key))
+                continue;
+            if (key == ":causal-links")
+                diag->warning(where + ": :causal-links no soportado, se omite");
+            else if (method && key == ":effect")
+                diag->warning(where + ": efecto de metodo no soportado, se omite: " +
+                              sexp::dump(sec.kids[i + 1]));
+            else
+                diag->warning(where + ": campo desconocido, se omite: " + key + " " +
+                              sexp::dump(sec.kids[i + 1]));
+        }
+    }
+
     Goal * unsupportedConstraint(const Node & n, const string & where) {
         diag->warning(where + ": restriccion no soportada, se omite: " +
                       sexp::dump(n));
@@ -1465,6 +1521,7 @@ public:
                 const Node & sec = *acts[a];
                 string name = sec.kids.size() > 1 ? sec.kids[1].atom : "";
                 map<string, Node> f = fieldsOf(sec, 2);
+                warnUnknownFields(sec, 2, actionFields(), "accion " + name);
                 int id = nameId(name);
                 PrimitiveTask * task = new PrimitiveTask(engine, id, newMeta(name));
                 Scope sc;
@@ -1512,6 +1569,7 @@ public:
             // a primitive action with the same name is a domain error
             CompoundTask * ct = new CompoundTask(engine, nameId(name), newMeta(name));
             map<string, Node> f = fieldsOf(sec, 2);
+            warnUnknownFields(sec, 2, taskFields(), "tarea " + name);
             vector<string> pnames;
             map<string, Node>::const_iterator pit = f.find(":parameters");
             if (pit != f.end()) {
@@ -1543,6 +1601,25 @@ public:
             const Node & sec = *meths[i];
             string mname = sec.kids.size() > 1 ? sec.kids[1].atom : "";
             map<string, Node> f = fieldsOf(sec, 2);
+            warnUnknownFields(sec, 2, methodFields(), "metodo " + mname, true);
+            // :ordered-subtasks and :subtasks/:ordering are alternatives in
+            // HDDL; preferring the ordered one silently would plan a network
+            // the file does not describe
+            map<string, Node>::const_iterator ord = f.find(":ordered-subtasks");
+            if (ord == f.end())
+                ord = f.find(":ordered-tasks");
+            if (ord != f.end()) {
+                const char * other = 0;
+                if (f.count(":subtasks"))
+                    other = ":subtasks";
+                else if (f.count(":ordering"))
+                    other = ":ordering";
+                else if (f.count(":tasks"))
+                    other = ":tasks";
+                if (other)
+                    diag->error("metodo " + mname + ": " + ord->first + " y " + other +
+                                " a la vez");
+            }
             map<string, Node>::const_iterator tit = f.find(":task");
             if (tit == f.end()) {
                 diag->warning("metodo " + mname + " sin :task, se omite");
@@ -1930,6 +2007,15 @@ bool loadProblem(const std::string & text, const std::string & origin, Problem *
         if (define->kids[i].list)
             body.push_back(define->kids[i]);
 
+    for (size_t k = 0; k < body.size(); k++) {
+        if (body[k].kids.empty() || body[k].kids[0].list)
+            continue;
+        const string & sec = body[k].kids[0].atom;
+        if (!problemSections().count(sec))
+            diag->warning("seccion del problema no soportada, se omite: " +
+                          sexp::dump(body[k]));
+    }
+
     Engine * engine = problem->getEngine();
     Domain * dom = engine->getDomain();
     Builder b(engine, dom, problem, diag, (int) engine->getAPI()->files.size());
@@ -1989,6 +2075,11 @@ bool loadProblem(const std::string & text, const std::string & origin, Problem *
 
     if (htn) {
         map<string, Node> fields = fieldsOf(*htn, 1);
+        for (map<string, Node>::const_iterator fi = fields.begin(); fi != fields.end();
+             ++fi)
+            if (!htnFields().count(fi->first))
+                diag->warning(":htn: campo desconocido, se omite: " + fi->first + " " +
+                              sexp::dump(fi->second));
         Builder::Scope sc;
         // The :constraints of the :htn hold at the moment the initial network is
         // chosen: they become the precondition of a synthetic root task whose

@@ -1,0 +1,20 @@
+; Fields the frontend does not read (an action or task field outside the known
+; set) warn instead of being dropped in silence; the plan does not change.
+(define (domain unknown-fields)
+  (:requirements :typing :hierarchy)
+  (:types thing - object)
+  (:predicates (p ?x - thing) (ok ?x - thing))
+
+  (:task t :parameters (?x - thing) :cost 2)
+
+  (:method m :parameters (?x - thing)
+    :task (t ?x)
+    :precondition (p ?x)
+    :ordered-subtasks (and
+      (s1 (a ?x))))
+
+  (:action a
+    :parameters (?x - thing)
+    :precondition (p ?x)
+    :effect (and (ok ?x))
+    :cost 3))

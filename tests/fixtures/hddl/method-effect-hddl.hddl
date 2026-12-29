@@ -1,0 +1,22 @@
+; HDDL method :effect (the SHOP2 pre-effect) and :causal-links are not
+; modelled by the frontend: both used to be dropped in silence. They warn now
+; and the method still plans the same network.
+(define (domain method-effect)
+  (:requirements :typing :hierarchy :method-preconditions)
+  (:types thing - object)
+  (:predicates (p ?x - thing) (ok ?x - thing))
+
+  (:task t :parameters (?x - thing))
+
+  (:method m :parameters (?x - thing)
+    :task (t ?x)
+    :precondition (p ?x)
+    :effect (and (q1 ?x))
+    :causal-links (and (c1 (p ?x) (ok ?x)))
+    :ordered-subtasks (and
+      (s1 (a ?x))))
+
+  (:action a
+    :parameters (?x - thing)
+    :precondition (p ?x)
+    :effect (and (ok ?x))))

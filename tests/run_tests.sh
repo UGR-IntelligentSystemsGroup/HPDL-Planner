@@ -331,6 +331,48 @@ t_hddl_nested_effects() {
     got="$(plan -d "$FIX_HDDL/when-forall-hddl.hddl" -p "$FIX_HDDL/when-forall-hddl-noplan.hddl")"
     lack "hddl: :forall dentro de :when respeta la condicion" "$got" ":action "
 }
+t_hddl_method_effect_warns() {
+    # A method :effect (the SHOP2 pre-effect) and :causal-links are not read by
+    # the frontend: they warn instead of being dropped in silence, and the
+    # method still plans its network.
+    local out
+    out="$(run -d "$FIX_HDDL/method-effect-hddl.hddl" -p "$FIX_HDDL/method-effect-hddl-problem.hddl")"
+    has "hddl: :effect de metodo avisa" \
+        "$out" "metodo m: efecto de metodo no soportado, se omite: (and (q1 ?x))"
+    has "hddl: :causal-links del metodo avisa" \
+        "$out" "metodo m: :causal-links no soportado, se omite"
+    eq "hddl: los campos no soportados del metodo no cambian el plan" \
+       "$(plan -d "$FIX_HDDL/method-effect-hddl.hddl" -p "$FIX_HDDL/method-effect-hddl-problem.hddl")" \
+       "$(cat "$EXP/method-effect-hddl.plan")"
+}
+t_hddl_unknown_fields_warn() {
+    # Any keyword field outside the known set of :action, :task or the
+    # problem's :htn, and any unknown problem section, warn instead of being
+    # ignored silently; the plan is the same.
+    local out
+    out="$(run -d "$FIX_HDDL/unknown-fields-hddl.hddl" -p "$FIX_HDDL/unknown-fields-hddl-problem.hddl")"
+    has "hddl: campo desconocido en :action avisa" \
+        "$out" "accion a: campo desconocido, se omite: :cost 3"
+    has "hddl: campo desconocido en :task avisa" \
+        "$out" "tarea t: campo desconocido, se omite: :cost 2"
+    has "hddl: campo desconocido en :htn avisa" \
+        "$out" ":htn: campo desconocido, se omite: :bogus (x)"
+    has "hddl: seccion del problema no soportada avisa" \
+        "$out" "seccion del problema no soportada, se omite: (:metric total-cost)"
+    eq "hddl: los campos desconocidos no cambian el plan" \
+       "$(plan -d "$FIX_HDDL/unknown-fields-hddl.hddl" -p "$FIX_HDDL/unknown-fields-hddl-problem.hddl")" \
+       "$(cat "$EXP/unknown-fields-hddl.plan")"
+}
+t_hddl_both_subtasks_error() {
+    # :ordered-subtasks and :subtasks/:ordering are alternatives in HDDL: a
+    # method with both is an error, not a silent preference for the ordered
+    # one, and the domain does not plan.
+    local out
+    out="$(run -d "$FIX_HDDL/both-subtasks-hddl.hddl" -p "$FIX_HDDL/both-subtasks-hddl-problem.hddl")"
+    has "hddl: :ordered-subtasks y :subtasks a la vez es error" \
+        "$out" "metodo m: :ordered-subtasks y :subtasks a la vez"
+    lack "hddl: el metodo con las dos formas no planifica" "$out" ":action "
+}
 t_plan_hddl_head_const() {
     # (:task (t c1)): the method parameter is the task parameter and the plan
     # applies the action to the constant.
@@ -752,6 +794,7 @@ plan_hddl_ordering_single_prefix lack_hddl_ordering_single_prefix hddl_ordering_
 hddl_ordering_bad_shape_warns hddl_constraint_boolean hddl_htn_constraints hddl_constraint_unsupported_warns
 boolean_negation_engine
 plan_hddl_when_effect hddl_when_effect_without_requirement plan_hddl_forall_effect hddl_nested_effects
+hddl_method_effect_warns hddl_unknown_fields_warn hddl_both_subtasks_error
 plan_hddl_head_const lack_hddl_head_const plan_hddl_narrow_sort lack_hddl_narrow_sort
 plan_iteracion ciclo_sin_avance parse_hddl plan_bloques determinismo rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
 salida_texto salida_xml salida_xml_temporal salida_json arbol arbol_hddl format_output format_output_repeat format_output_order

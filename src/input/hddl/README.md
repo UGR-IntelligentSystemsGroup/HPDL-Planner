@@ -71,6 +71,24 @@ compilable. `:when`/`:forall` effects used without declaring
 :conditional-effects`, `uso de :forall en efecto sin declarar
 :conditional-effects`) instead of being rejected.
 
+Nothing is dropped in silence. Every keyword field a section does not read is
+reported: a method `:effect` (the SHOP2 pre-effect) warns `metodo m: efecto de
+metodo no soportado, se omite: <dump>`, `:causal-links` warns `metodo m:
+:causal-links no soportado, se omite`, and any other field outside the known set
+of `:action` (`:parameters`, `:precondition`, `:effect`), `:method` (`:task`,
+`:parameters`, `:precondition`, `:constraints`, `:subtasks`,
+`:ordered-subtasks`, `:ordered-tasks`, `:tasks`, `:ordering`), `:task`
+(`:parameters`) or the problem's `:htn` (`:parameters`, `:constraints`,
+`:tasks`, `:subtasks`, `:ordered-subtasks`, `:ordered-tasks`, `:ordering`) warns
+`campo desconocido, se omite: <key> <dump>`. An unknown problem section
+(`:metric`, ...) warns `seccion del problema no soportada, se omite: <dump>`.
+
+A method carrying `:ordered-subtasks` (or `:ordered-tasks`) **and**
+`:subtasks`/`:ordering`/`:tasks` is an error (`metodo m: :ordered-subtasks y
+:subtasks a la vez`): HDDL makes them alternatives and preferring the ordered
+section would plan a network the file does not describe. No `.hddl` of the
+PDDLDomains catalog (1438 files) mixes both forms.
+
 ## Adding here
 
 Extend the `Builder` in `hddl.cpp` for new HDDL syntax; keep `sexp.{hh,cpp}`
