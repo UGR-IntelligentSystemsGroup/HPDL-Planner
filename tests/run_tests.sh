@@ -203,14 +203,77 @@ t_hddl_ordering_bad_shape_warns() {
     has "hddl: :ordering que no es relacion ni and avisa" \
         "$out" ":ordering con forma desconocida, se omite: (bogus (s1 < s2))"
 }
-t_hddl_constraint_not_unsupported_warns() {
-    # :constraints only allows (not (= ...)) and (not (typeof ...)); any other
-    # negation, like (not (or ...)), warns and is dropped instead of reaching
-    # goal() and being accepted silently.
+t_hddl_constraint_boolean() {
+    # The method :constraints is the whole boolean constraint language now, and
+    # the constraint is enforced (not dropped): each pair has the HDDL that
+    # must plan (the constraint holds at the method choice) and the one that
+    # must not (the constraint is false).
+    local got
+    got="$(plan -d "$FIX_HDDL/constraint-not-or-hddl.hddl" -p "$FIX_HDDL/constraint-not-or-hddl-problem.hddl")"
+    eq "hddl: :constraints (not (or (done ?x))), con plan" \
+       "$got" "$(cat "$EXP/constraint-not-or-hddl.plan")"
+    got="$(plan -d "$FIX_HDDL/constraint-not-or-hddl.hddl" -p "$FIX_HDDL/constraint-not-or-hddl-noplan.hddl")"
+    lack "hddl: :constraints (not (or (done ?x))) impide el plan con (done o1)" "$got" ":action "
+    got="$(plan -d "$FIX_HDDL/constraint-not-and-hddl.hddl" -p "$FIX_HDDL/constraint-not-and-hddl-problem.hddl")"
+    eq "hddl: :constraints (not (and (p ?x) (q ?x))), con plan (solo p)" \
+       "$got" "$(cat "$EXP/constraint-not-and-hddl.plan")"
+    got="$(plan -d "$FIX_HDDL/constraint-not-and-hddl.hddl" -p "$FIX_HDDL/constraint-not-and-hddl-noplan.hddl")"
+    lack "hddl: :constraints (not (and (p ?x) (q ?x))) impide el plan con p y q" "$got" ":action "
+    got="$(plan -d "$FIX_HDDL/constraint-not-exists-hddl.hddl" -p "$FIX_HDDL/constraint-not-exists-hddl-problem.hddl")"
+    eq "hddl: :constraints (not (exists (?y) (done ?y))), con plan sin testigo" \
+       "$got" "$(cat "$EXP/constraint-not-exists-hddl.plan")"
+    got="$(plan -d "$FIX_HDDL/constraint-not-exists-hddl.hddl" -p "$FIX_HDDL/constraint-not-exists-hddl-noplan.hddl")"
+    lack "hddl: :constraints (not (exists (?y) (done ?y))) impide el plan con testigo" "$got" ":action "
+}
+t_hddl_htn_constraints() {
+    # The :constraints of the problem's :htn hold when the initial network is
+    # chosen: (not (= o1 o1)) is false and blocks the plan, (not (= o1 o2))
+    # holds, and the :htn :parameters are locals of the synthetic root method.
+    local got
+    got="$(plan -d "$FIX_HDDL/htn-constraints-hddl.hddl" -p "$FIX_HDDL/htn-constraints-hddl-problem.hddl")"
+    eq "hddl: :htn :constraints (not (= o1 o2)), con plan" \
+       "$got" "$(cat "$EXP/htn-constraints-hddl.plan")"
+    got="$(plan -d "$FIX_HDDL/htn-constraints-hddl.hddl" -p "$FIX_HDDL/htn-constraints-hddl-noplan.hddl")"
+    lack "hddl: :htn :constraints (not (= o1 o1)) impide el plan" "$got" ":action "
+    got="$(plan -d "$FIX_HDDL/htn-constraints-hddl.hddl" -p "$FIX_HDDL/htn-constraints-params-problem.hddl")"
+    eq "hddl: :htn :parameters y :constraints sobre la variable del parametro, con plan" \
+       "$got" "$(cat "$EXP/htn-constraints-hddl.plan")"
+}
+t_boolean_negation_engine() {
+    # The engine truth of every boolean goal form used by the constraints: a
+    # negated conjunction is the disjunction of the negated conjuncts, a
+    # negated existential holds when no witness satisfies the body and a
+    # negated implication is (and a (not b)).
+    local got
+    got="$(plan -d "$FIX_HPDL/boolean-constraints.hpdl" -p "$FIX_HPDL/boolean-constraints-problem.hpdl")"
+    eq "engine: (not (and (p ?x) (q ?x))) con solo p, con plan" \
+       "$got" "$(cat "$EXP/boolean-constraints.plan")"
+    got="$(plan -d "$FIX_HPDL/boolean-constraints.hpdl" -p "$FIX_HPDL/boolean-constraints-noplan.hpdl")"
+    lack "engine: (not (and (p ?x) (q ?x))) con p y q impide el plan" "$got" ":action "
+    got="$(plan -d "$FIX_HPDL/boolean-constraints.hpdl" -p "$FIX_HPDL/boolean-constraints-exists-problem.hpdl")"
+    eq "engine: (not (exists (?y) (p ?y))) sin testigo, con plan" \
+       "$got" "$(cat "$EXP/boolean-constraints.plan")"
+    got="$(plan -d "$FIX_HPDL/boolean-constraints.hpdl" -p "$FIX_HPDL/boolean-constraints-exists-noplan.hpdl")"
+    lack "engine: (not (exists (?y) (p ?y))) con testigo impide el plan" "$got" ":action "
+    got="$(plan -d "$FIX_HPDL/boolean-constraints.hpdl" -p "$FIX_HPDL/boolean-constraints-forall-problem.hpdl")"
+    eq "engine: (not (forall (?y) (p ?y))) con contraejemplo, con plan" \
+       "$got" "$(cat "$EXP/boolean-constraints.plan")"
+    got="$(plan -d "$FIX_HPDL/boolean-constraints.hpdl" -p "$FIX_HPDL/boolean-constraints-forall-noplan.hpdl")"
+    lack "engine: (not (forall (?y) (p ?y))) sin contraejemplo impide el plan" "$got" ":action "
+    got="$(plan -d "$FIX_HPDL/boolean-constraints.hpdl" -p "$FIX_HPDL/boolean-constraints-imply-problem.hpdl")"
+    eq "engine: (not (imply (p ?x) (q ?x))) con p y no q, con plan" \
+       "$got" "$(cat "$EXP/boolean-constraints.plan")"
+    got="$(plan -d "$FIX_HPDL/boolean-constraints.hpdl" -p "$FIX_HPDL/boolean-constraints-imply-noplan.hpdl")"
+    lack "engine: (not (imply (p ?x) (q ?x))) con p y q impide el plan" "$got" ":action "
+}
+t_hddl_constraint_unsupported_warns() {
+    # The constraint language is the full boolean one; what remains outside it
+    # is a conditional effect (when ...), which is not a condition: it warns
+    # and is dropped, and the method still plans.
     local out
     out="$(run -d "$FIX_HDDL/constraint-unsupported-hddl.hddl" -p "$FIX_HDDL/constraint-unsupported-hddl-problem.hddl")"
-    has "hddl: :constraints (not (or ...)) avisa" \
-        "$out" "restriccion no soportada, se omite: (not (or (done ?x)))"
+    has "hddl: :constraints (when ...) avisa" \
+        "$out" "restriccion no soportada, se omite: (when (done ?x) (ok ?x))"
     has "hddl: la restriccion omitida no impide el plan" "$out" ":action (a o1)"
 }
 t_plan_hddl_head_const() {
@@ -631,7 +694,8 @@ plan_hddl plan_hddl_const plan_goal_hddl plan_hddl_constraints lack_hddl_constra
 plan_hddl_constraint_typeof lack_hddl_constraint_typeof plan_hddl_ordering_angle lack_hddl_ordering_angle
 hddl_ordering_forms plan_hddl_ordering_single_angle lack_hddl_ordering_single_angle
 plan_hddl_ordering_single_prefix lack_hddl_ordering_single_prefix hddl_ordering_problem_single
-hddl_ordering_bad_shape_warns hddl_constraint_not_unsupported_warns
+hddl_ordering_bad_shape_warns hddl_constraint_boolean hddl_htn_constraints hddl_constraint_unsupported_warns
+boolean_negation_engine
 plan_hddl_head_const lack_hddl_head_const plan_hddl_narrow_sort lack_hddl_narrow_sort
 plan_iteracion ciclo_sin_avance parse_hddl plan_bloques determinismo rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
 salida_texto salida_xml salida_xml_temporal salida_json arbol arbol_hddl format_output format_output_repeat format_output_order

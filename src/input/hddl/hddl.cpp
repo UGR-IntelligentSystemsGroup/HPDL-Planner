@@ -472,7 +472,7 @@ public:
         for (size_t i = 0; i < guards.size(); i++)
             ag->addGoalByRef(guards[i]);
         if (*pre) {
-            if ((*pre)->isAndGoal()) {
+            if ((*pre)->isAndGoal() && (*pre)->getPolarity()) {
                 AndGoal * old = (AndGoal *) *pre;
                 goalcit it = old->getBegin();
                 for (; it != old->getEnd(); it++)
@@ -781,13 +781,15 @@ public:
     }
 
     // --- method constraints ------------------------------------------------
-    /// Conjuncts `extra` to a precondition, flattening a top-level `and`.
+    /// Conjuncts `extra` to a precondition, flattening a positive top-level `and`.
     Goal * conjoin(Goal * pre, Goal * extra) {
         if (!extra)
             return pre;
         if (!pre)
             return extra;
-        if (pre->isAndGoal()) {
+        // only a positive conjunction can be flattened: a negated `(not (and ...))`
+        // must keep its own polarity
+        if (pre->isAndGoal() && pre->getPolarity()) {
             ((AndGoal *) pre)->addGoalByRef(extra);
             return pre;
         }
@@ -817,54 +819,125 @@ public:
         return g;
     }
 
-    Goal * unsupportedConstraint(const Node & n, const string & mname) {
-        diag->warning("metodo " + mname + ": restriccion no soportada, se omite: " +
+    Goal * unsupportedConstraint(const Node & n, const string & where) {
+        diag->warning(where + ": restriccion no soportada, se omite: " +
                       sexp::dump(n));
         return 0;
     }
 
-    /// `(typeof ?v - T)` -> the `type_member_<T>` literal of the frontend.
-    Goal * typeOfGoal(const Node & n, Scope * sc, const string & mname) {
-        string vname, tname;
+    /// Parses the operands of `(typeof ?v - T)`, `(typeof (?v - T))` and
+    /// `(typeof ?v T)`: name of the variable and name of the type.
+    bool typeofParts(const Node & n, string * vname, string * tname) const {
         if (n.kids.size() == 4 && !n.kids[1].list && !n.kids[2].list &&
             n.kids[2].atom == "-" && !n.kids[3].list) {
-            vname = n.kids[1].atom;
-            tname = n.kids[3].atom;
+            *vname = n.kids[1].atom;
+            *tname = n.kids[3].atom;
+            return true;
         }
-        else {
-            vector<TypedItem> vs;
-            if (n.kids.size() == 2 && n.kids[1].list)
-                vs = typedPairs(n.kids[1].kids, 0);
-            else if (n.kids.size() == 3)
-                vs = typedPairs(n.kids, 1);
-            if (vs.empty() || vs[0].type.empty())
-                return unsupportedConstraint(n, mname);
-            vname = vs[0].name;
-            tname = vs[0].type;
-        }
-        bool ok = true;
-        pkey k = term(sexp::atom(vname), sc, &ok);
-        if (!ok)
-            return 0;
-        return typeMemberGoal(k, tname);
+        vector<TypedItem> vs;
+        if (n.kids.size() == 2 && n.kids[1].list)
+            vs = typedPairs(n.kids[1].kids, 0);
+        else if (n.kids.size() == 3)
+            vs = typedPairs(n.kids, 1);
+        if (vs.empty() || vs[0].type.empty())
+            return false;
+        *vname = vs[0].name;
+        *tname = vs[0].type;
+        return true;
     }
 
     /**
-     * Goal of a method network's :constraints section. HDDL allows `(and ...)`,
-     * `(= a b)`, `(not (= a b))`, `(typeof ?v - T)` and `(not (typeof ?v - T))`
-     * (`()` is none); pandaPIparser writes them as one more conjunct of the
-     * method precondition, and typeof becomes `(type_member_<T> ?v)`.
+     * Rewrites an HDDL constraint formula into the goal vocabulary: every
+     * `(typeof ?v - T)` becomes the `(type_member_<T> ?v)` atom of the
+     * frontend, in any position of the boolean formula. Returns false when a
+     * node is outside the boolean constraint language (a conditional effect
+     * like `when`, a numeric function, an undeclared predicate, a malformed
+     * node...), so the caller can warn and drop it.
      */
-    Goal * constraintGoal(const Node & n, Scope * sc, const string & mname) {
+    bool rewriteConstraint(const Node & n, Node * out) {
+        if (!n.list || n.kids.empty() || n.kids[0].list)
+            return false;
+        string h = sexp::lower(head(n));
+        if (h == "typeof") {
+            string vname, tname;
+            if (!typeofParts(n, &vname, &tname))
+                return false;
+            typeMemberId(tname);
+            Node r = sexp::list();
+            r.kids.push_back(sexp::atom("type_member_" + sanitize(tname)));
+            r.kids.push_back(sexp::atom(vname));
+            *out = r;
+            return true;
+        }
+        if (h == "and" || h == "or" || h == "not" || h == "imply") {
+            // arity: n-ary for and/or, unary for not, binary for imply
+            if ((h == "not" && n.kids.size() != 2) || (h == "imply" && n.kids.size() != 3))
+                return false;
+            Node r = sexp::list();
+            r.kids.push_back(sexp::atom(h));
+            for (size_t i = 1; i < n.kids.size(); i++) {
+                Node c;
+                if (!rewriteConstraint(n.kids[i], &c))
+                    return false;
+                r.kids.push_back(c);
+            }
+            *out = r;
+            return true;
+        }
+        if (h == "forall" || h == "exists") {
+            if (n.kids.size() != 3 || !n.kids[1].list)
+                return false;
+            Node c;
+            if (!rewriteConstraint(n.kids[2], &c))
+                return false;
+            Node r = sexp::list();
+            r.kids.push_back(sexp::atom(h));
+            r.kids.push_back(n.kids[1]);
+            r.kids.push_back(c);
+            *out = r;
+            return true;
+        }
+        if (h == "=" || h == "same" || h == "!=" || h == "<>" || h == "<" ||
+            h == "<=" || h == ">" || h == ">=") {
+            if (n.kids.size() != 3)
+                return false;
+            // numeric functions are not modelled by this frontend: only
+            // simple terms (constants, variables, numbers) are supported
+            if (n.kids[1].list || n.kids[2].list)
+                return false;
+            *out = n;
+            return true;
+        }
+        // a predicate atom: it must be declared and have simple arguments
+        if (SearchDictionary(&dom->ldictionary, n.kids[0].atom.c_str()) ==
+            dom->ldictionary.end())
+            return false;
+        for (size_t i = 1; i < n.kids.size(); i++)
+            if (n.kids[i].list)
+                return false;
+        *out = n;
+        return true;
+    }
+
+    /**
+     * Goal of a method network's :constraints section, and of the problem's
+     * :htn :constraints. HDDL's constraint language is the full boolean goal
+     * description: `and`, `or`, `not` of anything, `imply`, `forall`,
+     * `exists`, `=`, the comparisons and predicate atoms, plus the
+     * HDDL-specific `(typeof ?v - T)`, which becomes `(type_member_<T> ?v)`.
+     * pandaPIparser writes the constraints as one more conjunct of the method
+     * precondition. Anything outside that language warns and is dropped.
+     */
+    Goal * constraintGoal(const Node & n, Scope * sc, const string & where) {
         if (!n.list)
-            return unsupportedConstraint(n, mname);
+            return unsupportedConstraint(n, where);
         if (n.kids.empty())
             return 0;
         string h = sexp::lower(head(n));
         if (h == "and") {
             AndGoal * ag = 0;
             for (size_t i = 1; i < n.kids.size(); i++) {
-                Goal * g = constraintGoal(n.kids[i], sc, mname);
+                Goal * g = constraintGoal(n.kids[i], sc, where);
                 if (!g)
                     continue;
                 if (!ag)
@@ -873,27 +946,68 @@ public:
             }
             return ag;
         }
-        if (h == "typeof")
-            return typeOfGoal(n, sc, mname);
-        if (h == "not" && n.kids.size() == 2) {
-            const Node & inner = n.kids[1];
-            string ih = inner.list ? sexp::lower(head(inner)) : string();
-            if (ih == "typeof") {
-                Goal * g = typeOfGoal(inner, sc, mname);
-                if (g)
-                    g->setPolarity(false);
-                return g;
+        Node r;
+        if (!rewriteConstraint(n, &r))
+            return unsupportedConstraint(n, where);
+        return goal(r, sc);
+    }
+
+    /**
+     * A problem's `(:htn :tasks ... :constraints C)` is a condition on the
+     * initial task network: it must hold when the root network is chosen.
+     * Encoded as a synthetic root compound task `hddl_root` whose only method
+     * has `C` as precondition and the :htn network as its subtasks; the goal
+     * network is then the single task `(hddl_root)`. The `:htn :parameters`
+     * are the locals of that method (types and type guards included), so the
+     * constraint and the network resolve their variables in the same scope.
+     */
+    TaskNetwork * constrainedRoot(const Node & constraints,
+                                  const map<string, Node> & fields,
+                                  Scope * sc, const string & where) {
+        // :htn :parameters declare the variables the network and the
+        // constraints share
+        vector<pkey> params;
+        map<string, Node>::const_iterator pit = fields.find(":parameters");
+        if (pit != fields.end()) {
+            vector<TypedItem> ps = typedPairs(pit->second.kids, 0);
+            for (size_t i = 0; i < ps.size(); i++) {
+                bool ok = true;
+                pkey v = term(sexp::atom(ps[i].name), sc, &ok);
+                if (!ok || !tt->isVariable(v))
+                    continue;
+                if (!ps[i].type.empty() && sexp::lower(ps[i].type) != "object") {
+                    vector<Type *> ts;
+                    Type * t = dom->getModificableType(ps[i].type.c_str());
+                    if (t)
+                        ts.push_back(t);
+                    setTypes(v, ts);
+                }
+                params.push_back(v);
             }
-            // hddl.y only allows (not (= ...)) and (not (typeof ...)): any
-            // other negation is not a method constraint and must warn
-            // instead of being accepted through goal().
-            if (ih == "=")
-                return goal(n, sc);
-            return unsupportedConstraint(n, mname);
         }
-        if (h == "=")
-            return goal(n, sc);
-        return unsupportedConstraint(n, mname);
+        Goal * pre = constraintGoal(constraints, sc, where);
+        if (!pre)
+            return 0;
+        TaskNetwork * inner = network(fields, sc);
+        // bind the parameters (and the variables that only appear in the
+        // network) with the type guards, as every other method local
+        set<int> noSkip;
+        addTypeGuards(&pre, inner, params, noSkip);
+        string tname = "hddl_root";
+        while (SearchDictionary(&dom->ldictionary, tname.c_str()) != dom->ldictionary.end())
+            tname += "_";
+        int tid = nameId(tname);
+        CompoundTask * ct = new CompoundTask(engine, tid, newMeta(tname));
+        Method * m = new Method(engine, newMeta("m_" + tname), ct);
+        m->setPrecondition(pre);
+        m->setTaskNetwork(inner);
+        ct->addMethod(m);
+        dom->addTask(ct);
+        TaskNetwork * root = new TaskNetwork(engine);
+        TaskHeader * th = new TaskHeader(engine, tid, newMetaTH(tname));
+        root->addTask(th);
+        root->fixTaskNetwork();
+        return root;
     }
 
     // --- effects ----------------------------------------------------------
@@ -1477,7 +1591,7 @@ public:
             // right after the method's own precondition (as pandaPIparser writes)
             map<string, Node>::const_iterator cit = f.find(":constraints");
             if (cit != f.end())
-                pre = conjoin(pre, constraintGoal(cit->second, &sc, mname));
+                pre = conjoin(pre, constraintGoal(cit->second, &sc, "metodo " + mname));
             // a constant in the :task head constrains the task parameter
             for (size_t k = 0; k < headConsts.size(); k++)
                 pre = conjoin(pre, equalityGoal(base[headConsts[k].first], headConsts[k].second));
@@ -1829,9 +1943,36 @@ bool loadProblem(const std::string & text, const std::string & origin, Problem *
     if (htn) {
         map<string, Node> fields = fieldsOf(*htn, 1);
         Builder::Scope sc;
-        goalNet = b.network(fields, &sc);
-        if (fields.count(":constraints"))
-            diag->warning(":constraints del :htn omitidas (HPDL no las expresa)");
+        // The :constraints of the :htn hold at the moment the initial network is
+        // chosen: they become the precondition of a synthetic root task whose
+        // only method has the initial network as its subtasks.
+        map<string, Node>::const_iterator cit = fields.find(":constraints");
+        TaskNetwork * wrapped = cit == fields.end()
+            ? 0 : b.constrainedRoot(cit->second, fields, &sc, ":htn");
+        if (wrapped) {
+            goalNet = wrapped;
+            // the wrapped network lives inside a method: its task headers
+            // need their candidates resolved, as loadDomain does
+            bool ch = true;
+            while (ch) {
+                ch = false;
+                tasktablecit ti, te = dom->getEndTask();
+                for (ti = dom->getBeginTask(); ti != te; ti++) {
+                    if (!(*ti).second->isCompoundTask())
+                        continue;
+                    CompoundTask * c = (CompoundTask *) (*ti).second;
+                    methodcit j, em = c->getEndMethod();
+                    for (j = c->getBeginMethod(); j != em; j++) {
+                        TaskNetwork * tn = (*j)->getTaskNetwork();
+                        if (tn)
+                            tn->isWellDefined(diag->out, &ch);
+                    }
+                }
+            }
+        }
+        else {
+            goalNet = b.network(fields, &sc);
+        }
         if (goalSec)
             diag->warning("el problema trae :htn y :goal; se planifica el :htn y el :goal "
                           "se ignora");

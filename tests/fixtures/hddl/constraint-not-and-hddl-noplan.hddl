@@ -1,0 +1,8 @@
+; Both (p o1) and (q o1) hold, so the negated conjunction constraint is false.
+(define (problem constraint-not-and-hddl-noplan)
+  (:domain constraint-not-and-hddl)
+  (:objects o1 - thing)
+  (:htn
+    :tasks (and (t o1)))
+  (:init
+    (ok o1) (p o1) (q o1)))

@@ -1,0 +1,36 @@
+; Engine truth of the boolean goals used by method :constraints: a negated
+; conjunction is the disjunction of the negations, a negated existential holds
+; when no witness satisfies the body (and a negated implication is a and not b).
+(define (domain boolean-constraints)
+  (:requirements :strips :htn-expansion :typing :negative-preconditions :disjunctive-preconditions :existential-preconditions :universal-preconditions)
+  (:types thing - object)
+  (:predicates (ok ?x) (p ?x) (q ?x))
+
+  (:action a
+     :parameters (?x - thing)
+     :precondition (ok ?x)
+     :effect (ok ?x))
+
+  (:task t-and
+     :parameters (?x - thing)
+     (:method m-and
+        :precondition (not (and (p ?x) (q ?x)))
+        :tasks ( (a ?x) )))
+
+  (:task t-exists
+     :parameters (?x - thing)
+     (:method m-exists
+        :precondition (not (exists (?y - thing) (p ?y)))
+        :tasks ( (a ?x) )))
+
+  (:task t-forall
+     :parameters (?x - thing)
+     (:method m-forall
+        :precondition (not (forall (?y - thing) (p ?y)))
+        :tasks ( (a ?x) )))
+
+  (:task t-imply
+     :parameters (?x - thing)
+     (:method m-imply
+        :precondition (not (imply (p ?x) (q ?x)))
+        :tasks ( (a ?x) ))))

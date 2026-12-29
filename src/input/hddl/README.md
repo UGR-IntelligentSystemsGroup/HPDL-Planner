@@ -20,14 +20,26 @@ uses**. Typing is native (no flattened `type_member_*` predicates needed).
   order (`(< id1 id2)` and `(id1 < id2)` are both read), `:subtasks` without order
   → parallel; method without subtasks → empty inline `noop-empty` action.
 - A method's `:constraints` are one more conjunct of the method precondition, after
-  its own precondition (where `pandaPIparser` writes them): `(and ...)`, `(= a b)`,
-  `(not (= a b))`, `(typeof ?v - T)` and `(not (typeof ?v - T))`; `typeof` becomes
-  the `(type_member_<T> ?v)` literal, negated when the constraint is.
+  its own precondition (where `pandaPIparser` writes them). The constraint
+  language is the whole **boolean** goal description: `and`, `or`, `not` of
+  anything (`not (or ...)`, `not (and ...)`, `not (exists ...)`,
+  `not (forall ...)`, `not (= ...)`, `not (typeof ...)`), `imply`, `exists`,
+  `forall`, `=`, predicate atoms and the comparisons (`<`, `<=`, `>`, `>=`,
+  `!=`), all built through `Builder::goal` (so `not` flips the polarity of the
+  goal). `(typeof ?v - T)` is the only HDDL-specific form: it becomes the
+  `(type_member_<T> ?v)` literal (negated when the constraint is), in any
+  position of the formula.
 - A constant in the `:task` head, `(:task (t c))`, adds `(same ?atParam c)` to the
   method precondition and binds the matching method parameter to the task parameter;
   a method parameter whose sort is narrower than the task parameter's adds a
   `(type_member_<sort> ?atParam)` guard at the start of the precondition.
-- `(:htn :tasks ...)` → the problem's goal task network.
+- `(:htn :tasks ...)` → the problem's goal task network. Its `:constraints C`
+  hold when the initial network is chosen; they are encoded as the precondition
+  of the only method of a synthetic root compound task `hddl_root` whose
+  subtasks are the `:htn` network, and the goal network is the single task
+  `(hddl_root)`. The `:htn :parameters` are the locals of that method (type
+  guards included), so `C` and the network resolve their variables in the same
+  scope.
 - `(:goal (and ...))` → compiled by regression into a task network
   (`__goal_<k>_<pred>` tasks with `already` and per-action methods); requires the
   domain to have been read as HDDL (it needs action preconditions).
@@ -37,10 +49,12 @@ uses**. Typing is native (no flattened `type_member_*` predicates needed).
 
 ## Warnings (dropped, with a message on stderr prefixed `(hddl)`)
 
-`:constraints` of the problem's `:htn` (`pandaPIparser` drops them too), a method
-constraint whose form is not supported, an `:ordering` relation with an unknown
-form, conditional effects `:when`, `:forall` in `:goal`, and any part of the
-`:goal` that is not compilable.
+A constraint (of a method or of the problem's `:htn`) whose form is outside the
+boolean condition language — a conditional effect `when ...`, a numeric
+function, an undeclared predicate, a malformed node — is dropped with
+`restriccion no soportada, se omite: <dump>`. Also: an `:ordering` relation with
+an unknown form, conditional effects `:when` in an `:action`, `:forall` in
+`:goal`, and any part of the `:goal` that is not compilable.
 
 ## Adding here
 

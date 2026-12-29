@@ -1,7 +1,6 @@
-; Method :constraints only allows (and ...), (= ...), (not (= ...)),
-; (typeof ...) and (not (typeof ...)). (not (or ...)) is not one of them: it
-; must warn as unsupported and be dropped instead of reaching goal(), where
-; any negation used to be accepted.
+; Method :constraints is the boolean condition language. A conditional effect
+; (when ...) is not a condition: it has no truth value, so it cannot be
+; conjoined to the method precondition and the frontend warns and drops it.
 (define (domain constraint-unsupported-hddl)
   (:requirements :typing :hierarchy :method-preconditions :negative-preconditions)
   (:types thing - object)
@@ -17,7 +16,7 @@
     :task (t ?x)
     :subtasks (and
       (s1 (a ?x)))
-    :constraints (not (or (done ?x))))
+    :constraints (when (done ?x) (ok ?x)))
 
   (:action a
     :parameters (?x - thing)
