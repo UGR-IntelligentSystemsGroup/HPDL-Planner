@@ -118,7 +118,7 @@ if(HPDL_BUILD_TESTS)
     plan_goal_check lack_goal_check goal_unsupported_error
     plan_numeric_hddl plan_numeric_arith_hddl
     plan_durative_hddl plan_durative_numeric_hddl plan_timed_initial_hddl
-    hddl_durative_section_read
+    hddl_durative_section_read hddl_ordering_empty_no_warn
     plan_derived_hddl hddl_derived_undeclared plan_derived_numeric_hddl
     hddl_unknown_domain_section_warns
     plan_hddl_constraint_typeof lack_hddl_constraint_typeof

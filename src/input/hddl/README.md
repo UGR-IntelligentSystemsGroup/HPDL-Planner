@@ -132,6 +132,8 @@ of `:action` (`:parameters`, `:precondition`, `:effect`), `:method` (`:task`,
 `campo desconocido, se omite: <key> <dump>`. An unknown problem section
 (`:metric`, ...) warns `seccion del problema no soportada, se omite: <dump>`.
 
+An empty `:ordering ()` (or `(and)` with no relations) is an empty order, not a malformed one: it makes no link and does not warn. `:ordering con forma desconocida, se omite: <dump>` is only for a value that is neither `and` nor a relation or for a child of `and` that is not a relation.
+
 A method carrying `:ordered-subtasks` (or `:ordered-tasks`) **and**
 `:subtasks`/`:ordering`/`:tasks` is an error (`metodo m: :ordered-subtasks y
 :subtasks a la vez`): HDDL makes them alternatives and preferring the ordered

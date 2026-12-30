@@ -146,6 +146,7 @@ fills `Domain`/`Problem`; nothing in the core changes.
 | `:ordered-subtasks` | sequential network (`TaskNetwork::link` in a chain) |
 | `:subtasks` + `:ordering` | partial-order network (`link` for each `<`) |
 | `:subtasks` with no ordering | parallel network |
+| `:ordering ()` or `:ordering (and)` with no relations | empty order (no link, no warning; the HDDL 2.1 corpus writes `:ordering ( ) :constraints ( )`); a malformed `:ordering` still warns |
 | `(:htn :tasks ...)` in the problem | goal task network |
 | `(:goal ...)` in the problem | compiled task network (see below) |
 | object typing | real engine types, not flattened |

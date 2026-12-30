@@ -2638,6 +2638,11 @@ public:
         vector<pair<string, string> > pairs;
         if (!section)
             return pairs;
+        // `:ordering ()` / `:ordering ( )` is an empty order: HDDL 2.1 problems of the
+        // corpus write it (`(:htn ... :ordering ( ) :constraints ( ))`), and the
+        // absent/empty ordering means "no links", not a malformed one.
+        if (section->kids.empty())
+            return pairs;
         if (isOrderingRelation(*section)) {
             pairs.push_back(orderingPair(*section));
             return pairs;

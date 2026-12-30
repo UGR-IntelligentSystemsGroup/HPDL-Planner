@@ -405,6 +405,27 @@ t_hddl_ordering_problem_single() {
        "$prefix" "$(cat "$EXP/ordering-hddl.plan")"
     lack "hddl: :ordering del :htn bloquea el plan invertido" "$blocked" ":action "
 }
+t_hddl_ordering_empty_no_warn() {
+    # An empty :ordering — `()` in a method or in the problem's :htn (the HDDL
+    # 2.1 corpus writes `:ordering ( ) :constraints ( )`), or `(and)` with no
+    # relations — is an empty order: no link, and no `:ordering con forma
+    # desconocida` warning. The plan is the one of the unordered network. A
+    # malformed :ordering still warns (covered separately by
+    # hddl_ordering_bad_shape_warns).
+    local out got
+    out="$(run -d "$FIX_HDDL/ordering-empty-hddl.hddl" -p "$FIX_HDDL/ordering-empty-hddl-problem.hddl")"
+    lack "hddl: :ordering () en el metodo y en el :htn no avisa" "$out" \
+         ":ordering con forma desconocida"
+    got="$(plan -d "$FIX_HDDL/ordering-empty-hddl.hddl" -p "$FIX_HDDL/ordering-empty-hddl-problem.hddl")"
+    eq "hddl: :ordering () da el plan de la red sin ordenar" "$got" \
+       "$(cat "$EXP/ordering-hddl.plan")"
+    out="$(run -d "$FIX_HDDL/ordering-empty-hddl.hddl" -p "$FIX_HDDL/ordering-empty-hddl-and-problem.hddl")"
+    lack "hddl: :ordering (and) sin relaciones no avisa" "$out" \
+         ":ordering con forma desconocida"
+    got="$(plan -d "$FIX_HDDL/ordering-empty-hddl.hddl" -p "$FIX_HDDL/ordering-empty-hddl-and-problem.hddl")"
+    eq "hddl: :ordering (and) sin relaciones da el mismo plan" "$got" \
+       "$(cat "$EXP/ordering-hddl.plan")"
+}
 t_hddl_ordering_bad_shape_warns() {
     # An ordering child that is not a relation, and an :ordering value that is
     # neither and nor a relation, warn instead of being silently dropped; the
@@ -1045,7 +1066,7 @@ hddl_unknown_domain_section_warns
 plan_hddl_constraint_typeof lack_hddl_constraint_typeof plan_hddl_ordering_angle lack_hddl_ordering_angle
 hddl_ordering_forms plan_hddl_ordering_single_angle lack_hddl_ordering_single_angle
 plan_hddl_ordering_single_prefix lack_hddl_ordering_single_prefix hddl_ordering_problem_single
-hddl_ordering_bad_shape_warns hddl_constraint_boolean hddl_htn_constraints hddl_constraint_unsupported_warns
+hddl_ordering_empty_no_warn hddl_ordering_bad_shape_warns hddl_constraint_boolean hddl_htn_constraints hddl_constraint_unsupported_warns
 boolean_negation_engine
 plan_hddl_when_effect hddl_when_effect_without_requirement plan_hddl_forall_effect hddl_nested_effects
 hddl_method_effect_warns hddl_unknown_fields_warn hddl_both_subtasks_error
