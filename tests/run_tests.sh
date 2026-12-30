@@ -481,6 +481,22 @@ t_lack_hddl_narrow_sort() {
     local got; got="$(plan -d "$FIX_HDDL/narrow-sort-hddl.hddl" -p "$FIX_HDDL/narrow-sort-hddl-noplan.hddl")"
     lack "hddl: tipo del parametro del metodo mas estrecho impide el plan" "$got" ":action "
 }
+# A durative action whose :condition is (over all ...) used to die with SIGSEGV
+# (rc 139) while parsing the domain, before any planning: TimeInterval was built
+# without the engine and setStart(double) dereferenced a null engine. The first
+# fixture also checks that the interval is respected: stop deletes the literal
+# protected by work, so the temporal network has to place stop after work.
+t_plan_over_all() {
+    local got; got="$(plan -d "$FIX_HPDL/over-all.hpdl" -p "$FIX_HPDL/over-all-problem.hpdl")"
+    eq "over all: condicion (over all ...) da su plan" \
+       "$got" "$(cat "$EXP/over-all.plan")"
+}
+t_plan_over_all_and() {
+    # (and (at start ...) (over all ...)) in the same :condition
+    local got; got="$(plan -d "$FIX_HPDL/over-all-and.hpdl" -p "$FIX_HPDL/over-all-and-problem.hpdl")"
+    eq "over all: (and (at start ...) (over all ...)) da su plan" \
+       "$got" "$(cat "$EXP/over-all-and.plan")"
+}
 t_plan_iteracion() {
     # Legitimate recursion: the task repeats with the same arguments but the
     # state advances between iterations (a1, a2, fin). The cycle pruning must not
@@ -885,7 +901,7 @@ plan_hddl_when_effect hddl_when_effect_without_requirement plan_hddl_forall_effe
 hddl_method_effect_warns hddl_unknown_fields_warn hddl_both_subtasks_error
 hddl_inline_tree
 plan_hddl_head_const lack_hddl_head_const plan_hddl_narrow_sort lack_hddl_narrow_sort
-plan_iteracion ciclo_sin_avance parse_hddl plan_bloques determinismo rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
+plan_iteracion plan_over_all plan_over_all_and ciclo_sin_avance parse_hddl plan_bloques determinismo rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
 salida_texto salida_xml salida_xml_temporal salida_json arbol arbol_hddl format_output format_output_repeat format_output_order
 panda_valida search_dfs_por_defecto search_desconocida includes_resueltos gramatica_sincronizada
 sin_python2 layout sin_flex_bison_en_cmake parser_reproducible sin_bridge sin_arbol_viejo

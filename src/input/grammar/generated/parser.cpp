@@ -5889,7 +5889,7 @@ yyreduce:
   case 313: /* time_specifier: time_point  */
 #line 3238 "src/input/grammar/parser.yy"
                                 {
-                                TimeInterval * ti = new TimeInterval();
+                                TimeInterval * ti = new TimeInterval(engine);
                                 ti->setStart((Evaluable *)(yyvsp[0].otype));
                                 (yyval.otype) = ti;
                                 }
@@ -5899,7 +5899,7 @@ yyreduce:
   case 314: /* time_specifier: PDDL_OVERALL  */
 #line 3244 "src/input/grammar/parser.yy"
                                 {
-                                TimeInterval * ti = new TimeInterval();
+                                TimeInterval * ti = new TimeInterval(engine);
                                 ti->setStart((double)ATSTART);
                                 ti->setEnd((double)ATEND);
                                 (yyval.otype) = ti;
@@ -5910,7 +5910,7 @@ yyreduce:
   case 315: /* time_specifier: PDDL_BETWEEN time_point PDDL_AND time_point  */
 #line 3251 "src/input/grammar/parser.yy"
                                 {
-                                TimeInterval * ti = new TimeInterval();
+                                TimeInterval * ti = new TimeInterval(engine);
                                 ti->setStart((Evaluable *)(yyvsp[-2].otype));
                                 ti->setEnd((Evaluable *)(yyvsp[0].otype));
                                 (yyval.otype) = ti;

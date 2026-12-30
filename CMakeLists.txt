@@ -112,7 +112,7 @@ if(HPDL_BUILD_TESTS)
   enable_testing()
   set(HPDL_TESTS
     binario_existe ayuda sin_argumentos parse_blocks parse_move
-    plan_blocks plan_move plan_hddl plan_hddl_const plan_goal_hddl plan_iteracion ciclo_sin_avance parse_hddl plan_bloques determinismo
+    plan_blocks plan_move plan_hddl plan_hddl_const plan_goal_hddl plan_iteracion plan_over_all plan_over_all_and ciclo_sin_avance parse_hddl plan_bloques determinismo
     plan_hddl_constraints lack_hddl_constraints
     plan_goal_or lack_goal_or plan_goal_exists lack_goal_exists
     plan_goal_check lack_goal_check goal_unsupported_error

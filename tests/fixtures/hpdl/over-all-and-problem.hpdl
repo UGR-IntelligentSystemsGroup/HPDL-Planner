@@ -1,0 +1,4 @@
+(define (problem over-all-and-problem)
+  (:domain over-all-and-test)
+  (:init (stable) (ready))
+  (:tasks-goal :tasks (do-it)))
