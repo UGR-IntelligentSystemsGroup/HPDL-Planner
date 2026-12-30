@@ -2760,35 +2760,96 @@ public:
         return tn;
     }
 
+    /// Types denoted by a type expression: `t` or `(either t1 t2 ...)`.
+    void typeExprNames(const Node & t, vector<string> * out) const {
+        if (t.list) {
+            for (size_t i = 1; i < t.kids.size(); i++)
+                typeExprNames(t.kids[i], out);
+            return;
+        }
+        if (t.atom.empty() || sexp::lower(t.atom) == "object")
+            return;
+        if (find(out->begin(), out->end(), t.atom) == out->end())
+            out->push_back(t.atom);
+    }
+
     // --- domain -----------------------------------------------------------
     void buildTypes(const Node * sec, vector<string> * order,
                     map<string, string> * parents) {
         if (!sec)
             return;
-        vector<TypedItem> tp = typedPairs(sec->kids, 1);
-        for (size_t i = 0; i < tp.size(); i++) {
-            if (sexp::lower(tp[i].name) == "object")
+        // HDDL/PDDL allows several declarations of the same subtype
+        // (`A - B` and `A - C`, or `A - (either B C)`): keep every parent
+        map<string, vector<string> > allParents;
+        vector<string> pending;
+        for (size_t i = 1; i <= sec->kids.size(); i++) {
+            bool atEnd = i == sec->kids.size();
+            const Node * e = atEnd ? 0 : &sec->kids[i];
+            if (!atEnd && !e->list && e->atom == "-") {
+                if (i + 1 < sec->kids.size()) {
+                    vector<string> pars;
+                    typeExprNames(sec->kids[i + 1], &pars);
+                    if (pars.empty())
+                        pars.push_back("object");
+                    for (size_t k = 0; k < pending.size(); k++) {
+                        if (sexp::lower(pending[k]) == "object")
+                            continue;
+                        if (find(order->begin(), order->end(), pending[k]) == order->end()) {
+                            type(pending[k]);
+                            order->push_back(pending[k]);
+                        }
+                        vector<string> & ps = allParents[pending[k]];
+                        for (size_t p = 0; p < pars.size(); p++)
+                            if (find(ps.begin(), ps.end(), pars[p]) == ps.end())
+                                ps.push_back(pars[p]);
+                        // DomainInfo keeps one parent per type for the legacy table
+                        if (!parents->count(pending[k]))
+                            (*parents)[pending[k]] = pars[0];
+                    }
+                    pending.clear();
+                    i++;
+                }
                 continue;
-            type(tp[i].name);
-            (*order).push_back(tp[i].name);
-            (*parents)[tp[i].name] = tp[i].type.empty() ? "object" : tp[i].type;
+            }
+            if (atEnd)
+                break;
+            if (!e->list)
+                pending.push_back(e->atom);
+        }
+        for (size_t k = 0; k < pending.size(); k++) {
+            if (sexp::lower(pending[k]) == "object")
+                continue;
+            if (find(order->begin(), order->end(), pending[k]) == order->end()) {
+                type(pending[k]);
+                order->push_back(pending[k]);
+            }
+            allParents[pending[k]].push_back("object");
+            if (!parents->count(pending[k]))
+                (*parents)[pending[k]] = "object";
         }
         // supertypes mentioned but not declared
         for (size_t i = 0; i < order->size(); i++) {
-            string p = (*parents)[(*order)[i]];
-            if (sexp::lower(p) == "object")
-                continue;
-            if (find(order->begin(), order->end(), p) == order->end()) {
-                type(p);
-                order->push_back(p);
-                (*parents)[p] = "object";
+            const vector<string> & ps = allParents[(*order)[i]];
+            for (size_t k = 0; k < ps.size(); k++) {
+                const string & p = ps[k];
+                if (sexp::lower(p) == "object")
+                    continue;
+                if (find(order->begin(), order->end(), p) == order->end()) {
+                    type(p);
+                    order->push_back(p);
+                }
             }
         }
         for (size_t i = 0; i < order->size(); i++) {
-            Type * sub = dom->getModificableType((*order)[i].c_str());
-            Type * sup = dom->getModificableType((*parents)[(*order)[i]].c_str());
-            if (sub && sup && sub != sup)
-                dom->setSuperType(sub, sup);
+            const vector<string> & ps = allParents[(*order)[i]];
+            for (size_t k = 0; k < ps.size(); k++) {
+                if (sexp::lower(ps[k]) == "object")
+                    continue;
+                Type * sub = dom->getModificableType((*order)[i].c_str());
+                Type * sup = dom->getModificableType(ps[k].c_str());
+                if (sub && sup && sub != sup)
+                    dom->setSuperType(sub, sup);
+            }
         }
         // inheritance table: used by the unifications with types (isSubType)
         dom->buildTypeRelations();
@@ -3214,6 +3275,9 @@ public:
                     if (isBound) {
                         // the method may declare a narrower sort for the task
                         // parameter: (type_member_<sort> ?atParam) in the precondition
+                        // and the variable itself specialized to the narrower sort,
+                        // so the subtasks see the method's sort (as the HPDL
+                        // grammar does when it reads a typed variable)
                         if (!ps[k].type.empty() && sexp::lower(ps[k].type) != "object") {
                             string taskType = "object";
                             if (tt->isVariable(bound)) {
@@ -3221,8 +3285,12 @@ public:
                                 if (types && !types->empty())
                                     taskType = (*types)[0]->getName();
                             }
-                            if (sexp::lower(taskType) != sexp::lower(ps[k].type))
+                            if (sexp::lower(taskType) != sexp::lower(ps[k].type)) {
                                 narrowGuards.push_back(typeMemberGoal(bound, ps[k].type));
+                                Type * nar = dom->getModificableType(ps[k].type.c_str());
+                                if (nar && tt->isVariable(bound))
+                                    tt->getVariable(bound)->specializeTypes(nar);
+                            }
                         }
                         continue;
                     }
@@ -3725,15 +3793,14 @@ bool loadProblem(const std::string & text, const std::string & origin, Problem *
         int id = b.typeMemberId(tp);
         for (size_t k = 0; k < terms.size(); k++) {
             string cur = terms[k].type;
-            bool member = false;
-            for (int guard = 0; guard < 32 && !cur.empty() && cur != "object"; guard++) {
-                if (sexp::lower(cur) == sexp::lower(tp)) {
-                    member = true;
-                    break;
-                }
-                if (!info.typeParents.count(cur))
-                    break;
-                cur = info.typeParents.at(cur);
+            if (cur.empty() || sexp::lower(cur) == "object")
+                continue;
+            bool member = sexp::lower(cur) == sexp::lower(tp);
+            if (!member) {
+                // the domain type hierarchy carries every supertype edge
+                Type * ot = dom->getModificableType(cur.c_str());
+                Type * gt = dom->getModificableType(tp.c_str());
+                member = ot && gt && ot->isSubTypeOf(gt);
             }
             if (!member)
                 continue;

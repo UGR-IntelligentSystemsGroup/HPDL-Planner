@@ -683,6 +683,21 @@ t_lack_hddl_htn_params() {
     got="$(plan -d "$FIX_HDDL/htn-params-hddl.hddl" -p "$FIX_HDDL/htn-params-hddl-noplan.hddl")"
     lack "hddl: :htn :parameters sin objeto de su tipo no da plan" "$got" ":action "
 }
+t_plan_hddl_types_multi() {
+    # Multiple inheritance in :types (repeated declarations and an (either ...)
+    # list) and the narrower method sort (um-translog's valuable unload shape):
+    # the guard fact uses the full type hierarchy and the task variable is
+    # specialized so the subtask unifies with the Armored action parameter.
+    local got
+    got="$(plan -d "$FIX_HDDL/types-multi-hddl.hddl" -p "$FIX_HDDL/types-multi-hddl-problem.hddl")"
+    eq "hddl: herencia multiple en :types y tipo mas estrecho del metodo, con plan" \
+       "$got" "$(cat "$EXP/types-multi-hddl.plan")"
+}
+t_lack_hddl_types_multi() {
+    local got
+    got="$(plan -d "$FIX_HDDL/types-multi-hddl.hddl" -p "$FIX_HDDL/types-multi-hddl-noplan.hddl")"
+    lack "hddl: objeto que no es del subtipo no da plan" "$got" ":action "
+}
 # A durative action whose :condition is (over all ...) used to die with SIGSEGV
 # (rc 139) while parsing the domain, before any planning: TimeInterval was built
 # without the engine and setStart(double) dereferenced a null engine. The first
@@ -1109,6 +1124,7 @@ hddl_inline_tree
 plan_hddl_head_const lack_hddl_head_const plan_hddl_narrow_sort lack_hddl_narrow_sort
 plan_hddl_method_param_shadow lack_hddl_method_param_shadow
 plan_hddl_htn_params lack_hddl_htn_params
+plan_hddl_types_multi lack_hddl_types_multi
 plan_iteracion plan_over_all plan_over_all_and ciclo_sin_avance parse_hddl plan_bloques determinismo rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
 salida_texto salida_xml salida_xml_temporal salida_json arbol arbol_hddl format_output format_output_repeat format_output_order
 panda_valida search_dfs_por_defecto search_desconocida includes_resueltos gramatica_sincronizada

@@ -149,7 +149,7 @@ fills `Domain`/`Problem`; nothing in the core changes.
 | `:ordering ()` or `:ordering (and)` with no relations | empty order (no link, no warning; the HDDL 2.1 corpus writes `:ordering ( ) :constraints ( )`); a malformed `:ordering` still warns |
 | `(:htn :tasks ...)` in the problem | goal task network; its `:parameters` are locals of the synthetic root task `hddl_root` (with `:constraints` as its precondition, or just their type guards when there are no `:constraints`) |
 | `(:goal ...)` in the problem | compiled task network (see below) |
-| object typing | real engine types, not flattened |
+| object typing | real engine types, not flattened; `:types` keeps every parent of a type (several declarations per subtype and `(either ...)` lists) |
 | method with no subtasks (`:ordered-subtasks (and)`) | empty action `noop-empty` (inline; the `-t` tree prints it as `:inline`) |
 | `:when cond effect` in an action's `:effect` | the engine's `WhenEffect` (the condition is a goal in the action scope, the body another effect) |
 | `:forall (?v - T) effect` in an action's `:effect` | the engine's `ForallEffect` (the quantified variables with their types) |

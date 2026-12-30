@@ -47,8 +47,12 @@ uses**. Typing is native (no flattened `type_member_*` predicates needed).
 - A constant in the `:task` head, `(:task (t c))`, adds `(same ?atParam c)` to the
   method precondition and binds the matching method parameter to the task parameter;
   a method parameter whose sort is narrower than the task parameter's adds a
-  `(type_member_<sort> ?atParam)` guard at the start of the precondition. The
-  declared-name fallback for a method parameter only applies when the `:task` head
+  `(type_member_<sort> ?atParam)` guard at the start of the precondition and the
+  task parameter variable is specialized to that narrower sort, so the subtasks
+  unify with its actions. The `.hddl` `:types` section keeps every parent of a
+  type (several declarations for the same subtype and `(either ...)` lists), and
+  the `type_member_<T>` facts follow the full domain hierarchy. The declared-name
+  fallback for a method parameter only applies when the `:task` head
   carries a constant at that position; otherwise a method parameter named like a
   declared task parameter is a method local (as in colouring's `next_line`).
 - `(:htn :tasks ...)` → the problem's goal task network. Its `:constraints C`

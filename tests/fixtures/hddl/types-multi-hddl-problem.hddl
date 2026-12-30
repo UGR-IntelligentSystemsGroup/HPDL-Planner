@@ -1,0 +1,5 @@
+(define (problem types-multi-hddl-1)
+  (:domain types-multi-hddl)
+  (:objects p1 - Valuable st1 - Secure_Truck)
+  (:htn :ordered-tasks (and (unload_top p1 st1) (check_guard st1)))
+  (:init (valuable p1)))
