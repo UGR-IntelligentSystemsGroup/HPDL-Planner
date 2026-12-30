@@ -2708,6 +2708,19 @@ public:
         return noopId;
     }
 
+    /// Empty network for a method (or network) without subtasks: the engine
+    /// does not expand a network with no tasks at all, a task replaced by
+    /// nothing would silently vanish from the plan and its successors never
+    /// become reachable. It is filled with the inline action `noop-empty`,
+    /// the way the HPDL grammar turns `()` into an inline task.
+    TaskNetwork * noopNetwork() {
+        TaskNetwork * tn = new TaskNetwork(engine);
+        TaskHeader * th = new TaskHeader(engine, noopActionId(), newMetaTH("noop-empty"));
+        tn->addTask(th);
+        tn->fixTaskNetwork();
+        return tn;
+    }
+
     TaskNetwork * network(const map<string, Node> & fields, Scope * sc) {
         map<string, Node>::const_iterator it;
         bool ordered = false;
@@ -2722,7 +2735,8 @@ public:
                 it = fields.find(":tasks");
         }
         if (it == fields.end())
-            return new TaskNetwork(engine);
+            // no subtasks field at all (e.g. `CleanShakerNull` in barman-bdi)
+            return noopNetwork();
 
         vector<Node> one;
         Node section = sexp::list();
@@ -2734,11 +2748,7 @@ public:
 
         if (subs.empty()) {
             // method without subtasks: the engine cannot expand an empty network
-            TaskNetwork * tn = new TaskNetwork(engine);
-            TaskHeader * th = new TaskHeader(engine, noopActionId(), newMetaTH("noop-empty"));
-            tn->addTask(th);
-            tn->fixTaskNetwork();
-            return tn;
+            return noopNetwork();
         }
 
         TaskNetwork * tn = new TaskNetwork(engine);

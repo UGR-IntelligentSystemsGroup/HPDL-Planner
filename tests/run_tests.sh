@@ -753,6 +753,20 @@ t_plan_undo_readd() {
        "$hddl" "$(cat "$EXP/undo-readd.plan")"
     eq "hddl: deshacer un add coincide con su gemelo HPDL" "$hddl" "$hpdl"
 }
+t_plan_method_no_subtasks() {
+    # A method without subtasks (no :subtasks/:ordered-subtasks field at all,
+    # the pattern of CleanShakerNull in barman-bdi) is an empty network: the
+    # native frontend fills it with the inline action like the HPDL grammar
+    # does for `:tasks ()`. Without the filler the replaced task vanished and
+    # the continuation was never unlocked: the plan came out empty (0 actions,
+    # no error).
+    local hddl hpdl
+    hddl="$(plan -d "$FIX_HDDL/method-no-subtasks-hddl.hddl" -p "$FIX_HDDL/method-no-subtasks-hddl-problem.hddl")"
+    hpdl="$(plan -d "$FIX_HPDL/method-no-subtasks.hpdl" -p "$FIX_HPDL/method-no-subtasks-problem.hpdl")"
+    eq "hddl: metodo sin subtareas no corta el plan" \
+       "$hddl" "$(cat "$EXP/method-no-subtasks.plan")"
+    eq "hddl: metodo sin subtareas coincide con su gemelo HPDL" "$hddl" "$hpdl"
+}
 t_plan_iteracion() {
     # Legitimate recursion: the task repeats with the same arguments but the
     # state advances between iterations (a1, a2, fin). The cycle pruning must not
@@ -1169,7 +1183,7 @@ plan_iteracion plan_over_all plan_over_all_and ciclo_sin_avance parse_hddl plan_
 salida_texto salida_xml salida_xml_temporal salida_json arbol arbol_hddl format_output format_output_repeat format_output_order
 panda_valida search_dfs_por_defecto search_desconocida includes_resueltos gramatica_sincronizada
 sin_python2 layout sin_flex_bison_en_cmake parser_reproducible sin_bridge sin_arbol_viejo
-sin_hpdl_anidado estandar_cpp23 sin_idioms_cpp98 sin_check_key sin_codigo_muerto plan_undo_readd"
+sin_hpdl_anidado estandar_cpp23 sin_idioms_cpp98 sin_check_key sin_codigo_muerto plan_undo_readd plan_method_no_subtasks"
 
 if [ "$ONLY" = "all" ]; then
     echo "== HPDL-Planner: bateria de tests =="

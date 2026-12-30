@@ -1,0 +1,5 @@
+(define (problem method-no-subtasks-1)
+  (:domain method-no-subtasks)
+  (:objects o1 - thing)
+  (:init (p o1))
+  (:tasks-goal :tasks (t o1)))
