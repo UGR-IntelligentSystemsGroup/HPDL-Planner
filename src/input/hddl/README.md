@@ -72,6 +72,11 @@ uses**. Typing is native (no flattened `type_member_*` predicates needed).
   `scale-up`/`scale-down` → `FluentEffect` and `(= (f ...) n)` in `:init` → the engine
   `Function`. HDDL declares `:numeric-fluents`/`:fluents` in `:requirements` and the
   frontend does not validate requirements (the engine has no flag for them).
+- `(:derived (q ?x - T) <goal>)` → the engine `Axiom` keyed by the id of the declared
+  predicate `q`, with its typed parameters and the body built through `Builder::goal`
+  (the whole goal language, numeric comparisons included). An undeclared predicate is an
+  error (`predicado no declarado: ...`), as is a head that matches no declared literal
+  (`(1) No matching predicate`).
 - Two engine requirements injected, not syntax: `(type_member_<type> ?v)` guards
   at the start of the precondition (plus their `:init` facts) and
   `(= ?a ?b)` → `(same ?a ?b)`.

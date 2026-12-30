@@ -34,6 +34,7 @@
 #include "core/htn/taskheader.hh"
 #include "core/htn/tasknetwork.hh"
 #include "bindings/python/pyDefFunction.hh"
+#include "core/lang/axiom.hh"
 #include "core/lang/effects/andEffect.hh"
 #include "core/lang/effects/fluentEffect.hh"
 #include "core/lang/effects/literaleffect.hh"
@@ -2475,6 +2476,69 @@ public:
         }
     }
 
+    /**
+     * `(:derived (q ?x - thing) <goal>)`: the `derived_formula_skeleton` /
+     * `derived_body` of the HPDL grammar. The head must name a predicate
+     * declared in `:predicates` (an undeclared one is an error, like
+     * `literalGoal`), its variables are the typed parameters of the `Axiom`
+     * and the body is a goal built in their scope, so the body resolves `?x`
+     * to the parameter of the head. The axiom is keyed by the predicate id,
+     * which is what `LiteralGoal::getUnifiers` looks up in the axiom table.
+     */
+    void buildDerived(const vector<const Node *> & sections) {
+        for (size_t s = 0; s < sections.size(); s++) {
+            const Node & sec = *sections[s];
+            if (sec.kids.size() < 3) {
+                diag->error(":derived mal formado: " + sexp::dump(sec));
+                continue;
+            }
+            const Node & headNode = sec.kids[1];
+            if (!headNode.list || headNode.kids.empty() || headNode.kids[0].list) {
+                diag->error(":derived sin cabecera de predicado: " + sexp::dump(sec));
+                continue;
+            }
+            string name = headNode.kids[0].atom;
+            ldictionaryit it = SearchDictionary(&dom->ldictionary, name.c_str());
+            if (it == dom->ldictionary.end()) {
+                diag->error("predicado no declarado: `" + name + "'");
+                continue;
+            }
+            int id = it->second;
+            vector<TypedParam> params = typedParams(headNode.kids, 1);
+            Axiom * a = new Axiom(engine, id, newMeta(name));
+            Scope sc;
+            for (size_t k = 0; k < params.size(); k++) {
+                pkey v = makeVar(params[k].name);
+                setTypes(v, params[k].types);
+                a->addParameter(v);
+                sc.vars[params[k].name] = v;
+            }
+            // the same check as the grammar's derived_formula_skeleton: some
+            // declared predicate of that name must unify with the head
+            bool matches = false;
+            LiteralTableRange r = dom->getLiteralRange(id);
+            for (literaltablecit i = r.first; i != r.second && !matches; ++i) {
+                if ((*i).second->isFunction() || (*i).second->sizep() != a->sizep())
+                    continue;
+                Unifier u(engine);
+                if (unify3(a->getParameters(), (*i).second->getParameters(), &u))
+                    matches = true;
+            }
+            if (!matches) {
+                diag->error("(1) No matching predicate for `" + sexp::dump(headNode) + "'.");
+                delete a;
+                continue;
+            }
+            Goal * body = goal(sec.kids[2], &sc);
+            if (!body) {
+                delete a;
+                continue;
+            }
+            a->setGoal(body);
+            dom->addAxiom(a);
+        }
+    }
+
     /// Type declaration for constants/objects: registers the inverse
     /// references used by forall/exists.
     void typeConstants(const vector<pkey> & keys, const vector<string> & types) {
@@ -2949,6 +3013,7 @@ bool loadDomain(const std::string & text, const std::string & origin, Domain * d
     // `:functions` may come before or after `:predicates`: it is built here,
     // before the actions, methods and problem :init/:goal need the functions
     b.buildFunctions(findSections(body, ":functions"));
+    b.buildDerived(findSections(body, ":derived"));
     // The requirements are not validated, but :conditional-effects is read to
     // warn (once per domain) when a :when/:forall effect uses it undeclared.
     const Node * reqSec = findSection(body, ":requirements");

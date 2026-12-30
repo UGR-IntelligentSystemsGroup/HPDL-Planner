@@ -156,6 +156,7 @@ fills `Domain`/`Problem`; nothing in the core changes.
 | `(>= (fuel) 5)`, `(= (f ?x) 10)`, `(+ (level ?x) 5)` | the grammar's `Evaluable` tree: `FluentLiteral`, `FluentOperator`, `FluentNumber`, `FluentVar`/`FluentConstant`, in a `ComparationGoal` |
 | `(increase|decrease|assign|scale-up|scale-down (f ...) exp)` | the engine's `FluentEffect` with the matching `FOperation` |
 | `(= (fuel-left v1) 10)` in `:init` | the engine's `Function` with the value (`setValue`), added to the initial state |
+| `(:derived (q ?x - T) <goal>)` | the engine's `Axiom` keyed by the declared predicate id, its typed parameters and the body as a `Builder::goal` (an undeclared predicate is an error) |
 
 Two things are **not** syntax translation but engine requirements:
 
@@ -189,6 +190,14 @@ or `:fluents` entry is not needed and does not change anything: the engine has n
 for it). `:metric` stays a problem section the frontend does not read and warns
 `seccion del problema no soportada, se omite`. Durative actions and timed initial
 literals are a separate piece of work and are not implemented by this frontend.
+
+**Derived predicates** are not dropped any more: `(:derived (q ?x - T) <goal>)` builds
+the engine's `Axiom` (parameters typed, body through `Builder::goal`, so the full goal
+language works in it including numeric comparisons) and adds it to the domain's axiom
+table, which is what `LiteralGoal` consults. The predicate must be declared in
+`:predicates`: an undeclared one is an error (`predicado no declarado`), and a head whose
+parameters do not match any declared literal of that name is the grammar's
+`(1) No matching predicate`.
 
 Ignored with a warning: nothing is dropped in silence. Method `:effect` and
 `:causal-links`, fields outside the known set of `:action`/`:method`/`:task`/`:htn`

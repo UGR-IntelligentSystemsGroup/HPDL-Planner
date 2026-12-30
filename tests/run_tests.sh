@@ -174,6 +174,41 @@ t_goal_unsupported_error() {
         ok "hddl: :goal con forall no escribe fichero de plan"
     fi
 }
+t_plan_derived_hddl() {
+    # (:derived (q ?x - thing) (p ?x)) builds the engine Axiom the HPDL
+    # grammar builds, keyed by the id of the declared predicate `q`: the action
+    # requires `q`, only `p` is in :init and the axiom has to fire. It used to
+    # be dropped with no warning (Empty stack). The HPDL twin must agree.
+    local hddl hpdl got
+    hddl="$(plan -d "$FIX_HDDL/derived-hddl.hddl" -p "$FIX_HDDL/derived-hddl-problem.hddl")"
+    hpdl="$(plan -d "$FIX_HPDL/derived.hpdl" -p "$FIX_HPDL/derived-problem.hpdl")"
+    eq "hddl: :derived construye el axioma y la accion se aplica" "$hddl" \
+       "$(cat "$EXP/derived.plan")"
+    eq "hddl: :derived coincide con su gemelo HPDL" "$hddl" "$hpdl"
+    got="$(plan -d "$FIX_HDDL/derived-hddl.hddl" -p "$FIX_HDDL/derived-hddl-noplan.hddl")"
+    lack "hddl: :derived sin el hecho base no da plan" "$got" ":action "
+    got="$(plan -d "$FIX_HPDL/derived.hpdl" -p "$FIX_HPDL/derived-noplan.hpdl")"
+    lack "hpdl: :derived sin el hecho base no da plan" "$got" ":action "
+}
+t_hddl_derived_undeclared() {
+    # A :derived on a predicate that :predicates does not declare is an error,
+    # not an axiom silently dropped.
+    local out
+    out="$(run -d "$FIX_HDDL/derived-undeclared-hddl.hddl" -p "$FIX_HDDL/derived-undeclared-hddl-problem.hddl")"
+    has "hddl: :derived de predicado no declarado es error" "$out" \
+        "predicado no declarado: \`q'"
+    lack "hddl: :derived de predicado no declarado no planifica" "$out" ":action "
+}
+t_plan_derived_numeric_hddl() {
+    # The body of a :derived is a Builder::goal: a conjunction with a numeric
+    # comparison over a function declared in :functions is built there too, so
+    # the derived predicate depends on the numeric state.
+    local got
+    got="$(plan -d "$FIX_HDDL/derived-numeric-hddl.hddl" -p "$FIX_HDDL/derived-numeric-hddl-problem.hddl")"
+    eq "hddl: :derived con cuerpo numerico, plan" "$got" "$(cat "$EXP/derived-numeric.plan")"
+    got="$(plan -d "$FIX_HDDL/derived-numeric-hddl.hddl" -p "$FIX_HDDL/derived-numeric-hddl-noplan.hddl")"
+    lack "hddl: :derived numerico sin el hecho base no da plan" "$got" ":action "
+}
 t_plan_numeric_hddl() {
     # Numeric fluents in the native HDDL frontend: (:functions ...) declares
     # the PyDefFunction the HPDL grammar declares, (>= (fuel) 5) is a
@@ -924,6 +959,7 @@ plan_hddl plan_hddl_const plan_goal_hddl plan_hddl_constraints lack_hddl_constra
 plan_goal_or lack_goal_or plan_goal_exists lack_goal_exists
 plan_goal_check lack_goal_check goal_unsupported_error
 plan_numeric_hddl plan_numeric_arith_hddl
+plan_derived_hddl hddl_derived_undeclared plan_derived_numeric_hddl
 plan_hddl_constraint_typeof lack_hddl_constraint_typeof plan_hddl_ordering_angle lack_hddl_ordering_angle
 hddl_ordering_forms plan_hddl_ordering_single_angle lack_hddl_ordering_single_angle
 plan_hddl_ordering_single_prefix lack_hddl_ordering_single_prefix hddl_ordering_problem_single

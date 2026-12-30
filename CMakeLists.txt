@@ -117,6 +117,7 @@ if(HPDL_BUILD_TESTS)
     plan_goal_or lack_goal_or plan_goal_exists lack_goal_exists
     plan_goal_check lack_goal_check goal_unsupported_error
     plan_numeric_hddl plan_numeric_arith_hddl
+    plan_derived_hddl hddl_derived_undeclared plan_derived_numeric_hddl
     plan_hddl_constraint_typeof lack_hddl_constraint_typeof
     plan_hddl_ordering_angle lack_hddl_ordering_angle hddl_ordering_forms
     plan_hddl_ordering_single_angle lack_hddl_ordering_single_angle

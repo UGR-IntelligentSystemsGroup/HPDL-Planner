@@ -1,0 +1,31 @@
+; The body of a :derived is a Builder::goal, so the whole goal language is
+; available in it: here a conjunction with a numeric comparison. `ready` is
+; true only while the fuel is at least 5, so the action can be applied after
+; the refill and not before.
+(define (domain derived-numeric-hddl)
+  (:requirements :strips :typing :hierarchy :numeric-fluents :derived-predicates)
+  (:types thing - object)
+
+  (:predicates (p ?x - thing) (ready ?x - thing) (done ?x - thing))
+  (:functions (fuel))
+
+  (:task t :parameters (?x - thing))
+
+  (:method m :parameters (?x - thing)
+    :task (t ?x)
+    :ordered-subtasks (and
+      (s1 (refuel ?x))
+      (s2 (a1 ?x))))
+
+  (:action refuel
+    :parameters (?x - thing)
+    :precondition (< (fuel) 5)
+    :effect (increase (fuel) 10))
+
+  (:action a1
+    :parameters (?x - thing)
+    :precondition (ready ?x)
+    :effect (done ?x))
+
+  (:derived (ready ?x - thing)
+    (and (p ?x) (>= (fuel) 5))))

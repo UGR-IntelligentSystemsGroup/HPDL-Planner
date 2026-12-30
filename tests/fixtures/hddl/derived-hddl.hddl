@@ -1,0 +1,24 @@
+; (:derived (q ?x - thing) (p ?x)) must build the engine Axiom the HPDL
+; grammar builds, keyed by the id of the declared predicate `q`. The action
+; requires the derived predicate `q`; the base fact `p` is the only one in
+; :init, so the axiom has to fire for the domain to plan. The HPDL twin
+; (tests/fixtures/hpdl/derived.hpdl) must give the same plan.
+(define (domain derived-hddl)
+  (:requirements :strips :typing :hierarchy :derived-predicates)
+  (:types thing - object)
+
+  (:predicates (p ?x - thing) (q ?x - thing) (done ?x - thing))
+
+  (:task t :parameters (?x - thing))
+
+  (:method m :parameters (?x - thing)
+    :task (t ?x)
+    :ordered-subtasks (and
+      (s1 (a1 ?x))))
+
+  (:action a1
+    :parameters (?x - thing)
+    :precondition (q ?x)
+    :effect (done ?x))
+
+  (:derived (q ?x - thing) (p ?x)))
