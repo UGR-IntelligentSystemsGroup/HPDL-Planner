@@ -740,6 +740,19 @@ t_plan_over_all_and() {
     eq "over all: (and (at start ...) (over all ...)) da su plan" \
        "$got" "$(cat "$EXP/over-all-and.plan")"
 }
+t_plan_undo_readd() {
+    # Undoing an action whose add-effect re-added a literal that was already
+    # true (unconditional adds: what the HDDL frontend emits, and legal in
+    # HPDL too) used to delete the fact from the state: the second method of
+    # `top`, which requires it, no longer unified and the problem ended with
+    # `Empty stack`. Both frontends must plan m-good and agree.
+    local hddl hpdl
+    hddl="$(plan -d "$FIX_HDDL/undo-readd-hddl.hddl" -p "$FIX_HDDL/undo-readd-hddl-problem.hddl")"
+    hpdl="$(plan -d "$FIX_HPDL/undo-readd.hpdl" -p "$FIX_HPDL/undo-readd-problem.hpdl")"
+    eq "hddl: deshacer un add de un literal ya cierto conserva el hecho" \
+       "$hddl" "$(cat "$EXP/undo-readd.plan")"
+    eq "hddl: deshacer un add coincide con su gemelo HPDL" "$hddl" "$hpdl"
+}
 t_plan_iteracion() {
     # Legitimate recursion: the task repeats with the same arguments but the
     # state advances between iterations (a1, a2, fin). The cycle pruning must not
@@ -1156,7 +1169,7 @@ plan_iteracion plan_over_all plan_over_all_and ciclo_sin_avance parse_hddl plan_
 salida_texto salida_xml salida_xml_temporal salida_json arbol arbol_hddl format_output format_output_repeat format_output_order
 panda_valida search_dfs_por_defecto search_desconocida includes_resueltos gramatica_sincronizada
 sin_python2 layout sin_flex_bison_en_cmake parser_reproducible sin_bridge sin_arbol_viejo
-sin_hpdl_anidado estandar_cpp23 sin_idioms_cpp98 sin_check_key sin_codigo_muerto"
+sin_hpdl_anidado estandar_cpp23 sin_idioms_cpp98 sin_check_key sin_codigo_muerto plan_undo_readd"
 
 if [ "$ONLY" = "all" ]; then
     echo "== HPDL-Planner: bateria de tests =="

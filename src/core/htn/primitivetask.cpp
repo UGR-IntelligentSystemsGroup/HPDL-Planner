@@ -767,9 +767,15 @@ void PrimitiveTask::commitEffects(State * sta, VUndo * undo, const PrimitiveTask
                     /* The literal is not in the state, I add it */
                     while((j=find_if(range.first,range.second,EqualLit(l->getParameters()))) != range.second){
                         if((*j).second->isLEffect()){
+                            Literal * old = (*j).second;
                             if(((LiteralEffect *)(*j).second)->isMaintain())
                                 ((LiteralEffect *)l)->setMaintain();
                             sta->getLiteralTable()->erase(j);
+                            // the literal being replaced was the same fact:
+                            // the undo has to put it back (a literal of the
+                            // opposite sign is not the same fact)
+                            if(old != l && old->getPol() == l->getPol())
+                                ((UndoARLiteralState *) *i)->setPrevious(old);
                         }
                         range = sta->getModificableRange(l->getId());
                     }
@@ -791,9 +797,15 @@ void PrimitiveTask::commitEffects(State * sta, VUndo * undo, const PrimitiveTask
                     range = sta->getModificableRange(l->getId());
                     while((j=find_if(range.first,range.second,EqualLit(l->getParameters()))) != range.second){
                         if((*j).second->isLEffect()){
+                            Literal * old = (*j).second;
                             if(((LiteralEffect *)(*j).second)->isMaintain())
                                 ((LiteralEffect *)l)->setMaintain();
                             sta->getLiteralTable()->erase(j);
+                            // the literal being replaced was the same fact:
+                            // the undo has to put it back (a literal of the
+                            // opposite sign is not the same fact)
+                            if(old != l && old->getPol() == l->getPol())
+                                ((UndoARLiteralState *) *i)->setPrevious(old);
                         }
                         range = sta->getModificableRange(l->getId());
                     }

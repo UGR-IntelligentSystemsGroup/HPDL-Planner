@@ -1,0 +1,18 @@
+; HPDL twin of tests/fixtures/hddl/undo-readd-hddl.hddl: same plan from
+; both frontends. `re-add` adds (p ?x) although it already holds; when the
+; m-bad branch fails on the unsatisfiable action `dead` the fact has to
+; remain in the state, otherwise m-good does not unify.
+(define (domain undo-readd)
+  (:requirements :strips :htn-expansion :typing)
+  (:types thing - object)
+  (:predicates (p ?x - thing) (q ?x - thing) (r ?x - thing) (z ?x - thing))
+  (:task top :parameters (?x - thing)
+     (:method m-bad
+        :precondition (and (q ?x))
+        :tasks ((re-add ?x) (dead ?x)))
+     (:method m-good
+        :precondition (and (p ?x))
+        :tasks ((other ?x))))
+  (:action re-add :parameters (?x - thing) :precondition (and (q ?x)) :effect (and (p ?x)))
+  (:action dead :parameters (?x - thing) :precondition (and (z ?x)) :effect (and (z ?x)))
+  (:action other :parameters (?x - thing) :precondition (and (p ?x)) :effect (and (r ?x))))

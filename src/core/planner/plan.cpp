@@ -195,6 +195,16 @@ int Plan::deleteFromState(int id, const KeyList * params) {
 int Plan::deleteFromState(const Literal * l) {
     ISTable_mrange r = state->getModificableRange(l->getId());
     isit i, e = r.second;
+    // the literal of the undo entry is the one to remove: another literal
+    // with the same predicate and arguments can be in the state at the same
+    // time (an effect that deletes and adds the same fact, or a deleted one
+    // put back by an earlier undo) and deleting that one would leave the
+    // undo entry's literal in the state for its destructor to free
+    for (i = r.first; i != e; i++)
+        if ((*i).second == l) {
+            state->deleteLiteral(i);
+            return 0;
+        }
     for (i = r.first; i != e; i++)
         if (unify(engine, l->getParameters(), (*i).second->getParameters())) {
             if (l->getPol() == (*i).second->getPol()) {
