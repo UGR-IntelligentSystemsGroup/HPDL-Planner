@@ -399,12 +399,22 @@ void TaskNetwork::replacePrimitive(int indexTask, PrimitiveTask * task,
 
     // the successors of the primitive task
     // become new goals to solve. They are inserted into the agenda.
+    // Only tasks that can still be expanded: a node that is an already
+    // expanded action (the primitive task appended by a previous replacement)
+    // or a replaced task cannot be selected from the agenda again; pushing it
+    // duplicated the node in the agenda and expanding it threw
+    // "Triying to expand an expanded task!".
 
     intvrcit ai, ae;
 
     ae = getSuccREnd(offset);
     for (ai = getSuccRBegin(offset); ai != ae; ai++) {
-        if ((*ai) != 0)
+        if ((*ai) == 0 || invalid[(*ai) - 1])
+            continue;
+        const Task * next = tasklist[(*ai) - 1];
+        bool expandable = next->isTaskHeader() ||
+            (next->isPrimitiveTask() && ((const PrimitiveTask *) next)->getInline());
+        if (expandable)
             agenda->push_back(make_pair((*ai) - 1, backtracking[(*ai) - 1]));
     }
 
@@ -1042,16 +1052,34 @@ bool TaskNetwork::before(int a, int b) const {
         return false;
     else if (a <= 0)
         return false;
-    // if the index of a is greater than b, a never goes before b
-    else if (a > b)
+    else if (a >= (int) succ.size())
         return false;
 
-    // b must be some successor of a for a to go before b
-    intvit i, e = succ[a]->end();
-
-    for (i = succ[a]->begin(); i != e; i++) {
-        if (before(*i, b))
-            return true;
+    // b must be some successor of a for a to go before b. Node indices are
+    // not topological: the tasks of a method are appended after the tasks
+    // that already existed, so a predecessor can have a larger index than
+    // its successor and the old `a > b => false` shortcut lost the ordering
+    // constraints between a method's own tasks and the continuation of the
+    // network (a task got expanded before its pending predecessors and the
+    // resulting plan violated the ordering of the method).
+    vector<char> seen(succ.size(), 0);
+    vector<int> pending;
+    pending.push_back(a);
+    seen[a] = 1;
+    while (!pending.empty()) {
+        int cur = pending.back();
+        pending.pop_back();
+        for (intvcit i = succ[cur]->begin(); i != succ[cur]->end(); i++) {
+            int next = *i;
+            if (next == b)
+                return true;
+            // 0 is both the start and the end mark: a path through it does
+            // not relate the two tasks
+            if (next <= 0 || next >= (int) succ.size() || seen[next])
+                continue;
+            seen[next] = 1;
+            pending.push_back(next);
+        }
     }
 
     return false;

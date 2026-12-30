@@ -740,6 +740,24 @@ t_plan_over_all_and() {
     eq "over all: (and (at start ...) (over all ...)) da su plan" \
        "$got" "$(cat "$EXP/over-all-and.plan")"
 }
+t_plan_dup_agenda() {
+    # A parallel method network that converges on the continuation of its
+    # parent method used to push the already expanded action node of the first
+    # branch to the agenda (TaskNetwork::before() lost ordering constraints
+    # whose predecessor had a larger node index, so the continuation ran while
+    # another parallel task was pending). Selecting that node threw
+    # `Runtime error: Triying to expand an expanded task!`. Both frontends
+    # must plan the three actions in an order that respects the method.
+    local hddl hpdl out
+    hddl="$(plan -d "$FIX_HDDL/dup-agenda-hddl.hddl" -p "$FIX_HDDL/dup-agenda-hddl-problem.hddl")"
+    hpdl="$(plan -d "$FIX_HPDL/dup-agenda.hpdl" -p "$FIX_HPDL/dup-agenda-problem.hpdl")"
+    out="$(run -d "$FIX_HDDL/dup-agenda-hddl.hddl" -p "$FIX_HDDL/dup-agenda-hddl-problem.hddl")"
+    lack "hddl: la red paralela convergente no expande una tarea ya expandida" \
+       "$out" "Triying to expand an expanded task!"
+    eq "hddl: red paralela convergente da su plan" "$hddl" \
+       "$(cat "$EXP/dup-agenda.plan")"
+    eq "hddl: red paralela convergente coincide con su gemelo HPDL" "$hddl" "$hpdl"
+}
 t_plan_undo_readd() {
     # Undoing an action whose add-effect re-added a literal that was already
     # true (unconditional adds: what the HDDL frontend emits, and legal in
@@ -1183,7 +1201,7 @@ plan_iteracion plan_over_all plan_over_all_and ciclo_sin_avance parse_hddl plan_
 salida_texto salida_xml salida_xml_temporal salida_json arbol arbol_hddl format_output format_output_repeat format_output_order
 panda_valida search_dfs_por_defecto search_desconocida includes_resueltos gramatica_sincronizada
 sin_python2 layout sin_flex_bison_en_cmake parser_reproducible sin_bridge sin_arbol_viejo
-sin_hpdl_anidado estandar_cpp23 sin_idioms_cpp98 sin_check_key sin_codigo_muerto plan_undo_readd plan_method_no_subtasks"
+sin_hpdl_anidado estandar_cpp23 sin_idioms_cpp98 sin_check_key sin_codigo_muerto plan_undo_readd plan_method_no_subtasks plan_dup_agenda"
 
 if [ "$ONLY" = "all" ]; then
     echo "== HPDL-Planner: bateria de tests =="

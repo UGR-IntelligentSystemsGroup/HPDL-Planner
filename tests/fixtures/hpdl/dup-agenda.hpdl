@@ -1,0 +1,16 @@
+; HPDL twin of tests/fixtures/hddl/dup-agenda-hddl.hddl: the parallel `[ ]`
+; network of `a` converges on `b`, the continuation of the method; the base
+; binary died on both with `Triying to expand an expanded task!`.
+(define (domain dup-agenda)
+  (:requirements :strips :typing :htn-expansion)
+  (:types thing - object)
+  (:predicates (p ?x - thing) (q ?x - thing) (r ?x - thing))
+  (:task top :parameters (?x - thing)
+     (:method m-top
+        :tasks ((a ?x) (b ?x))))
+  (:task a :parameters (?x - thing)
+     (:method m-a
+        :tasks ([ (x ?x) (y ?x) ])))
+  (:action x :parameters (?x - thing) :precondition () :effect (and (p ?x)))
+  (:action y :parameters (?x - thing) :precondition () :effect (and (q ?x)))
+  (:action b :parameters (?x - thing) :precondition () :effect (and (r ?x))))
