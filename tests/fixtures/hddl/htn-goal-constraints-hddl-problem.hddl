@@ -1,0 +1,10 @@
+; :htn :constraints and :goal together: the goal inline is added at the outer
+; level next to the synthetic root task, not inside its method.
+(define (problem htn-goal-constraints-hddl-1)
+  (:domain htn-constraints-hddl)
+  (:objects o1 o2 - thing)
+  (:htn
+    :tasks (and (t o1))
+    :constraints (and (ok o1) (not (= o1 o2))))
+  (:init (ok o1) (ok o2))
+  (:goal (and (done o1) (ok o2))))

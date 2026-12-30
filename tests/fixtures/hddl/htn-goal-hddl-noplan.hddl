@@ -1,0 +1,9 @@
+; The :htn network is satisfiable but the :goal (q o1) is not reached: the
+; goal is enforced in parallel with the network (before this fix the plan was
+; (a o1) with a warning that the :goal was ignored).
+(define (problem htn-goal-hddl-noplan)
+  (:domain htn-goal-hddl)
+  (:objects o1 - thing)
+  (:htn :ordered-tasks (and (achieve o1)))
+  (:init (ok o1))
+  (:goal (q o1)))

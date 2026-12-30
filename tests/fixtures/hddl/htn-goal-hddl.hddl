@@ -1,0 +1,16 @@
+; A problem may state both :htn and :goal: the goal is an inline check task
+; in parallel with the :htn network, not an achievement network.
+(define (domain htn-goal-hddl)
+  (:requirements :strips :typing :hierarchy :method-preconditions :negative-preconditions)
+  (:types thing - object)
+  (:predicates (ok ?x - thing) (p ?x - thing) (q ?x - thing))
+  (:task achieve :parameters (?x - thing))
+  (:method m-achieve
+    :parameters (?x - thing)
+    :task (achieve ?x)
+    :ordered-subtasks (and (a ?x)))
+  (:action a
+    :parameters (?x - thing)
+    :precondition (ok ?x)
+    :effect (p ?x))
+)

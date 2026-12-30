@@ -698,6 +698,32 @@ t_lack_hddl_types_multi() {
     got="$(plan -d "$FIX_HDDL/types-multi-hddl.hddl" -p "$FIX_HDDL/types-multi-hddl-noplan.hddl")"
     lack "hddl: objeto que no es del subtipo no da plan" "$got" ":action "
 }
+t_plan_hddl_htn_goal() {
+    # Both :htn and :goal: the :goal is an inline check task in parallel with
+    # the :htn network (the same encoding as the HPDL translation), no longer
+    # ignored with a warning. The :goal with :htn :constraints is added at the
+    # outer level next to the synthetic root task.
+    local out got
+    out="$(run -d "$FIX_HDDL/htn-goal-hddl.hddl" -p "$FIX_HDDL/htn-goal-hddl-problem.hddl")"
+    lack "hddl: :htn y :goal ya no avisa de ignorar el :goal" "$out" "se ignora"
+    got="$(plan -d "$FIX_HDDL/htn-goal-hddl.hddl" -p "$FIX_HDDL/htn-goal-hddl-problem.hddl")"
+    eq "hddl: :htn con :goal se planifica y el :goal se comprueba" \
+       "$got" "$(cat "$EXP/htn-goal-hddl.plan")"
+    eq "hddl: :htn con :goal coincide con su gemelo HPDL" "$got" \
+       "$(plan -d "$FIX_HPDL/htn-goal.hpdl" -p "$FIX_HPDL/htn-goal-problem.hpdl")"
+    got="$(plan -d "$FIX_HDDL/htn-constraints-hddl.hddl" -p "$FIX_HDDL/htn-goal-constraints-hddl-problem.hddl")"
+    eq "hddl: :htn :constraints y :goal juntos, el :goal se anade al nivel raiz" \
+       "$got" "$(cat "$EXP/htn-goal-constraints.plan")"
+}
+t_lack_hddl_htn_goal() {
+    # The :htn network is satisfiable but the :goal is not reached: the inline
+    # check fails and there is no plan (the base binary planned (a o1)).
+    local got
+    got="$(plan -d "$FIX_HDDL/htn-goal-hddl.hddl" -p "$FIX_HDDL/htn-goal-hddl-noplan.hddl")"
+    lack "hddl: :goal no alcanzado por el :htn impide el plan" "$got" ":action "
+    got="$(plan -d "$FIX_HDDL/htn-constraints-hddl.hddl" -p "$FIX_HDDL/htn-goal-constraints-hddl-noplan.hddl")"
+    lack "hddl: :goal negado que la accion falsifica impide el plan" "$got" ":action "
+}
 # A durative action whose :condition is (over all ...) used to die with SIGSEGV
 # (rc 139) while parsing the domain, before any planning: TimeInterval was built
 # without the engine and setStart(double) dereferenced a null engine. The first
@@ -1125,6 +1151,7 @@ plan_hddl_head_const lack_hddl_head_const plan_hddl_narrow_sort lack_hddl_narrow
 plan_hddl_method_param_shadow lack_hddl_method_param_shadow
 plan_hddl_htn_params lack_hddl_htn_params
 plan_hddl_types_multi lack_hddl_types_multi
+plan_hddl_htn_goal lack_hddl_htn_goal
 plan_iteracion plan_over_all plan_over_all_and ciclo_sin_avance parse_hddl plan_bloques determinismo rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
 salida_texto salida_xml salida_xml_temporal salida_json arbol arbol_hddl format_output format_output_repeat format_output_order
 panda_valida search_dfs_por_defecto search_desconocida includes_resueltos gramatica_sincronizada

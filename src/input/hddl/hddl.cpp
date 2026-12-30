@@ -1733,6 +1733,28 @@ public:
         return goalNetwork(parts, goalNeedsOrder);
     }
 
+    /**
+     * Adds to `net` the inline task that checks the problem's `(:goal F)` in
+     * parallel with the network. HDDL allows a problem to state both `:htn`
+     * and `:goal`: the goal is not an achievement network but an inline
+     * primitive with `F` as precondition and no effect, sibling of the `:htn`
+     * tasks, so the engine tries the expansion orders and the check holds at
+     * the end (the same encoding the HPDL translation uses).
+     */
+    void addGoalInline(TaskNetwork * net, const Node & goalNode) {
+        Scope sc;
+        Goal * g = goal(goalNode, &sc);
+        if (!g)
+            return;
+        int id = nameId(":inline");
+        PrimitiveTask * t = new PrimitiveTask(engine, id, newMeta(":inline"));
+        t->setPrecondition(g);
+        t->setEffect(0);
+        t->setInline();
+        net->addTask(t);
+        net->fixTaskNetwork();
+    }
+
     void ensureSamePredicate() {
         if (SearchDictionary(&dom->ldictionary, "same") != dom->ldictionary.end())
             return;
@@ -3736,9 +3758,10 @@ bool loadProblem(const std::string & text, const std::string & origin, Problem *
         else {
             goalNet = b.network(fields, &sc);
         }
-        if (goalSec)
-            diag->warning("el problema trae :htn y :goal; se planifica el :htn y el :goal "
-                          "se ignora");
+        if (goalSec) {
+            const Node & g = goalSec->kids.size() > 1 ? goalSec->kids[1] : sexp::list();
+            b.addGoalInline(goalNet, g);
+        }
     }
     else if (goalSec) {
         if (info.actionPreconditions.empty()) {

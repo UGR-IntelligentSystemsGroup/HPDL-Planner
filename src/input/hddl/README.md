@@ -70,7 +70,12 @@ uses**. Typing is native (no flattened `type_member_*` predicates needed).
   witness) for `exists`, and `__goal_chk_<k>` check tasks (precondition only, empty
   network) for `not` and object equality. Plain positive goals keep the parallel
   network; a goal with checks is chained achievers-then-checks. Requires the domain to
-  have been read as HDDL (it needs action preconditions).
+  have been read as HDDL (it needs action preconditions). When the problem has both
+  `:htn` and `:goal`, the `:htn` network is kept and the goal is added to the goal
+  network at the outer level, in parallel with the network tasks (or with the synthetic
+  root task), as an inline primitive task whose precondition is the goal formula and
+  with no effect, the same encoding the HPDL translation uses; the ignore warning is
+  gone and the goal has to hold at the end.
 - Numeric fluents as the HPDL grammar builds them: `(:functions ...)` → `PyDefFunction`
   with typed parameters (value type `number` by default, `- T` or `- (either ...)`
   honoured, duplicate name+arity is `Conflicting function definition`), numeric
