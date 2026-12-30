@@ -201,10 +201,12 @@ and `tests/test_siadex.py` itself. Run it directly from the repository root.
   is a difference, not necessarily a bug: the action sequences differ when the
   encoding changes the DFS order (e.g. `blocksworld-gtohp/p01`).
 - **Temporal collections (`hddl-2.1/*`)**: `translate --to hpdl` produces
-  durative actions and SIADEX crashes (SIGSEGV) on the translated HPDL; the
+  durative actions and SIADEX crashed (SIGSEGV) on the translated HPDL; the
   native HDDL frontend rejects their top-level `:method :task` syntax with
   parse errors. Both are reported as results (`error` / `parse-error`), not as
-  checks passed.
+  checks passed. The SIGSEGV is fixed afterwards (commit `03cacee`, see the
+  `(over all ...)` note below); the `error` rows of the CSV are the measurement
+  before the fix.
 - **`hpdl+/` collections**: HPDL+ is out of SIADEX's language; the translator
   itself refuses them (`:htn-expansion cannot be translated`, or a name with
   `[`, `!`), so they are `unsupported`.
@@ -288,6 +290,16 @@ planner --seed 1 -t -d /tmp/dom.hpdl -p /tmp/prob.hpdl   # with ./build/planner:
 Removing `(over all ...)` from the condition makes the same file plan
 normally; the repository's temporal fixture has no `over all` condition, so
 `ctest` does not cover it. This is a SIADEX bug, not a battery limitation.
+
+**Fixed** in commit `03cacee` (branch `fix/over-all-segfault`): the three rules
+of `time_specifier` in `src/input/grammar/parser.yy` built the `TimeInterval`
+without the engine (`new TimeInterval()`), and the `(over all ...)` branch,
+which calls `setStart(double)`, dereferenced that null `Engine` in the
+`FluentNumber` constructor. They now pass `engine` to the constructor, the
+generated parser is regenerated, and `tests/fixtures/hpdl/over-all*hpdl` with
+the `plan_over_all` and `plan_over_all_and` tests cover it in `ctest`. The
+paragraph above and the 6 `error` rows of the CSV are the historical
+measurement taken before the fix.
 
 The `hddl-native` `parse-error` rows must be read with the `actions` column:
 22 rows, of which 12 did produce a plan (the planner found it, the battery
