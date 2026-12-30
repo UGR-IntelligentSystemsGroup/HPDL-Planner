@@ -92,8 +92,11 @@ declaring `:conditional-effects` warn once per kind (`uso de :when sin declarar
 :conditional-effects`, `uso de :forall en efecto sin declarar
 :conditional-effects`) instead of being rejected.
 
-Nothing is dropped in silence. Every keyword field a section does not read is
-reported: a method `:effect` (the SHOP2 pre-effect) warns `metodo m: efecto de
+Nothing is dropped in silence. A top-level section of the domain outside the set the
+frontend reads (`:requirements`, `:types`, `:constants`, `:predicates`, `:functions`,
+`:derived`, `:action`, `:task`, `:method`) warns `seccion del dominio no soportada, se
+omite: <dump>`: a domain `:constraints`, a `:durative-action` or an invented section.
+Every keyword field a section does not read is reported: a method `:effect` (the SHOP2 pre-effect) warns `metodo m: efecto de
 metodo no soportado, se omite: <dump>`, `:causal-links` warns `metodo m:
 :causal-links no soportado, se omite`, and any other field outside the known set
 of `:action` (`:parameters`, `:precondition`, `:effect`), `:method` (`:task`,

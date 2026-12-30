@@ -190,6 +190,23 @@ t_plan_derived_hddl() {
     got="$(plan -d "$FIX_HPDL/derived.hpdl" -p "$FIX_HPDL/derived-noplan.hpdl")"
     lack "hpdl: :derived sin el hecho base no da plan" "$got" ":action "
 }
+t_hddl_unknown_domain_section_warns() {
+    # A top-level section of the domain outside the set the frontend reads
+    # (an invented one, a domain :constraints, a :durative-action) warns
+    # instead of being dropped in silence; the plan does not change.
+    local out got
+    out="$(run -d "$FIX_HDDL/unknown-domain-section-hddl.hddl" -p "$FIX_HDDL/unknown-domain-section-hddl-problem.hddl")"
+    has "hddl: seccion del dominio desconocida avisa" "$out" \
+        "seccion del dominio no soportada, se omite: (:funky (zz))"
+    has "hddl: :constraints del dominio avisa" "$out" \
+        "seccion del dominio no soportada, se omite: (:constraints (forall (?x - thing) (p ?x)))"
+    got="$(plan -d "$FIX_HDDL/unknown-domain-section-hddl.hddl" -p "$FIX_HDDL/unknown-domain-section-hddl-problem.hddl")"
+    eq "hddl: la seccion desconocida no cambia el plan" "$got" \
+       "$(cat "$EXP/unknown-domain-section-hddl.plan")"
+    # the sections the frontend does read must not warn
+    lack "hddl: los campos leidos no avisan" "$out" "seccion del dominio no soportada, se omite: (:predicates"
+    lack "hddl: el :derived leido no avisa" "$out" "seccion del dominio no soportada, se omite: (:derived"
+}
 t_hddl_derived_undeclared() {
     # A :derived on a predicate that :predicates does not declare is an error,
     # not an axiom silently dropped.
@@ -225,6 +242,12 @@ t_plan_numeric_hddl() {
     lack "hddl: sin combustible suficiente no hay plan" "$got" ":action "
     got="$(plan -d "$FIX_HPDL/numeric.hpdl" -p "$FIX_HPDL/numeric-noplan.hpdl")"
     lack "hpdl: sin combustible suficiente no hay plan" "$got" ":action "
+    # a numeric comparison in the problem's :htn :constraints goes through the
+    # same Builder::goal/constraintGoal as a method :constraints
+    got="$(plan -d "$FIX_HDDL/numeric-hddl.hddl" -p "$FIX_HDDL/numeric-htn-constraints-hddl-problem.hddl")"
+    eq "hddl: :constraints numerica del :htn, plan" "$got" "$(cat "$EXP/numeric.plan")"
+    got="$(plan -d "$FIX_HDDL/numeric-hddl.hddl" -p "$FIX_HDDL/numeric-htn-constraints-hddl-noplan.hddl")"
+    lack "hddl: :constraints numerica del :htn insatisfacible no da plan" "$got" ":action "
 }
 t_plan_numeric_arith_hddl() {
     # Arithmetic over functions, a comparison between two functions, assign and
@@ -960,6 +983,7 @@ plan_goal_or lack_goal_or plan_goal_exists lack_goal_exists
 plan_goal_check lack_goal_check goal_unsupported_error
 plan_numeric_hddl plan_numeric_arith_hddl
 plan_derived_hddl hddl_derived_undeclared plan_derived_numeric_hddl
+hddl_unknown_domain_section_warns
 plan_hddl_constraint_typeof lack_hddl_constraint_typeof plan_hddl_ordering_angle lack_hddl_ordering_angle
 hddl_ordering_forms plan_hddl_ordering_single_angle lack_hddl_ordering_single_angle
 plan_hddl_ordering_single_prefix lack_hddl_ordering_single_prefix hddl_ordering_problem_single

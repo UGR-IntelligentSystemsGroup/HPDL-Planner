@@ -1,0 +1,7 @@
+; The problem's (:htn :constraints ...) goes through the same Builder::goal and
+; constraintGoal as a method :constraints: here a numeric comparison on (fuel).
+(define (problem numeric-hddl-3)
+  (:domain numeric-hddl)
+  (:objects o1 - thing)
+  (:init (p o1) (= (fuel) 10) (= (level o1) 0))
+  (:htn :tasks (and (t o1)) :constraints (>= (fuel) 5)))

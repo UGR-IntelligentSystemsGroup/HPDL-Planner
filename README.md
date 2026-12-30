@@ -200,12 +200,16 @@ parameters do not match any declared literal of that name is the grammar's
 `(1) No matching predicate`.
 
 Ignored with a warning: nothing is dropped in silence. Method `:effect` and
-`:causal-links`, fields outside the known set of `:action`/`:method`/`:task`/`:htn`
-and unknown problem sections warn instead of being ignored, and a method that mixes
-`:ordered-subtasks` with `:subtasks`/`:ordering` is an error (HDDL makes them
-alternatives). `:constraints` are **not** ignored: a method's `:constraints` are a
-conjunct of its precondition and the problem's `:htn :constraints` go through the
-synthetic root task `hddl_root`.
+`:causal-links`, fields outside the known set of `:action`/`:method`/`:task`/`:htn`,
+unknown problem sections and **unknown domain sections** warn instead of being ignored,
+and a method that mixes `:ordered-subtasks` with `:subtasks`/`:ordering` is an error
+(HDDL makes them alternatives). The domain sections the frontend reads are exactly
+`:requirements`, `:types`, `:constants`, `:predicates`, `:functions`, `:derived`,
+`:action`, `:task` and `:method`: anything else, a domain-level `:constraints` or a
+`(:durative-action ...)` included, warns `seccion del dominio no soportada, se omite`.
+Method `:constraints` are **not** ignored: they are a conjunct of the method
+precondition, and the problem's `:htn :constraints` go through the synthetic root task
+`hddl_root`.
 
 ### PDDL `:goal`
 

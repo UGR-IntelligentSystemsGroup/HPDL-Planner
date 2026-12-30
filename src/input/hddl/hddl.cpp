@@ -213,6 +213,20 @@ const set<string> & problemSections() {
     return f;
 }
 
+/**
+ * Sections of a domain `define` the frontend reads. It is exactly the list of
+ * `findSection`/`findSections` calls of `loadDomain`: anything else is a
+ * section the model does not carry, so it is reported instead of being
+ * dropped in silence (a `:durative-action` or a domain-level `:constraints`
+ * included).
+ */
+const set<string> & domainSections() {
+    static const set<string> f = { ":requirements", ":types",   ":constants", ":predicates",
+                                   ":functions",    ":derived", ":action",    ":task",
+                                   ":method" };
+    return f;
+}
+
 /// Copy of the tree replacing atoms according to `m`.
 Node renameNode(const Node & n, const map<string, string> & m) {
     if (!n.list) {
@@ -3001,6 +3015,15 @@ bool loadDomain(const std::string & text, const std::string & origin, Domain * d
     for (size_t i = 2; i < define->kids.size(); i++)
         if (define->kids[i].list)
             body.push_back(define->kids[i]);
+
+    for (size_t k = 0; k < body.size(); k++) {
+        if (body[k].kids.empty() || body[k].kids[0].list)
+            continue;
+        const string & sec = body[k].kids[0].atom;
+        if (!domainSections().count(sec))
+            diag->warning("seccion del dominio no soportada, se omite: " +
+                          sexp::dump(body[k]));
+    }
 
     Engine * engine = domain->getEngine();
     Builder b(engine, domain, 0, diag, (int) engine->getAPI()->files.size());

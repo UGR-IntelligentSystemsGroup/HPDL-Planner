@@ -1,0 +1,7 @@
+; fuel 1 fails the numeric :htn :constraints, so the initial network is not
+; chosen and there is no plan.
+(define (problem numeric-hddl-4)
+  (:domain numeric-hddl)
+  (:objects o1 - thing)
+  (:init (p o1) (= (fuel) 1) (= (level o1) 0))
+  (:htn :tasks (and (t o1)) :constraints (>= (fuel) 5)))
