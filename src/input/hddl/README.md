@@ -62,6 +62,16 @@ uses**. Typing is native (no flattened `type_member_*` predicates needed).
   network) for `not` and object equality. Plain positive goals keep the parallel
   network; a goal with checks is chained achievers-then-checks. Requires the domain to
   have been read as HDDL (it needs action preconditions).
+- Numeric fluents as the HPDL grammar builds them: `(:functions ...)` → `PyDefFunction`
+  with typed parameters (value type `number` by default, `- T` or `- (either ...)`
+  honoured, duplicate name+arity is `Conflicting function definition`), numeric
+  expressions → `Evaluable` trees (`FluentNumber`, `FluentVar`/`FluentConstant`,
+  `FluentOperator` for `+ - * / :pow :abs :sqrt`, `FluentLiteral` for a function
+  application with typed arguments), comparisons → `ComparationGoal` (in preconditions,
+  method `:constraints` and the `:htn :constraints`), `increase`/`decrease`/`assign`/
+  `scale-up`/`scale-down` → `FluentEffect` and `(= (f ...) n)` in `:init` → the engine
+  `Function`. HDDL declares `:numeric-fluents`/`:fluents` in `:requirements` and the
+  frontend does not validate requirements (the engine has no flag for them).
 - Two engine requirements injected, not syntax: `(type_member_<type> ?v)` guards
   at the start of the precondition (plus their `:init` facts) and
   `(= ?a ?b)` → `(same ?a ?b)`.

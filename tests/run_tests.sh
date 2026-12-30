@@ -174,6 +174,37 @@ t_goal_unsupported_error() {
         ok "hddl: :goal con forall no escribe fichero de plan"
     fi
 }
+t_plan_numeric_hddl() {
+    # Numeric fluents in the native HDDL frontend: (:functions ...) declares
+    # the PyDefFunction the HPDL grammar declares, (>= (fuel) 5) is a
+    # ComparationGoal over FluentLiteral/FluentNumber, decrease/increase are
+    # FluentEffects and (= (fuel) 10) in :init is the engine Function. The
+    # HDDL domain and its HPDL twin must give the same plan.
+    local hddl hpdl got
+    hddl="$(plan -d "$FIX_HDDL/numeric-hddl.hddl" -p "$FIX_HDDL/numeric-hddl-problem.hddl")"
+    hpdl="$(plan -d "$FIX_HPDL/numeric.hpdl" -p "$FIX_HPDL/numeric-problem.hpdl")"
+    eq "hddl: funciones numericas y efectos decrease/increase, plan" "$hddl" \
+       "$(cat "$EXP/numeric.plan")"
+    eq "hddl: numerico coincide con su gemelo HPDL" "$hddl" "$hpdl"
+    got="$(plan -d "$FIX_HDDL/numeric-hddl.hddl" -p "$FIX_HDDL/numeric-hddl-noplan.hddl")"
+    lack "hddl: sin combustible suficiente no hay plan" "$got" ":action "
+    got="$(plan -d "$FIX_HPDL/numeric.hpdl" -p "$FIX_HPDL/numeric-noplan.hpdl")"
+    lack "hpdl: sin combustible suficiente no hay plan" "$got" ":action "
+}
+t_plan_numeric_arith_hddl() {
+    # Arithmetic over functions, a comparison between two functions, assign and
+    # scale-up/scale-down effects, a decimal initial value and a numeric
+    # method :constraints condition: the HDDL frontend builds the same
+    # FluentOperator/FluentEffect/FluentNumber objects as the grammar.
+    local hddl hpdl got
+    hddl="$(plan -d "$FIX_HDDL/numeric-arith-hddl.hddl" -p "$FIX_HDDL/numeric-arith-hddl-problem.hddl")"
+    hpdl="$(plan -d "$FIX_HPDL/numeric-arith.hpdl" -p "$FIX_HPDL/numeric-arith-problem.hpdl")"
+    eq "hddl: aritmetica, assign, scale-up/down y restriccion numerica, plan" "$hddl" \
+       "$(cat "$EXP/numeric-arith.plan")"
+    eq "hddl: aritmetica numerica coincide con su gemelo HPDL" "$hddl" "$hpdl"
+    got="$(plan -d "$FIX_HDDL/numeric-arith-hddl.hddl" -p "$FIX_HDDL/numeric-arith-hddl-noplan.hddl")"
+    lack "hddl: expresion numerica insatisfacible no da plan" "$got" ":action "
+}
 t_plan_hddl_constraints() {
     # The method :constraints are a conjunct of the method precondition; on
     # (t o1 o2) the constraint (not (= ?x ?y)) holds and the plan exists.
@@ -892,6 +923,7 @@ TESTS="binario_existe ayuda sin_argumentos parse_blocks parse_move plan_blocks p
 plan_hddl plan_hddl_const plan_goal_hddl plan_hddl_constraints lack_hddl_constraints
 plan_goal_or lack_goal_or plan_goal_exists lack_goal_exists
 plan_goal_check lack_goal_check goal_unsupported_error
+plan_numeric_hddl plan_numeric_arith_hddl
 plan_hddl_constraint_typeof lack_hddl_constraint_typeof plan_hddl_ordering_angle lack_hddl_ordering_angle
 hddl_ordering_forms plan_hddl_ordering_single_angle lack_hddl_ordering_single_angle
 plan_hddl_ordering_single_prefix lack_hddl_ordering_single_prefix hddl_ordering_problem_single

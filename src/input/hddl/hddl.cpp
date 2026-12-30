@@ -33,13 +33,18 @@
 #include "core/htn/primitivetask.hh"
 #include "core/htn/taskheader.hh"
 #include "core/htn/tasknetwork.hh"
+#include "bindings/python/pyDefFunction.hh"
 #include "core/lang/effects/andEffect.hh"
+#include "core/lang/effects/fluentEffect.hh"
 #include "core/lang/effects/literaleffect.hh"
 #include "core/lang/effects/foralleffect.hh"
 #include "core/lang/effects/wheneffect.hh"
 #include "core/lang/fluentConstant.hh"
+#include "core/lang/fluentLiteral.hh"
 #include "core/lang/fluentNumber.hh"
+#include "core/lang/fluentOperator.hh"
 #include "core/lang/fluentVar.hh"
+#include "core/lang/function.hh"
 #include "core/lang/goals/andGoal.hh"
 #include "core/lang/goals/comparationGoal.hh"
 #include "core/lang/goals/cutgoal.hh"
@@ -327,7 +332,8 @@ public:
 
     /**
      * Types declared by predicate `id` at position `pos` (empty if the
-     * predicate does not exist or declares no type there).
+     * predicate does not exist or declares no type there). Functions are
+     * declared as literals too, so it serves both.
      */
     vector<Type *> predicateTypes(int id, int pos) {
         vector<Type *> r;
@@ -345,6 +351,58 @@ public:
                     r.push_back((*types)[i]);
         }
         return r;
+    }
+
+    /// Types denoted by a type expression: `t` or `(either t1 t2 ...)`.
+    void collectTypes(const Node & t, vector<Type *> * out) {
+        if (t.list) {
+            for (size_t i = 1; i < t.kids.size(); i++)
+                collectTypes(t.kids[i], out);
+            return;
+        }
+        if (sexp::lower(t.atom) == "object")
+            return;
+        Type * tp = dom->getModificableType(t.atom.c_str());
+        if (!tp)
+            tp = const_cast<Type *>(dom->addType(t.atom.c_str()));
+        if (tp && find(out->begin(), out->end(), tp) == out->end())
+            out->push_back(tp);
+    }
+
+    /// Typed list whose types may be `(either ...)`: `?x ?y - thing ?z - (either a b)`.
+    struct TypedParam {
+        string name;
+        vector<Type *> types;
+    };
+    vector<TypedParam> typedParams(const vector<Node> & items, size_t from) {
+        vector<TypedParam> out;
+        vector<string> pending;
+        for (size_t i = from; i < items.size(); i++) {
+            const Node & e = items[i];
+            if (!e.list && e.atom == "-") {
+                if (i + 1 < items.size()) {
+                    vector<Type *> ts;
+                    collectTypes(items[i + 1], &ts);
+                    for (size_t k = 0; k < pending.size(); k++) {
+                        TypedParam p;
+                        p.name = pending[k];
+                        p.types = ts;
+                        out.push_back(p);
+                    }
+                    pending.clear();
+                    i++;
+                }
+                continue;
+            }
+            if (!e.list)
+                pending.push_back(e.atom);
+        }
+        for (size_t k = 0; k < pending.size(); k++) {
+            TypedParam p;
+            p.name = pending[k];
+            out.push_back(p);
+        }
+        return out;
     }
 
     // --- variable scope --------------------------------------------
@@ -440,9 +498,148 @@ public:
         return r;
     }
 
+    /**
+     * True when the polynomial atom `(name args...)` names a declared function
+     * (the engine stores function definitions as literals of the table, so the
+     * declaration is a literal with `isFunction()`).
+     */
+    bool isDeclaredFunction(const string & name) {
+        ldictionaryit it = SearchDictionary(&dom->ldictionary, name.c_str());
+        if (it == dom->ldictionary.end())
+            return false;
+        LiteralTableRange r = dom->getLiteralRange(it->second);
+        for (literaltablecit i = r.first; i != r.second; ++i)
+            if ((*i).second->isFunction())
+                return true;
+        return false;
+    }
+
+    /**
+     * Splits a function application `(fuel-left ?v)` into the declared function
+     * it names and its typed arguments: the `f_head_ref` of the HPDL grammar.
+     * The id is the one of the `:functions` declaration (the same `ldictionary`
+     * entry predicates use), the arguments are typed with the types the
+     * declaration gives them, as `makeLiteral` does for predicates.
+     */
+    bool applicationParts(const Node & n, Scope * sc, int * id, string * name,
+                          vector<pkey> * params) {
+        if (!n.list || n.kids.empty() || n.kids[0].list) {
+            diag->error("se esperaba una funcion aplicada: " + sexp::dump(n));
+            return false;
+        }
+        *name = n.kids[0].atom;
+        ldictionaryit it = SearchDictionary(&dom->ldictionary, name->c_str());
+        if (it == dom->ldictionary.end() || !isDeclaredFunction(*name)) {
+            diag->error("funcion no declarada: `" + *name + "'");
+            return false;
+        }
+        *id = it->second;
+        for (size_t i = 1; i < n.kids.size(); i++) {
+            bool ok = true;
+            pkey k = term(n.kids[i], sc, &ok);
+            if (!ok)
+                return false;
+            if (tt->isVariable(k))
+                setTypes(k, predicateTypes(*id, (int) i - 1));
+            params->push_back(k);
+        }
+        // the grammar checks the application against the declared functions of
+        // the same name (`unify3` on the parameter lists)
+        bool matches = false;
+        LiteralTableRange r = dom->getLiteralRange(*id);
+        for (literaltablecit i = r.first; i != r.second && !matches; ++i) {
+            if (!(*i).second->isFunction() || (*i).second->sizep() != (int) params->size())
+                continue;
+            Unifier u(engine);
+            if (unify3(params, (*i).second->getParameters(), &u))
+                matches = true;
+        }
+        if (!matches) {
+            diag->error("(7) No matching predicate for `" + sexp::dump(n) + "'");
+            return false;
+        }
+        return true;
+    }
+
+    FluentLiteral * fluentLiteral(const Node & n, Scope * sc) {
+        int id = -1;
+        string name;
+        vector<pkey> params;
+        if (!applicationParts(n, sc, &id, &name, &params))
+            return 0;
+        FluentLiteral * fl = new FluentLiteral(engine, id, newMeta(name));
+        for (size_t i = 0; i < params.size(); i++)
+            fl->addParameter(params[i]);
+        return fl;
+    }
+
+    /// Binary/unary arithmetic operator of a numeric expression, 0 if unknown.
+    bool arithmeticOperator(const string & h, Operation * op, bool * unary) const {
+        *unary = false;
+        if (h == "+")
+            *op = OADD;
+        else if (h == "-")
+            *op = OSUBSTRACT;
+        else if (h == "*")
+            *op = OTIMES;
+        else if (h == "/")
+            *op = ODIVIDE;
+        else if (h == ":pow")
+            *op = OPOW;
+        else if (h == ":abs") {
+            *op = UABS;
+            *unary = true;
+        }
+        else if (h == ":sqrt") {
+            *op = USQRT;
+            *unary = true;
+        }
+        else
+            return false;
+        return true;
+    }
+
+    /**
+     * Numeric expression, the `fluent_exp` of the HPDL grammar: a number, a
+     * variable or constant, an arithmetic operation and a function application.
+     */
     Evaluable * evaluable(const Node & n, Scope * sc) {
         if (isNumber(n))
             return new FluentNumber(engine, atof(n.atom.c_str()));
+        if (n.list) {
+            if (n.kids.empty() || n.kids[0].list) {
+                diag->error("expresion numerica mal formada: " + sexp::dump(n));
+                return 0;
+            }
+            string h = sexp::lower(head(n));
+            Operation op = OADD;
+            bool unary = false;
+            if (arithmeticOperator(h, &op, &unary)) {
+                // binary: (op e1 e2); unary: (op e1) and, only for `-`, the
+                // two-operand `(- e1 e2)` of the grammar's unary_op + silly_exp
+                bool one = n.kids.size() == 2;
+                bool two = n.kids.size() == 3;
+                bool okArity = two || (one && (unary || op == OSUBSTRACT));
+                if (!okArity) {
+                    diag->error("operacion numerica con numero de operandos invalido: " +
+                                sexp::dump(n));
+                    return 0;
+                }
+                Evaluable * first = evaluable(n.kids[1], sc);
+                Evaluable * second = two ? evaluable(n.kids[2], sc) : 0;
+                if (!first || (two && !second)) {
+                    delete first;
+                    delete second;
+                    return 0;
+                }
+                FluentOperator * fo = new FluentOperator(engine, op);
+                fo->setFirst(first);
+                if (two)
+                    fo->setSecond(second);
+                return fo;
+            }
+            return fluentLiteral(n, sc);
+        }
         bool ok = true;
         pkey k = term(n, sc, &ok);
         if (!ok)
@@ -451,6 +648,9 @@ public:
             return new FluentVar(engine, &k);
         return new FluentConstant(engine, k);
     }
+
+    /// True when the operand of `=` makes it a numeric equality, not object equality.
+    bool numericOperand(const Node & n) const { return n.list || isNumber(n); }
 
     Goal * comparation(const Node & n, Scope * sc) {
         Comparator cmp = CEQUAL;
@@ -1694,10 +1894,8 @@ public:
             h == "<=" || h == ">" || h == ">=") {
             if (n.kids.size() != 3)
                 return false;
-            // numeric functions are not modelled by this frontend: only
-            // simple terms (constants, variables, numbers) are supported
-            if (n.kids[1].list || n.kids[2].list)
-                return false;
+            // both simple terms and numeric expressions (a function application
+            // or an arithmetic operation) are conditions of the boolean language
             *out = n;
             return true;
         }
@@ -1833,7 +2031,8 @@ public:
         return le;
     }
 
-    /// Literal of `:init` (or of the synthesized `same` predicate).
+    /// Literal of `:init` (or of the synthesized `same` predicate). A numeric
+    /// fact `(= (f args) n)` is the engine `Function` of the grammar's init_el.
     Literal * initialLiteral(const Node & lit, Scope * sc) {
         Node n = lit;
         bool polarity = true;
@@ -1841,7 +2040,44 @@ public:
             polarity = false;
             n = n.kids[1];
         }
+        if (head(n) == "=" && n.kids.size() == 3 && n.kids[1].list)
+            return numericInitial(n, sc);
         return makeLiteral(n, sc, polarity);
+    }
+
+    /// Numeric initial fact `(= (fuel-left v1) 10)` of a problem's `:init`.
+    Literal * numericInitial(const Node & n, Scope * sc) {
+        if (n.kids.size() != 3 || !n.kids[1].list || !isNumber(n.kids[2])) {
+            diag->error("se esperaba (= (funcion ...) numero): " + sexp::dump(n));
+            return 0;
+        }
+        int id = -1;
+        string name;
+        vector<pkey> params;
+        if (!applicationParts(n.kids[1], sc, &id, &name, &params))
+            return 0;
+        Function * f = new Function(engine, id, newMeta(name), false, 0);
+        for (size_t i = 0; i < params.size(); i++)
+            f->addParameter(params[i]);
+        f->setValue(atof(n.kids[2].atom.c_str()));
+        return f;
+    }
+
+    /// `(increase|decrease|assign|scale-up|scale-down (f args) exp)` effect.
+    Effect * numericEffect(const Node & n, Scope * sc, FOperation op) {
+        if (n.kids.size() != 3) {
+            diag->error("efecto numerico mal formado: " + sexp::dump(n));
+            return 0;
+        }
+        FluentLiteral * fl = fluentLiteral(n.kids[1], sc);
+        if (!fl)
+            return 0;
+        Evaluable * exp = evaluable(n.kids[2], sc);
+        if (!exp) {
+            delete fl;
+            return 0;
+        }
+        return new FluentEffect(engine, op, fl, exp);
     }
 
     Effect * effect(const Node & n, Scope * sc) {
@@ -1850,6 +2086,21 @@ public:
         string h = head(n);
         if (n.kids.empty())
             return 0;
+        // numeric effects: (increase|decrease|assign|scale-up|scale-down (f ...) exp)
+        string hl = sexp::lower(h);
+        if (hl == "increase" || hl == "decrease" || hl == "assign" || hl == "scale-up" ||
+            hl == "scale-down") {
+            FOperation op = FASSIGN;
+            if (hl == "increase")
+                op = FINCREASE;
+            else if (hl == "decrease")
+                op = FDECREASE;
+            else if (hl == "scale-up")
+                op = FSCALEUP;
+            else if (hl == "scale-down")
+                op = FSCALEDOWN;
+            return numericEffect(n, sc, op);
+        }
         if (h == "and") {
             AndEffect * ae = new AndEffect(engine);
             for (size_t i = 1; i < n.kids.size(); i++) {
@@ -2168,6 +2419,62 @@ public:
         (void) parents;
     }
 
+    /**
+     * `(:functions (fuel) (level ?x - thing) ...)`: the `functions_def` of the
+     * HPDL grammar. A function is declared as a `PyDefFunction` (the same
+     * object the grammar builds, it also compiles without Python), with its
+     * typed parameters and the type of its value (`- number` by default, `-`
+     * followed by a type or `(either ...)` is honoured), inserted in the same
+     * `ldictionary`/literal table. As in the grammar, a second definition with
+     * the same name and arity is a `Conflicting function definition`.
+     */
+    void buildFunctions(const vector<const Node *> & sections) {
+        for (size_t s = 0; s < sections.size(); s++) {
+            const Node & sec = *sections[s];
+            for (size_t i = 1; i < sec.kids.size(); i++) {
+                const Node & f = sec.kids[i];
+                if (!f.list || f.kids.empty() || f.kids[0].list)
+                    continue;
+                string name = f.kids[0].atom;
+                int id = nameId(name);
+                PyDefFunction * fn = new PyDefFunction(engine, id, newMeta(name));
+                // `(f ?x ?y - t)` or `(f ?x ?y - t) - number`
+                vector<Type *> valueTypes;
+                if (i + 1 < sec.kids.size() && !sec.kids[i + 1].list &&
+                    sec.kids[i + 1].atom == "-") {
+                    if (i + 2 < sec.kids.size())
+                        collectTypes(sec.kids[i + 2], &valueTypes);
+                    i += 2;
+                }
+                vector<TypedParam> params = typedParams(f.kids, 1);
+                for (size_t k = 0; k < params.size(); k++) {
+                    pkey v = makeVar(params[k].name);
+                    setTypes(v, params[k].types);
+                    fn->addParameter(v);
+                }
+                // duplicate check of the grammar: same name and arity
+                bool duplicated = false;
+                LiteralTableRange r = dom->getLiteralRange(id);
+                for (literaltablecit it = r.first; it != r.second && !duplicated; ++it)
+                    if ((*it).second->sizep() == fn->sizep())
+                        duplicated = true;
+                if (duplicated) {
+                    diag->error("Conflicting function definition `" + name + "'.");
+                    delete fn;
+                    continue;
+                }
+                dom->addLiteral(fn);
+                if (valueTypes.empty()) {
+                    Type * number = dom->getModificableType("number");
+                    if (number)
+                        valueTypes.push_back(number);
+                }
+                if (!valueTypes.empty())
+                    fn->addTypes(&valueTypes);
+            }
+        }
+    }
+
     /// Type declaration for constants/objects: registers the inverse
     /// references used by forall/exists.
     void typeConstants(const vector<pkey> & keys, const vector<string> & types) {
@@ -2460,8 +2767,7 @@ Goal * Builder::goal(const Node & original, Scope * sc) {
         return 0;
     string h = head(n);
 
-    if (h == "same" || (h == "=" && n.kids.size() == 3 && !isNumber(n.kids[1]) &&
-                        !isNumber(n.kids[2]))) {
+    if (h == "same") {
         // equality between objects: `same` is declared and used as a literal
         ensureSamePredicate();
         Node same = n;
@@ -2517,15 +2823,15 @@ Goal * Builder::goal(const Node & original, Scope * sc) {
         return cg;
     }
     if (h == "=" || h == "!=" || h == "<>" || h == "<" || h == "<=" || h == ">" || h == ">=") {
-        if (h == "=" || h == "same") {
-            // equality between objects: `same` is declared and left as a literal
+        // `=` is object equality unless one side is a number or a numeric
+        // expression: `(= (fuel) 10)` is a comparison, `(= ?a ?b)` is `same`
+        if (h == "=" && n.kids.size() == 3 && !numericOperand(n.kids[1]) &&
+            !numericOperand(n.kids[2])) {
             ensureSamePredicate();
             Node same = n;
             same.kids[0] = sexp::atom("same");
             return literalGoal(same, sc, true);
         }
-        if (h == "same")
-            return literalGoal(n, sc, true);
         return comparation(n, sc);
     }
     if (h == "same")
@@ -2640,6 +2946,9 @@ bool loadDomain(const std::string & text, const std::string & origin, Domain * d
     b.buildTypes(findSection(body, ":types"), &typeOrder, &typeParents);
     b.buildConstants(findSection(body, ":constants"));
     b.buildPredicates(findSection(body, ":predicates"), &typeOrder, typeParents);
+    // `:functions` may come before or after `:predicates`: it is built here,
+    // before the actions, methods and problem :init/:goal need the functions
+    b.buildFunctions(findSections(body, ":functions"));
     // The requirements are not validated, but :conditional-effects is read to
     // warn (once per domain) when a :when/:forall effect uses it undeclared.
     const Node * reqSec = findSection(body, ":requirements");

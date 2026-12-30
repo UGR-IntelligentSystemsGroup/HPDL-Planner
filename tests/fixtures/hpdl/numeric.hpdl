@@ -1,0 +1,24 @@
+; HPDL twin of tests/fixtures/hddl/numeric-hddl.hddl: both frontends must
+; build the same numeric model (PyDefFunction/FluentLiteral/FluentEffect) and
+; give the same plan.
+(define (domain numeric)
+  (:requirements :strips :typing :fluents :htn-expansion)
+  (:types thing - object)
+  (:predicates (p ?x - thing) (done ?x - thing))
+  (:functions (fuel) (level ?x - thing))
+
+  (:action refuel
+     :parameters (?x - thing)
+     :precondition (and (p ?x) (< (level ?x) 5))
+     :effect (increase (level ?x) 10))
+
+  (:action use
+     :parameters (?x - thing)
+     :precondition (and (p ?x) (>= (level ?x) 5) (>= (fuel) 5))
+     :effect (and (done ?x) (decrease (level ?x) 5) (decrease (fuel) 5)))
+
+  (:task t
+     :parameters (?x - thing)
+     (:method m
+        :precondition (p ?x)
+        :tasks ( (refuel ?x) (use ?x) ))))
