@@ -57,7 +57,9 @@ uses**. Typing is native (no flattened `type_member_*` predicates needed).
   subtasks are the `:htn` network, and the goal network is the single task
   `(hddl_root)`. The `:htn :parameters` are the locals of that method (type
   guards included), so `C` and the network resolve their variables in the same
-  scope.
+  scope; the synthetic root is built the same way when the `:htn` has
+  `:parameters` and no `:constraints` (the method precondition is just the type
+  guards of those parameters).
 - `(:goal ...)` → compiled by regression into a task network: `__goal_<k>_<pred>` for
   ground positive atoms, `__goal_or_<k>` (one method per disjunct) for `or`,
   `__goal_exists_<k>` (typed parameters, variable achievers `__goal_v<k>_<pred>` for the

@@ -1,0 +1,23 @@
+; The :htn :parameters declare variables shared by the network (satellite's p02
+; shape): without a synthetic root method the network leaves them unbound.
+(define (domain htn-params-hddl)
+  (:requirements :strips :typing :hierarchy :method-preconditions :negative-preconditions :equality)
+  (:types direction satellite mode
+          image_direction - direction)
+  (:predicates (takes ?d - image_direction ?m - mode)
+               (pointing ?s - satellite ?d - direction)
+               (observed ?d - image_direction ?m - mode))
+  (:task observe :parameters (?d - image_direction ?m - mode))
+  (:method m-observe
+    :parameters (?prev - direction ?d - image_direction ?m - mode ?s - satellite)
+    :task (observe ?d ?m)
+    :subtasks (and (turn_to ?s ?d ?prev) (take ?s ?d ?m)))
+  (:action turn_to
+    :parameters (?s - satellite ?d_new - image_direction ?d_prev - direction)
+    :precondition (pointing ?s ?d_prev)
+    :effect (pointing ?s ?d_new))
+  (:action take
+    :parameters (?s - satellite ?d - image_direction ?m - mode)
+    :precondition (and (pointing ?s ?d) (takes ?d ?m))
+    :effect (observed ?d ?m))
+)

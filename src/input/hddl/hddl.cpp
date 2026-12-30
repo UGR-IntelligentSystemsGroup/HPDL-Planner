@@ -1975,7 +1975,7 @@ public:
      * are the locals of that method (types and type guards included), so the
      * constraint and the network resolve their variables in the same scope.
      */
-    TaskNetwork * constrainedRoot(const Node & constraints,
+    TaskNetwork * constrainedRoot(const Node * constraints,
                                   const map<string, Node> & fields,
                                   Scope * sc, const string & where) {
         // :htn :parameters declare the variables the network and the
@@ -1999,9 +1999,16 @@ public:
                 params.push_back(v);
             }
         }
-        Goal * pre = constraintGoal(constraints, sc, where);
-        if (!pre)
-            return 0;
+        Goal * pre = 0;
+        if (constraints) {
+            bool empty = constraints->kids.empty() ||
+                (sexp::lower(head(*constraints)) == "and" && constraints->kids.size() == 1);
+            if (!empty) {
+                pre = constraintGoal(*constraints, sc, where);
+                if (!pre)
+                    return 0;
+            }
+        }
         TaskNetwork * inner = network(fields, sc);
         // bind the parameters (and the variables that only appear in the
         // network) with the type guards, as every other method local
@@ -3622,10 +3629,21 @@ bool loadProblem(const std::string & text, const std::string & origin, Problem *
         Builder::Scope sc;
         // The :constraints of the :htn hold at the moment the initial network is
         // chosen: they become the precondition of a synthetic root task whose
-        // only method has the initial network as its subtasks.
+        // only method has the initial network as its subtasks. The same
+        // synthetic root is used when the :htn declares :parameters without
+        // :constraints: the parameters must be declared as the method locals
+        // (with their type guards) or the network would leave them unbound.
         map<string, Node>::const_iterator cit = fields.find(":constraints");
-        TaskNetwork * wrapped = cit == fields.end()
-            ? 0 : b.constrainedRoot(cit->second, fields, &sc, ":htn");
+        map<string, Node>::const_iterator paramit = fields.find(":parameters");
+        bool hasParams = paramit != fields.end() && !paramit->second.kids.empty();
+        bool hasConstraints = false;
+        if (cit != fields.end()) {
+            const Node & c = cit->second;
+            hasConstraints = !c.kids.empty() &&
+                !(sexp::lower(head(c)) == "and" && c.kids.size() == 1);
+        }
+        TaskNetwork * wrapped = (hasParams || hasConstraints)
+            ? b.constrainedRoot(hasConstraints ? &cit->second : 0, fields, &sc, ":htn") : 0;
         if (wrapped) {
             goalNet = wrapped;
             // the wrapped network lives inside a method: its task headers

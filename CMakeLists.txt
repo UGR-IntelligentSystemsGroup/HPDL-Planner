@@ -132,6 +132,7 @@ if(HPDL_BUILD_TESTS)
     hddl_inline_tree
     plan_hddl_head_const lack_hddl_head_const plan_hddl_narrow_sort lack_hddl_narrow_sort
     plan_hddl_method_param_shadow lack_hddl_method_param_shadow
+    plan_hddl_htn_params lack_hddl_htn_params
     rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
     salida_texto salida_xml salida_xml_temporal salida_json arbol arbol_hddl
     format_output format_output_repeat

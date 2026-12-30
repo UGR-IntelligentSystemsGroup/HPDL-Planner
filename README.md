@@ -147,7 +147,7 @@ fills `Domain`/`Problem`; nothing in the core changes.
 | `:subtasks` + `:ordering` | partial-order network (`link` for each `<`) |
 | `:subtasks` with no ordering | parallel network |
 | `:ordering ()` or `:ordering (and)` with no relations | empty order (no link, no warning; the HDDL 2.1 corpus writes `:ordering ( ) :constraints ( )`); a malformed `:ordering` still warns |
-| `(:htn :tasks ...)` in the problem | goal task network |
+| `(:htn :tasks ...)` in the problem | goal task network; its `:parameters` are locals of the synthetic root task `hddl_root` (with `:constraints` as its precondition, or just their type guards when there are no `:constraints`) |
 | `(:goal ...)` in the problem | compiled task network (see below) |
 | object typing | real engine types, not flattened |
 | method with no subtasks (`:ordered-subtasks (and)`) | empty action `noop-empty` (inline; the `-t` tree prints it as `:inline`) |

@@ -668,6 +668,21 @@ t_lack_hddl_method_param_shadow() {
     got="$(plan -d "$FIX_HDDL/method-param-two-hddl.hddl" -p "$FIX_HDDL/method-param-two-hddl-noplan.hddl")"
     lack "hddl: dos parametros locales sin precondicion no dan plan" "$got" ":action "
 }
+t_plan_hddl_htn_params() {
+    # The :htn :parameters without :constraints (satellite's p02 shape): the
+    # synthetic root method declares them as type-guarded locals, so the
+    # network variables are bound instead of failing with unbound vars.
+    local got
+    got="$(plan -d "$FIX_HDDL/htn-params-hddl.hddl" -p "$FIX_HDDL/htn-params-hddl-problem.hddl")"
+    eq "hddl: :htn :parameters sin :constraints se ligan como locales del metodo raiz, con plan" \
+       "$got" "$(cat "$EXP/htn-params-hddl.plan")"
+}
+t_lack_hddl_htn_params() {
+    # No object of type mode: the type guard of ?mode1 has no fact to match.
+    local got
+    got="$(plan -d "$FIX_HDDL/htn-params-hddl.hddl" -p "$FIX_HDDL/htn-params-hddl-noplan.hddl")"
+    lack "hddl: :htn :parameters sin objeto de su tipo no da plan" "$got" ":action "
+}
 # A durative action whose :condition is (over all ...) used to die with SIGSEGV
 # (rc 139) while parsing the domain, before any planning: TimeInterval was built
 # without the engine and setStart(double) dereferenced a null engine. The first
@@ -1093,6 +1108,7 @@ hddl_method_effect_warns hddl_unknown_fields_warn hddl_both_subtasks_error
 hddl_inline_tree
 plan_hddl_head_const lack_hddl_head_const plan_hddl_narrow_sort lack_hddl_narrow_sort
 plan_hddl_method_param_shadow lack_hddl_method_param_shadow
+plan_hddl_htn_params lack_hddl_htn_params
 plan_iteracion plan_over_all plan_over_all_and ciclo_sin_avance parse_hddl plan_bloques determinismo rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
 salida_texto salida_xml salida_xml_temporal salida_json arbol arbol_hddl format_output format_output_repeat format_output_order
 panda_valida search_dfs_por_defecto search_desconocida includes_resueltos gramatica_sincronizada
