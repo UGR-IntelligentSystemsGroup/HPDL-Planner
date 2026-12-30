@@ -63,6 +63,8 @@ void ImplyGoal::print(ostream* out, int nindent) const
 	time->print(out,0);
 	*out << " ";
     }
+    if(!getPolarity())
+	*out << "(not ";
     *out << "(imply" << endl;
     if(condition)
 	condition->print(out,nindent + NINDENT);
@@ -76,6 +78,8 @@ void ImplyGoal::print(ostream* out, int nindent) const
 	*out << s << "()" ;
     *out << endl;
 
+    if(!getPolarity())
+	*out << s << ")";
     if(isTimed())
 	*out << s << "))" << endl;
     else
@@ -165,46 +169,46 @@ UnifierTable* ImplyGoal::getUnifiers(const State* state, const Unifier* u, bool 
 	return ret; 
     }
     else {
-	// The only situation in which the imply fails when it is
-	// negated is that b holds and not a 
-	Unifier * uf;
-	if(u)
-	    uf= u->clone();
-	else
-	    uf = new Unifier(engine);
+	// Negated implication: (not (imply a b)) is (and a (not b)), so the
+	// antecedent has to hold and the consequent must fail under the same
+	// bindings. As every negated goal it introduces no bindings: the
+	// result is a copy of the context.
+	UnifierTable * ret = 0;
+	if(condition)
+	    ret = condition->getUnifiers(state,u,true,protection);
 
-	// check when the consequent is true
-	// the antecedent must also be true 
-	UnifierTable * ret=0;
-	if(goal)
-	    ret = goal->getUnifiers(state,u,true,protection);
-
-	if(ret && !ret->isEmpty()){
-	    if(condition){
-		UnifierTable * aux;
-		unifiercit j, e = ret->getUnifierEnd();
-		for(j = ret->getUnifierBegin(); j != e; j++)
-		{
-		    aux = condition->getUnifiers(state,*j,true,protection);
-		    if(aux == 0 || aux->isEmpty()){
-			// this is the failure situation
-			delete aux;
-			delete ret;
-			delete uf;
-			return 0;
-		    }
-		    uf->addCLTable((*j));
-		    unifiercit k , ke = aux->getUnifierEnd();
-		    for(k=aux->getUnifierBegin();k!=ke;k++)
-			uf->addCLTable((*k));
-		    delete aux;
-		}
+	if(!ret || ret->isEmpty()){
+	    if(ret)
 		delete ret;
+	    return 0;
+	}
+
+	bool holds = goal == 0;
+	if(!holds){
+	    unifiercit j, e = ret->getUnifierEnd();
+	    for(j = ret->getUnifierBegin(); j != e; j++){
+		UnifierTable * aux = goal->getUnifiers(state,*j,true,protection);
+		bool consequent = aux != 0 && !aux->isEmpty();
+		if(aux)
+		    delete aux;
+		if(!consequent){
+		    holds = true;
+		    break;
+		}
 	    }
 	}
+	delete ret;
+	if(!holds)
+	    return 0;
+
+	Unifier * uf;
+	if(u)
+	    uf = u->clone();
+	else
+	    uf = new Unifier(engine);
 	ret = new UnifierTable();
 	ret->addUnifier(uf);
-	return ret; 
+	return ret;
     }
     return 0;
 };

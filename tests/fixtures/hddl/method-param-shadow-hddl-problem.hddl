@@ -1,0 +1,5 @@
+(define (problem method-param-shadow-hddl-1)
+  (:domain method-param-shadow-hddl)
+  (:objects n1 - number c1 - colour)
+  (:htn :tasks (and (line c1)))
+  (:init (min n1) (ok c1)))

@@ -1,0 +1,7 @@
+; :goal with forall: outside what the compiler supports, so it is an
+; error (it used to be warned and silently dropped, planning only p).
+(define (problem goal-forall-1)
+  (:domain goal-boolean-hddl)
+  (:objects o1 - thing)
+  (:init (ok o1))
+  (:goal (and (p o1) (forall (?y - thing) (q ?y)))))

@@ -201,10 +201,21 @@ and `tests/test_siadex.py` itself. Run it directly from the repository root.
   is a difference, not necessarily a bug: the action sequences differ when the
   encoding changes the DFS order (e.g. `blocksworld-gtohp/p01`).
 - **Temporal collections (`hddl-2.1/*`)**: `translate --to hpdl` produces
-  durative actions and SIADEX crashes (SIGSEGV) on the translated HPDL; the
+  durative actions and SIADEX crashed (SIGSEGV) on the translated HPDL; the
   native HDDL frontend rejects their top-level `:method :task` syntax with
   parse errors. Both are reported as results (`error` / `parse-error`), not as
-  checks passed.
+  checks passed. The SIGSEGV is fixed afterwards (commit `03cacee`, see the
+  `(over all ...)` note below); the `error` rows of the CSV are the measurement
+  before the fix. The native HDDL frontend now reads `:durative-action` and
+  `:timed-initial-literals` as the HPDL grammar does (commit
+  `feat(hddl): durative actions and timed initial literals`), so those
+  `hddl-native` rows no longer fail with `red de tareas mal definida` nor warn
+  `seccion del dominio no soportada, se omite`; the CSV rows are the measurement
+  before that change. Measured with the native frontend (`--seed 1`, `-v0`,
+  90 s timeout): `hddl-2.1/transport/p01` plans in 0.06 s (8 actions, the same
+  action sequence as the translated HPDL) and `hddl-2.1/satellite/p01` ends in
+  `[Error]: Empty stack` in 0.03 s, which is also what the translated HPDL gives
+  with the same seed and timeout (0.02 s).
 - **`hpdl+/` collections**: HPDL+ is out of SIADEX's language; the translator
   itself refuses them (`:htn-expansion cannot be translated`, or a name with
   `[`, `!`), so they are `unsupported`.
@@ -289,6 +300,16 @@ Removing `(over all ...)` from the condition makes the same file plan
 normally; the repository's temporal fixture has no `over all` condition, so
 `ctest` does not cover it. This is a SIADEX bug, not a battery limitation.
 
+**Fixed** in commit `03cacee` (branch `fix/over-all-segfault`): the three rules
+of `time_specifier` in `src/input/grammar/parser.yy` built the `TimeInterval`
+without the engine (`new TimeInterval()`), and the `(over all ...)` branch,
+which calls `setStart(double)`, dereferenced that null `Engine` in the
+`FluentNumber` constructor. They now pass `engine` to the constructor, the
+generated parser is regenerated, and `tests/fixtures/hpdl/over-all*hpdl` with
+the `plan_over_all` and `plan_over_all_and` tests cover it in `ctest`. The
+paragraph above and the 6 `error` rows of the CSV are the historical
+measurement taken before the fix.
+
 The `hddl-native` `parse-error` rows must be read with the `actions` column:
 22 rows, of which 12 did produce a plan (the planner found it, the battery
 classifier reports the translator step as `parse-error`). Almost all are the
@@ -308,6 +329,15 @@ rows), two empty plans (`robot/p01`, `lamps/p01`: tree of 1 inline, plan of 0
 actions) and `ipc-2020-htn-partial-order/barman-bdi/p01`, where the native
 frontend prints `###` with an empty plan while the `hpdl` track finds an
 18-action plan (a native-frontend finding).
+
+Note on the tree printer (after the table above was measured): the empty-method
+filler is an inline action, and the `-t` tree now prints it as `:inline` —
+`(:inline ())` in the method network and `[n] <i> :action (:inline)` in the
+task list, byte for byte the lines the HPDL frontend prints for its inlines —
+so `pddldomains translate plan --from siadex` accepts it (`error: the plan has
+0 actions and the tree 1` on the old printer, a valid plan on the new one).
+Those `hddl-native` `parse-error` rows with a plan are converter-side only and
+disappear on a rerun of the battery; the numbers of the table predate the fix.
 
 Native plans (or errors) that look like SIADEX findings rather than converter
 limitations: 5 native plans are `ipc_valid=invalid` on the original HDDL

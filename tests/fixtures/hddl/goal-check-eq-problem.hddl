@@ -1,0 +1,6 @@
+; Object equality and its negation as checks, plus r achieved by a-r.
+(define (problem goal-check-eq-1)
+  (:domain goal-check-hddl)
+  (:objects o1 o2 - thing)
+  (:init (ok o1))
+  (:goal (and (= o1 o1) (not (= o1 o2)) (r o1))))

@@ -1,0 +1,7 @@
+; Without (p o1) the :when does not fire, so nothing asserts (q ?z) and b
+; cannot be applied.
+(define (problem when-forall-hddl-2)
+  (:domain when-forall)
+  (:objects o1 o2 - thing)
+  (:init (done o1))
+  (:htn :tasks (and (t o1 o2))))

@@ -1,0 +1,23 @@
+; Two method parameters whose names collide with the task declaration names at
+; different positions and are not in the :task head: both are method locals
+; with their own sorts (?a - colour, ?b - number), not the task parameters
+; ((?a - number ?b - colour)) they shadow.
+(define (domain method-param-two-hddl)
+  (:requirements :strips :typing :hierarchy :method-preconditions)
+  (:types number colour - object)
+  (:predicates (base ?x - number) (painted ?c - colour) (counted ?x - number))
+  (:task t :parameters (?a - number ?b - colour))
+  (:method m
+    :parameters (?a - colour ?b - number ?p - number ?w - colour)
+    :task (t ?p ?w)
+    :precondition (base ?p)
+    :subtasks (and (paint ?a) (count ?b)))
+  (:action paint
+    :parameters (?c - colour)
+    :precondition ()
+    :effect (painted ?c))
+  (:action count
+    :parameters (?x - number)
+    :precondition (base ?x)
+    :effect (counted ?x))
+)

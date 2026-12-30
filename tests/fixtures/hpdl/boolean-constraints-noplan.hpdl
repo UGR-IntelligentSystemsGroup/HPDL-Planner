@@ -1,0 +1,5 @@
+(define (problem boolean-constraints-noplan)
+  (:domain boolean-constraints)
+  (:objects o1 - thing)
+  (:init (ok o1) (p o1) (q o1))
+  (:tasks-goal :tasks (t-and o1)))

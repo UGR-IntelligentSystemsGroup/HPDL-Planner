@@ -1,0 +1,5 @@
+(define (problem when-effect-noreq-hddl-1)
+  (:domain when-effect-noreq)
+  (:objects o1 - thing)
+  (:init (p o1))
+  (:htn :tasks (and (t o1))))

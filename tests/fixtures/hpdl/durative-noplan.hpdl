@@ -1,0 +1,5 @@
+(define (problem durative-noplan)
+  (:domain durative)
+  (:objects o1 - thing)
+  (:init (ready))
+  (:tasks-goal :tasks (work-it o1)))

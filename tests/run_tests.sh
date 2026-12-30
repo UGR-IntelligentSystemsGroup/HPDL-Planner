@@ -102,6 +102,224 @@ t_plan_goal_hddl() {
     eq "hddl: :goal compilado a red de tareas (sin :htn)" \
        "$got" "$(cat "$EXP/blocks-goal.plan")"
 }
+t_plan_goal_or() {
+    # :goal (and (p o1) (or (dead o1) (r o1))): only the second disjunct of the
+    # or can be achieved; the first one cannot (dead is never produced).
+    local got; got="$(plan -d "$FIX_HDDL/goal-boolean-hddl.hddl" -p "$FIX_HDDL/goal-or-problem.hddl")"
+    eq "hddl: :goal con or anidado en and da su plan" \
+       "$got" "$(cat "$EXP/goal-or.plan")"
+    got="$(plan -d "$FIX_HDDL/goal-boolean-hddl.hddl" -p "$FIX_HDDL/goal-or-nested-problem.hddl")"
+    eq "hddl: :goal con or anidado en or da su plan" \
+       "$got" "$(cat "$EXP/goal-or-nested.plan")"
+}
+t_lack_goal_or() {
+    # Neither disjunct can be achieved although p can: the goal is enforced,
+    # not reduced to the conjuncts outside the or. On the base binary this
+    # plans (a-p o1) after warning and dropping the or.
+    local got; got="$(plan -d "$FIX_HDDL/goal-boolean-hddl.hddl" -p "$FIX_HDDL/goal-or-noplan.hddl")"
+    lack "hddl: :goal or con disyuntos inalcanzables no da plan" "$got" ":action "
+}
+t_plan_goal_exists() {
+    # exists (?x - thing) (done ?x): only o2 is ready, so o2 is the witness.
+    local got; got="$(plan -d "$FIX_HDDL/goal-exists-hddl.hddl" -p "$FIX_HDDL/goal-exists-problem.hddl")"
+    eq "hddl: :goal exists elige el testigo y da su plan" \
+       "$got" "$(cat "$EXP/goal-exists.plan")"
+    got="$(plan -d "$FIX_HDDL/goal-exists-and-hddl.hddl" -p "$FIX_HDDL/goal-exists-and-problem.hddl")"
+    eq "hddl: :goal exists con cuerpo (and ...) da su plan" \
+       "$got" "$(cat "$EXP/goal-exists-and.plan")"
+}
+t_lack_goal_exists() {
+    # No object is ready: no witness exists and there is no plan.
+    local got; got="$(plan -d "$FIX_HDDL/goal-exists-hddl.hddl" -p "$FIX_HDDL/goal-exists-noplan.hddl")"
+    lack "hddl: :goal exists sin testigo no da plan" "$got" ":action "
+}
+t_plan_goal_check() {
+    # (not (q o1)) holds initially and stays true after the achiever; the
+    # equality checks (= o1 o1) and (not (= o1 o2)) hold.
+    local got; got="$(plan -d "$FIX_HDDL/goal-check-hddl.hddl" -p "$FIX_HDDL/goal-check-not-problem.hddl")"
+    eq "hddl: :goal (not (r o1)) se comprueba despues del logro, con plan" \
+       "$got" "$(cat "$EXP/goal-check-not.plan")"
+    got="$(plan -d "$FIX_HDDL/goal-check-hddl.hddl" -p "$FIX_HDDL/goal-check-eq-problem.hddl")"
+    eq "hddl: :goal igualdad y negacion de igualdad, con plan" \
+       "$got" "$(cat "$EXP/goal-check-eq.plan")"
+    got="$(plan -d "$FIX_HDDL/goal-boolean-hddl.hddl" -p "$FIX_HDDL/goal-not-init-problem.hddl")"
+    eq "hddl: :goal (not (q o1)) ya cierta al inicio, plan vacio" "$got" ""
+}
+t_lack_goal_check() {
+    # (p o1) is only achievable together with q (a-pq): the negation holds
+    # initially but becomes false after the achiever, and the check runs after
+    # the achievers, so the goal is not met. The base binary planned (a-pq o1)
+    # after warning and dropping the not. Same for a false equality.
+    local got; got="$(plan -d "$FIX_HDDL/goal-check-hddl.hddl" -p "$FIX_HDDL/goal-check-not-noplan.hddl")"
+    lack "hddl: :goal (not (q o1)) que el logro invalida no da plan" "$got" ":action "
+    got="$(plan -d "$FIX_HDDL/goal-check-hddl.hddl" -p "$FIX_HDDL/goal-check-eq-noplan.hddl")"
+    lack "hddl: :goal (= o1 o2) falsa no da plan" "$got" ":action "
+}
+t_goal_unsupported_error() {
+    # Anything the compiler does not support is an error, never a silently
+    # dropped part: on the base binary (forall in :goal) warned and planned
+    # (a-p o1). The diagnostic and the plan-file absence are asserted, not the
+    # exit code (main exits 0 also on parse errors, see tests/README.md).
+    local out rc=0
+    { $TMO "$BIN" --seed 1 -d "$FIX_HDDL/goal-boolean-hddl.hddl" \
+        -p "$FIX_HDDL/goal-forall-problem.hddl" -o "$TMP/forall.txt" >/dev/null 2>"$TMP/forall.err"; } 2>/dev/null || rc=$?
+    out="$(cat "$TMP/forall.err" | tr -d '\r')"
+    has  "hddl: :goal con forall es error" "$out" \
+         "parte del :goal no compilable a tareas (forall no soportado): (forall (?y - thing) (q ?y))"
+    has  "hddl: el error del :goal se contabiliza" "$out" "1 errors 1 warnings parsing problem file"
+    if [ -e "$TMP/forall.txt" ]; then
+        lack "hddl: :goal con forall no escribe fichero de plan" "$(cat "$TMP/forall.txt")" ":action "
+        no "hddl: :goal con forall no escribe fichero de plan" "existe $TMP/forall.txt"
+    else
+        ok "hddl: :goal con forall no escribe fichero de plan"
+    fi
+}
+t_plan_derived_hddl() {
+    # (:derived (q ?x - thing) (p ?x)) builds the engine Axiom the HPDL
+    # grammar builds, keyed by the id of the declared predicate `q`: the action
+    # requires `q`, only `p` is in :init and the axiom has to fire. It used to
+    # be dropped with no warning (Empty stack). The HPDL twin must agree.
+    local hddl hpdl got
+    hddl="$(plan -d "$FIX_HDDL/derived-hddl.hddl" -p "$FIX_HDDL/derived-hddl-problem.hddl")"
+    hpdl="$(plan -d "$FIX_HPDL/derived.hpdl" -p "$FIX_HPDL/derived-problem.hpdl")"
+    eq "hddl: :derived construye el axioma y la accion se aplica" "$hddl" \
+       "$(cat "$EXP/derived.plan")"
+    eq "hddl: :derived coincide con su gemelo HPDL" "$hddl" "$hpdl"
+    got="$(plan -d "$FIX_HDDL/derived-hddl.hddl" -p "$FIX_HDDL/derived-hddl-noplan.hddl")"
+    lack "hddl: :derived sin el hecho base no da plan" "$got" ":action "
+    got="$(plan -d "$FIX_HPDL/derived.hpdl" -p "$FIX_HPDL/derived-noplan.hpdl")"
+    lack "hpdl: :derived sin el hecho base no da plan" "$got" ":action "
+}
+t_hddl_unknown_domain_section_warns() {
+    # A top-level section of the domain outside the set the frontend reads
+    # (an invented one, a domain :constraints, a :durative-action) warns
+    # instead of being dropped in silence; the plan does not change.
+    local out got
+    out="$(run -d "$FIX_HDDL/unknown-domain-section-hddl.hddl" -p "$FIX_HDDL/unknown-domain-section-hddl-problem.hddl")"
+    has "hddl: seccion del dominio desconocida avisa" "$out" \
+        "seccion del dominio no soportada, se omite: (:funky (zz))"
+    has "hddl: :constraints del dominio avisa" "$out" \
+        "seccion del dominio no soportada, se omite: (:constraints (forall (?x - thing) (p ?x)))"
+    got="$(plan -d "$FIX_HDDL/unknown-domain-section-hddl.hddl" -p "$FIX_HDDL/unknown-domain-section-hddl-problem.hddl")"
+    eq "hddl: la seccion desconocida no cambia el plan" "$got" \
+       "$(cat "$EXP/unknown-domain-section-hddl.plan")"
+    # the sections the frontend does read must not warn
+    lack "hddl: los campos leidos no avisan" "$out" "seccion del dominio no soportada, se omite: (:predicates"
+    lack "hddl: el :derived leido no avisa" "$out" "seccion del dominio no soportada, se omite: (:derived"
+}
+t_hddl_derived_undeclared() {
+    # A :derived on a predicate that :predicates does not declare is an error,
+    # not an axiom silently dropped.
+    local out
+    out="$(run -d "$FIX_HDDL/derived-undeclared-hddl.hddl" -p "$FIX_HDDL/derived-undeclared-hddl-problem.hddl")"
+    has "hddl: :derived de predicado no declarado es error" "$out" \
+        "predicado no declarado: \`q'"
+    lack "hddl: :derived de predicado no declarado no planifica" "$out" ":action "
+}
+t_plan_derived_numeric_hddl() {
+    # The body of a :derived is a Builder::goal: a conjunction with a numeric
+    # comparison over a function declared in :functions is built there too, so
+    # the derived predicate depends on the numeric state.
+    local got
+    got="$(plan -d "$FIX_HDDL/derived-numeric-hddl.hddl" -p "$FIX_HDDL/derived-numeric-hddl-problem.hddl")"
+    eq "hddl: :derived con cuerpo numerico, plan" "$got" "$(cat "$EXP/derived-numeric.plan")"
+    got="$(plan -d "$FIX_HDDL/derived-numeric-hddl.hddl" -p "$FIX_HDDL/derived-numeric-hddl-noplan.hddl")"
+    lack "hddl: :derived numerico sin el hecho base no da plan" "$got" ":action "
+}
+t_plan_numeric_hddl() {
+    # Numeric fluents in the native HDDL frontend: (:functions ...) declares
+    # the PyDefFunction the HPDL grammar declares, (>= (fuel) 5) is a
+    # ComparationGoal over FluentLiteral/FluentNumber, decrease/increase are
+    # FluentEffects and (= (fuel) 10) in :init is the engine Function. The
+    # HDDL domain and its HPDL twin must give the same plan.
+    local hddl hpdl got
+    hddl="$(plan -d "$FIX_HDDL/numeric-hddl.hddl" -p "$FIX_HDDL/numeric-hddl-problem.hddl")"
+    hpdl="$(plan -d "$FIX_HPDL/numeric.hpdl" -p "$FIX_HPDL/numeric-problem.hpdl")"
+    eq "hddl: funciones numericas y efectos decrease/increase, plan" "$hddl" \
+       "$(cat "$EXP/numeric.plan")"
+    eq "hddl: numerico coincide con su gemelo HPDL" "$hddl" "$hpdl"
+    got="$(plan -d "$FIX_HDDL/numeric-hddl.hddl" -p "$FIX_HDDL/numeric-hddl-noplan.hddl")"
+    lack "hddl: sin combustible suficiente no hay plan" "$got" ":action "
+    got="$(plan -d "$FIX_HPDL/numeric.hpdl" -p "$FIX_HPDL/numeric-noplan.hpdl")"
+    lack "hpdl: sin combustible suficiente no hay plan" "$got" ":action "
+    # a numeric comparison in the problem's :htn :constraints goes through the
+    # same Builder::goal/constraintGoal as a method :constraints
+    got="$(plan -d "$FIX_HDDL/numeric-hddl.hddl" -p "$FIX_HDDL/numeric-htn-constraints-hddl-problem.hddl")"
+    eq "hddl: :constraints numerica del :htn, plan" "$got" "$(cat "$EXP/numeric.plan")"
+    got="$(plan -d "$FIX_HDDL/numeric-hddl.hddl" -p "$FIX_HDDL/numeric-htn-constraints-hddl-noplan.hddl")"
+    lack "hddl: :constraints numerica del :htn insatisfacible no da plan" "$got" ":action "
+}
+t_plan_numeric_arith_hddl() {
+    # Arithmetic over functions, a comparison between two functions, assign and
+    # scale-up/scale-down effects, a decimal initial value and a numeric
+    # method :constraints condition: the HDDL frontend builds the same
+    # FluentOperator/FluentEffect/FluentNumber objects as the grammar.
+    local hddl hpdl got
+    hddl="$(plan -d "$FIX_HDDL/numeric-arith-hddl.hddl" -p "$FIX_HDDL/numeric-arith-hddl-problem.hddl")"
+    hpdl="$(plan -d "$FIX_HPDL/numeric-arith.hpdl" -p "$FIX_HPDL/numeric-arith-problem.hpdl")"
+    eq "hddl: aritmetica, assign, scale-up/down y restriccion numerica, plan" "$hddl" \
+       "$(cat "$EXP/numeric-arith.plan")"
+    eq "hddl: aritmetica numerica coincide con su gemelo HPDL" "$hddl" "$hpdl"
+    got="$(plan -d "$FIX_HDDL/numeric-arith-hddl.hddl" -p "$FIX_HDDL/numeric-arith-hddl-noplan.hddl")"
+    lack "hddl: expresion numerica insatisfacible no da plan" "$got" ":action "
+}
+# --------------------------------------------------------------------------
+# Durative actions and timed initial literals (HDDL 2.1)
+# --------------------------------------------------------------------------
+t_plan_durative_hddl() {
+    # :durative-action with :duration (= ?duration 5), a timed condition
+    # (and (at start ...) (over all ...)) and timed effects (at start ...) /
+    # (at end ...): the frontend builds the same PrimitiveTask, duration
+    # constraints, TimeInterval and timed effects as the HPDL grammar, and the
+    # domain becomes temporal (Domain::isTimed via :durative-actions). The plan
+    # carries start/end timestamps and matches the HPDL twin.
+    local hddl hpdl got
+    hddl="$(plan -d "$FIX_HDDL/durative-hddl.hddl" -p "$FIX_HDDL/durative-hddl-problem.hddl")"
+    hpdl="$(plan -d "$FIX_HPDL/durative.hpdl" -p "$FIX_HPDL/durative-problem.hpdl")"
+    eq "hddl: accion durativa con marcas de tiempo, plan" "$hddl" \
+       "$(cat "$EXP/durative.plan")"
+    eq "hddl: accion durativa coincide con su gemelo HPDL" "$hddl" "$hpdl"
+    got="$(plan -d "$FIX_HDDL/durative-hddl.hddl" -p "$FIX_HDDL/durative-hddl-noplan.hddl")"
+    lack "hddl: (over all ...) insatisfacible no da plan" "$got" ":action "
+    got="$(plan -d "$FIX_HPDL/durative.hpdl" -p "$FIX_HPDL/durative-noplan.hpdl")"
+    lack "hpdl: (over all ...) insatisfacible no da plan" "$got" ":action "
+}
+t_plan_durative_numeric_hddl() {
+    # :duration (= ?duration (f ?x)): the duration expression is a fluent_exp
+    # (FluentLiteral) evaluated by the engine when the action is scheduled.
+    local hddl hpdl
+    hddl="$(plan -d "$FIX_HDDL/durative-numeric-hddl.hddl" -p "$FIX_HDDL/durative-numeric-hddl-problem.hddl")"
+    hpdl="$(plan -d "$FIX_HPDL/durative-numeric.hpdl" -p "$FIX_HPDL/durative-numeric-problem.hpdl")"
+    eq "hddl: duracion numerica (= ?duration (f ?x)), plan" "$hddl" \
+       "$(cat "$EXP/durative-numeric.plan")"
+    eq "hddl: duracion numerica coincide con su gemelo HPDL" "$hddl" "$hpdl"
+}
+t_plan_timed_initial_hddl() {
+    # (:init (at 5 (p o1))): the timed initial literal is the grammar's timed
+    # init_el (literal with setTime(FluentNumber(5))), and the domain becomes
+    # temporal: the plan can only start at t=5. The predicate `at` of the
+    # corpus ((at package-0 city-loc-1)) is still read as a predicate.
+    local hddl hpdl got
+    hddl="$(plan -d "$FIX_HDDL/timed-initial-hddl.hddl" -p "$FIX_HDDL/timed-initial-hddl-problem.hddl")"
+    hpdl="$(plan -d "$FIX_HPDL/timed-initial.hpdl" -p "$FIX_HPDL/timed-initial-problem.hpdl")"
+    eq "hddl: literal inicial temporal (at 5 ...), plan desde t=5" "$hddl" \
+       "$(cat "$EXP/timed-initial-hddl.plan")"
+    eq "hddl: literal inicial temporal coincide con su gemelo HPDL (between)" "$hddl" "$hpdl"
+    got="$(plan -d "$FIX_HDDL/timed-initial-hddl.hddl" -p "$FIX_HDDL/timed-initial-hddl-noplan.hddl")"
+    lack "hddl: sin el literal inicial temporal no hay plan" "$got" ":action "
+    got="$(plan -d "$FIX_HPDL/timed-initial.hpdl" -p "$FIX_HPDL/timed-initial-noplan.hpdl")"
+    lack "hpdl: sin el literal inicial temporal no hay plan" "$got" ":action "
+    got="$(plan -d "$FIX_HDDL/timed-initial-hddl.hddl" -p "$FIX_HDDL/timed-initial-late-hddl-problem.hddl")"
+    lack "hddl: literal inicial temporal negado no da plan" "$got" ":action "
+}
+t_hddl_durative_section_read() {
+    # :durative-action is a section the frontend reads: it must not warn
+    # `seccion del dominio no soportada, se omite`.
+    local out
+    out="$(run -d "$FIX_HDDL/durative-hddl.hddl" -p "$FIX_HDDL/durative-hddl-problem.hddl")"
+    lack "hddl: :durative-action ya no avisa como seccion no soportada" "$out" \
+         "seccion del dominio no soportada, se omite: (:durative-action"
+}
 t_plan_hddl_constraints() {
     # The method :constraints are a conjunct of the method precondition; on
     # (t o1 o2) the constraint (not (= ?x ?y)) holds and the plan exists.
@@ -187,6 +405,27 @@ t_hddl_ordering_problem_single() {
        "$prefix" "$(cat "$EXP/ordering-hddl.plan")"
     lack "hddl: :ordering del :htn bloquea el plan invertido" "$blocked" ":action "
 }
+t_hddl_ordering_empty_no_warn() {
+    # An empty :ordering — `()` in a method or in the problem's :htn (the HDDL
+    # 2.1 corpus writes `:ordering ( ) :constraints ( )`), or `(and)` with no
+    # relations — is an empty order: no link, and no `:ordering con forma
+    # desconocida` warning. The plan is the one of the unordered network. A
+    # malformed :ordering still warns (covered separately by
+    # hddl_ordering_bad_shape_warns).
+    local out got
+    out="$(run -d "$FIX_HDDL/ordering-empty-hddl.hddl" -p "$FIX_HDDL/ordering-empty-hddl-problem.hddl")"
+    lack "hddl: :ordering () en el metodo y en el :htn no avisa" "$out" \
+         ":ordering con forma desconocida"
+    got="$(plan -d "$FIX_HDDL/ordering-empty-hddl.hddl" -p "$FIX_HDDL/ordering-empty-hddl-problem.hddl")"
+    eq "hddl: :ordering () da el plan de la red sin ordenar" "$got" \
+       "$(cat "$EXP/ordering-hddl.plan")"
+    out="$(run -d "$FIX_HDDL/ordering-empty-hddl.hddl" -p "$FIX_HDDL/ordering-empty-hddl-and-problem.hddl")"
+    lack "hddl: :ordering (and) sin relaciones no avisa" "$out" \
+         ":ordering con forma desconocida"
+    got="$(plan -d "$FIX_HDDL/ordering-empty-hddl.hddl" -p "$FIX_HDDL/ordering-empty-hddl-and-problem.hddl")"
+    eq "hddl: :ordering (and) sin relaciones da el mismo plan" "$got" \
+       "$(cat "$EXP/ordering-hddl.plan")"
+}
 t_hddl_ordering_bad_shape_warns() {
     # An ordering child that is not a relation, and an :ordering value that is
     # neither and nor a relation, warn instead of being silently dropped; the
@@ -203,15 +442,189 @@ t_hddl_ordering_bad_shape_warns() {
     has "hddl: :ordering que no es relacion ni and avisa" \
         "$out" ":ordering con forma desconocida, se omite: (bogus (s1 < s2))"
 }
-t_hddl_constraint_not_unsupported_warns() {
-    # :constraints only allows (not (= ...)) and (not (typeof ...)); any other
-    # negation, like (not (or ...)), warns and is dropped instead of reaching
-    # goal() and being accepted silently.
+t_hddl_constraint_boolean() {
+    # The method :constraints is the whole boolean constraint language now, and
+    # the constraint is enforced (not dropped): each pair has the HDDL that
+    # must plan (the constraint holds at the method choice) and the one that
+    # must not (the constraint is false).
+    local got
+    got="$(plan -d "$FIX_HDDL/constraint-not-or-hddl.hddl" -p "$FIX_HDDL/constraint-not-or-hddl-problem.hddl")"
+    eq "hddl: :constraints (not (or (done ?x))), con plan" \
+       "$got" "$(cat "$EXP/constraint-not-or-hddl.plan")"
+    got="$(plan -d "$FIX_HDDL/constraint-not-or-hddl.hddl" -p "$FIX_HDDL/constraint-not-or-hddl-noplan.hddl")"
+    lack "hddl: :constraints (not (or (done ?x))) impide el plan con (done o1)" "$got" ":action "
+    got="$(plan -d "$FIX_HDDL/constraint-not-and-hddl.hddl" -p "$FIX_HDDL/constraint-not-and-hddl-problem.hddl")"
+    eq "hddl: :constraints (not (and (p ?x) (q ?x))), con plan (solo p)" \
+       "$got" "$(cat "$EXP/constraint-not-and-hddl.plan")"
+    got="$(plan -d "$FIX_HDDL/constraint-not-and-hddl.hddl" -p "$FIX_HDDL/constraint-not-and-hddl-noplan.hddl")"
+    lack "hddl: :constraints (not (and (p ?x) (q ?x))) impide el plan con p y q" "$got" ":action "
+    got="$(plan -d "$FIX_HDDL/constraint-not-exists-hddl.hddl" -p "$FIX_HDDL/constraint-not-exists-hddl-problem.hddl")"
+    eq "hddl: :constraints (not (exists (?y) (done ?y))), con plan sin testigo" \
+       "$got" "$(cat "$EXP/constraint-not-exists-hddl.plan")"
+    got="$(plan -d "$FIX_HDDL/constraint-not-exists-hddl.hddl" -p "$FIX_HDDL/constraint-not-exists-hddl-noplan.hddl")"
+    lack "hddl: :constraints (not (exists (?y) (done ?y))) impide el plan con testigo" "$got" ":action "
+}
+t_hddl_htn_constraints() {
+    # The :constraints of the problem's :htn hold when the initial network is
+    # chosen: (not (= o1 o1)) is false and blocks the plan, (not (= o1 o2))
+    # holds, and the :htn :parameters are locals of the synthetic root method.
+    local got
+    got="$(plan -d "$FIX_HDDL/htn-constraints-hddl.hddl" -p "$FIX_HDDL/htn-constraints-hddl-problem.hddl")"
+    eq "hddl: :htn :constraints (not (= o1 o2)), con plan" \
+       "$got" "$(cat "$EXP/htn-constraints-hddl.plan")"
+    got="$(plan -d "$FIX_HDDL/htn-constraints-hddl.hddl" -p "$FIX_HDDL/htn-constraints-hddl-noplan.hddl")"
+    lack "hddl: :htn :constraints (not (= o1 o1)) impide el plan" "$got" ":action "
+    got="$(plan -d "$FIX_HDDL/htn-constraints-hddl.hddl" -p "$FIX_HDDL/htn-constraints-params-problem.hddl")"
+    eq "hddl: :htn :parameters y :constraints sobre la variable del parametro, con plan" \
+       "$got" "$(cat "$EXP/htn-constraints-hddl.plan")"
+}
+t_boolean_negation_engine() {
+    # The engine truth of every boolean goal form used by the constraints: a
+    # negated conjunction is the disjunction of the negated conjuncts, a
+    # negated existential holds when no witness satisfies the body and a
+    # negated implication is (and a (not b)).
+    local got
+    got="$(plan -d "$FIX_HPDL/boolean-constraints.hpdl" -p "$FIX_HPDL/boolean-constraints-problem.hpdl")"
+    eq "engine: (not (and (p ?x) (q ?x))) con solo p, con plan" \
+       "$got" "$(cat "$EXP/boolean-constraints.plan")"
+    got="$(plan -d "$FIX_HPDL/boolean-constraints.hpdl" -p "$FIX_HPDL/boolean-constraints-noplan.hpdl")"
+    lack "engine: (not (and (p ?x) (q ?x))) con p y q impide el plan" "$got" ":action "
+    got="$(plan -d "$FIX_HPDL/boolean-constraints.hpdl" -p "$FIX_HPDL/boolean-constraints-exists-problem.hpdl")"
+    eq "engine: (not (exists (?y) (p ?y))) sin testigo, con plan" \
+       "$got" "$(cat "$EXP/boolean-constraints.plan")"
+    got="$(plan -d "$FIX_HPDL/boolean-constraints.hpdl" -p "$FIX_HPDL/boolean-constraints-exists-noplan.hpdl")"
+    lack "engine: (not (exists (?y) (p ?y))) con testigo impide el plan" "$got" ":action "
+    got="$(plan -d "$FIX_HPDL/boolean-constraints.hpdl" -p "$FIX_HPDL/boolean-constraints-forall-problem.hpdl")"
+    eq "engine: (not (forall (?y) (p ?y))) con contraejemplo, con plan" \
+       "$got" "$(cat "$EXP/boolean-constraints.plan")"
+    got="$(plan -d "$FIX_HPDL/boolean-constraints.hpdl" -p "$FIX_HPDL/boolean-constraints-forall-noplan.hpdl")"
+    lack "engine: (not (forall (?y) (p ?y))) sin contraejemplo impide el plan" "$got" ":action "
+    got="$(plan -d "$FIX_HPDL/boolean-constraints.hpdl" -p "$FIX_HPDL/boolean-constraints-imply-problem.hpdl")"
+    eq "engine: (not (imply (p ?x) (q ?x))) con p y no q, con plan" \
+       "$got" "$(cat "$EXP/boolean-constraints.plan")"
+    got="$(plan -d "$FIX_HPDL/boolean-constraints.hpdl" -p "$FIX_HPDL/boolean-constraints-imply-noplan.hpdl")"
+    lack "engine: (not (imply (p ?x) (q ?x))) con p y q impide el plan" "$got" ":action "
+}
+t_hddl_constraint_unsupported_warns() {
+    # The constraint language is the full boolean one; what remains outside it
+    # is a conditional effect (when ...), which is not a condition: it warns
+    # and is dropped, and the method still plans.
     local out
     out="$(run -d "$FIX_HDDL/constraint-unsupported-hddl.hddl" -p "$FIX_HDDL/constraint-unsupported-hddl-problem.hddl")"
-    has "hddl: :constraints (not (or ...)) avisa" \
-        "$out" "restriccion no soportada, se omite: (not (or (done ?x)))"
+    has "hddl: :constraints (when ...) avisa" \
+        "$out" "restriccion no soportada, se omite: (when (done ?x) (ok ?x))"
     has "hddl: la restriccion omitida no impide el plan" "$out" ":action (a o1)"
+}
+t_plan_hddl_when_effect() {
+    # A :when effect of an action is built as the engine's WhenEffect (the
+    # condition is a goal in the action scope, the body another effect). The
+    # HDDL domain and its HPDL twin must give the same plan; the old frontend
+    # warned and dropped the effect (Empty stack).
+    local hddl hpdl
+    hddl="$(plan -d "$FIX_HDDL/when-effect-hddl.hddl" -p "$FIX_HDDL/when-effect-hddl-problem.hddl")"
+    hpdl="$(plan -d "$FIX_HPDL/when-effect.hpdl" -p "$FIX_HPDL/when-effect-problem.hpdl")"
+    eq "hddl: efecto :when, plan" "$hddl" "$(cat "$EXP/when-effect.plan")"
+    eq "hddl: efecto :when coincide con su gemelo HPDL" "$hddl" "$hpdl"
+}
+t_hddl_when_effect_without_requirement() {
+    # Real HDDL corpora often omit :conditional-effects: the effects are built
+    # anyway, one warning per kind (not per occurrence) and the plan is the
+    # same as with the requirement declared.
+    local out fw ff got
+    out="$(run -d "$FIX_HDDL/when-effect-noreq-hddl.hddl" -p "$FIX_HDDL/when-effect-noreq-hddl-problem.hddl")"
+    has "hddl: :when sin :conditional-effects avisa" \
+        "$out" "uso de :when sin declarar :conditional-effects"
+    has "hddl: :forall en efecto sin :conditional-effects avisa" \
+        "$out" "uso de :forall en efecto sin declarar :conditional-effects"
+    fw="$(printf '%s\n' "$out" | grep -c "uso de :when sin declarar" || true)"
+    ff="$(printf '%s\n' "$out" | grep -c "uso de :forall en efecto sin declarar" || true)"
+    eq "hddl: un solo aviso de :when por dominio" "$fw" "1"
+    eq "hddl: un solo aviso de :forall por dominio" "$ff" "1"
+    got="$(printf '%s\n' "$out" | grep -E '^:action ' || true)"
+    eq "hddl: el aviso de :conditional-effects no impide el plan" \
+       "$got" "$(cat "$EXP/when-effect-noreq-hddl.plan")"
+}
+t_plan_hddl_forall_effect() {
+    # A :forall effect quantifies over every constant of its type: the plan
+    # applies b to o2, which only holds if the forall body was applied to the
+    # whole type. HDDL and its HPDL twin must agree.
+    local hddl hpdl
+    hddl="$(plan -d "$FIX_HDDL/forall-effect-hddl.hddl" -p "$FIX_HDDL/forall-effect-hddl-problem.hddl")"
+    hpdl="$(plan -d "$FIX_HPDL/forall-effect.hpdl" -p "$FIX_HPDL/forall-effect-problem.hpdl")"
+    eq "hddl: efecto :forall, plan" "$hddl" "$(cat "$EXP/forall-effect.plan")"
+    eq "hddl: efecto :forall coincide con su gemelo HPDL" "$hddl" "$hpdl"
+}
+t_hddl_nested_effects() {
+    # Both nestings of conditional effects: a :when inside a :forall (which
+    # the HPDL grammar also accepts) and a :forall inside a :when (which the
+    # HPDL grammar does not accept; only the HDDL frontend builds it). The
+    # condition of the :when is checked for every candidate, so the variant
+    # without the precondition fails.
+    local got
+    got="$(plan -d "$FIX_HDDL/nested-effect-hddl.hddl" -p "$FIX_HDDL/nested-effect-hddl-problem.hddl")"
+    eq "hddl: :when dentro de :forall, plan" "$got" "$(cat "$EXP/nested-effect-hddl.plan")"
+    got="$(plan -d "$FIX_HDDL/nested-effect-hddl.hddl" -p "$FIX_HDDL/nested-effect-hddl-noplan.hddl")"
+    lack "hddl: :when dentro de :forall respeta la condicion" "$got" ":action "
+    got="$(plan -d "$FIX_HDDL/when-forall-hddl.hddl" -p "$FIX_HDDL/when-forall-hddl-problem.hddl")"
+    eq "hddl: :forall dentro de :when, plan" "$got" "$(cat "$EXP/when-forall-hddl.plan")"
+    got="$(plan -d "$FIX_HDDL/when-forall-hddl.hddl" -p "$FIX_HDDL/when-forall-hddl-noplan.hddl")"
+    lack "hddl: :forall dentro de :when respeta la condicion" "$got" ":action "
+}
+t_hddl_method_effect_warns() {
+    # A method :effect (the SHOP2 pre-effect) and :causal-links are not read by
+    # the frontend: they warn instead of being dropped in silence, and the
+    # method still plans its network.
+    local out
+    out="$(run -d "$FIX_HDDL/method-effect-hddl.hddl" -p "$FIX_HDDL/method-effect-hddl-problem.hddl")"
+    has "hddl: :effect de metodo avisa" \
+        "$out" "metodo m: efecto de metodo no soportado, se omite: (and (q1 ?x))"
+    has "hddl: :causal-links del metodo avisa" \
+        "$out" "metodo m: :causal-links no soportado, se omite"
+    eq "hddl: los campos no soportados del metodo no cambian el plan" \
+       "$(plan -d "$FIX_HDDL/method-effect-hddl.hddl" -p "$FIX_HDDL/method-effect-hddl-problem.hddl")" \
+       "$(cat "$EXP/method-effect-hddl.plan")"
+}
+t_hddl_unknown_fields_warn() {
+    # Any keyword field outside the known set of :action, :task or the
+    # problem's :htn, and any unknown problem section, warn instead of being
+    # ignored silently; the plan is the same.
+    local out
+    out="$(run -d "$FIX_HDDL/unknown-fields-hddl.hddl" -p "$FIX_HDDL/unknown-fields-hddl-problem.hddl")"
+    has "hddl: campo desconocido en :action avisa" \
+        "$out" "accion a: campo desconocido, se omite: :cost 3"
+    has "hddl: campo desconocido en :task avisa" \
+        "$out" "tarea t: campo desconocido, se omite: :cost 2"
+    has "hddl: campo desconocido en :htn avisa" \
+        "$out" ":htn: campo desconocido, se omite: :bogus (x)"
+    has "hddl: seccion del problema no soportada avisa" \
+        "$out" "seccion del problema no soportada, se omite: (:metric total-cost)"
+    eq "hddl: los campos desconocidos no cambian el plan" \
+       "$(plan -d "$FIX_HDDL/unknown-fields-hddl.hddl" -p "$FIX_HDDL/unknown-fields-hddl-problem.hddl")" \
+       "$(cat "$EXP/unknown-fields-hddl.plan")"
+}
+t_hddl_both_subtasks_error() {
+    # :ordered-subtasks and :subtasks/:ordering are alternatives in HDDL: a
+    # method with both is an error, not a silent preference for the ordered
+    # one, and the domain does not plan.
+    local out
+    out="$(run -d "$FIX_HDDL/both-subtasks-hddl.hddl" -p "$FIX_HDDL/both-subtasks-hddl-problem.hddl")"
+    has "hddl: :ordered-subtasks y :subtasks a la vez es error" \
+        "$out" "metodo m: :ordered-subtasks y :subtasks a la vez"
+    lack "hddl: el metodo con las dos formas no planifica" "$out" ":action "
+}
+t_hddl_inline_tree() {
+    # A method without subtasks is filled with the inline action `noop-empty`:
+    # `-t` prints it as `:inline` (in the method network and in the task list)
+    # like the HPDL frontend's inlines, not as a subtask, so a converter does
+    # not count an action that is not in the plan. The plan does not change.
+    local out got
+    out="$(run -t -d "$FIX_HDDL/empty-method-hddl.hddl" -p "$FIX_HDDL/empty-method-hddl-problem.hddl")"
+    has "hddl: la red de un metodo vacio imprime (:inline ())" "$out" "(:inline ())"
+    has "hddl: la lista de tareas imprime la accion inline como (:inline)" \
+        "$out" ":action (:inline)"
+    lack "hddl: noop-empty ya no aparece en el arbol" "$out" "noop-empty"
+    got="$(plan -d "$FIX_HDDL/empty-method-hddl.hddl" -p "$FIX_HDDL/empty-method-hddl-problem.hddl")"
+    eq "hddl: la accion inline no aparece en el plan" "$got" "$(cat "$EXP/empty-method-hddl.plan")"
 }
 t_plan_hddl_head_const() {
     # (:task (t c1)): the method parameter is the task parameter and the plan
@@ -234,6 +647,166 @@ t_plan_hddl_narrow_sort() {
 t_lack_hddl_narrow_sort() {
     local got; got="$(plan -d "$FIX_HDDL/narrow-sort-hddl.hddl" -p "$FIX_HDDL/narrow-sort-hddl-noplan.hddl")"
     lack "hddl: tipo del parametro del metodo mas estrecho impide el plan" "$got" ":action "
+}
+t_plan_hddl_method_param_shadow() {
+    # A method parameter whose name matches a declared task parameter is a
+    # method local unless the :task head passes a constant at that position
+    # (colouring's next_line shape). The two-parameter fixture collides with
+    # two declared names at different positions.
+    local got
+    got="$(plan -d "$FIX_HDDL/method-param-shadow-hddl.hddl" -p "$FIX_HDDL/method-param-shadow-hddl-problem.hddl")"
+    eq "hddl: parametro del metodo que oculta el nombre de un parametro de la tarea es local, con plan" \
+       "$got" "$(cat "$EXP/method-param-shadow-hddl.plan")"
+    got="$(plan -d "$FIX_HDDL/method-param-two-hddl.hddl" -p "$FIX_HDDL/method-param-two-hddl-problem.hddl")"
+    eq "hddl: dos parametros del metodo que ocultan nombres de la tarea, con plan" \
+       "$got" "$(cat "$EXP/method-param-two-hddl.plan")"
+}
+t_lack_hddl_method_param_shadow() {
+    local got
+    got="$(plan -d "$FIX_HDDL/method-param-shadow-hddl.hddl" -p "$FIX_HDDL/method-param-shadow-hddl-noplan.hddl")"
+    lack "hddl: parametro del metodo local sin precondicion no da plan" "$got" ":action "
+    got="$(plan -d "$FIX_HDDL/method-param-two-hddl.hddl" -p "$FIX_HDDL/method-param-two-hddl-noplan.hddl")"
+    lack "hddl: dos parametros locales sin precondicion no dan plan" "$got" ":action "
+}
+t_plan_hddl_htn_params() {
+    # The :htn :parameters without :constraints (satellite's p02 shape): the
+    # synthetic root method declares them as type-guarded locals, so the
+    # network variables are bound instead of failing with unbound vars.
+    local got
+    got="$(plan -d "$FIX_HDDL/htn-params-hddl.hddl" -p "$FIX_HDDL/htn-params-hddl-problem.hddl")"
+    eq "hddl: :htn :parameters sin :constraints se ligan como locales del metodo raiz, con plan" \
+       "$got" "$(cat "$EXP/htn-params-hddl.plan")"
+}
+t_lack_hddl_htn_params() {
+    # No object of type mode: the type guard of ?mode1 has no fact to match.
+    local got
+    got="$(plan -d "$FIX_HDDL/htn-params-hddl.hddl" -p "$FIX_HDDL/htn-params-hddl-noplan.hddl")"
+    lack "hddl: :htn :parameters sin objeto de su tipo no da plan" "$got" ":action "
+}
+t_plan_hddl_types_multi() {
+    # Multiple inheritance in :types (repeated declarations and an (either ...)
+    # list) and the narrower method sort (um-translog's valuable unload shape):
+    # the guard fact uses the full type hierarchy and the task variable is
+    # specialized so the subtask unifies with the Armored action parameter.
+    local got
+    got="$(plan -d "$FIX_HDDL/types-multi-hddl.hddl" -p "$FIX_HDDL/types-multi-hddl-problem.hddl")"
+    eq "hddl: herencia multiple en :types y tipo mas estrecho del metodo, con plan" \
+       "$got" "$(cat "$EXP/types-multi-hddl.plan")"
+}
+t_lack_hddl_types_multi() {
+    local got
+    got="$(plan -d "$FIX_HDDL/types-multi-hddl.hddl" -p "$FIX_HDDL/types-multi-hddl-noplan.hddl")"
+    lack "hddl: objeto que no es del subtipo no da plan" "$got" ":action "
+}
+t_plan_hddl_htn_goal() {
+    # Both :htn and :goal: the :goal is an inline check task in parallel with
+    # the :htn network (the same encoding as the HPDL translation), no longer
+    # ignored with a warning. The :goal with :htn :constraints is added at the
+    # outer level next to the synthetic root task.
+    local out got
+    out="$(run -d "$FIX_HDDL/htn-goal-hddl.hddl" -p "$FIX_HDDL/htn-goal-hddl-problem.hddl")"
+    lack "hddl: :htn y :goal ya no avisa de ignorar el :goal" "$out" "se ignora"
+    got="$(plan -d "$FIX_HDDL/htn-goal-hddl.hddl" -p "$FIX_HDDL/htn-goal-hddl-problem.hddl")"
+    eq "hddl: :htn con :goal se planifica y el :goal se comprueba" \
+       "$got" "$(cat "$EXP/htn-goal-hddl.plan")"
+    eq "hddl: :htn con :goal coincide con su gemelo HPDL" "$got" \
+       "$(plan -d "$FIX_HPDL/htn-goal.hpdl" -p "$FIX_HPDL/htn-goal-problem.hpdl")"
+    got="$(plan -d "$FIX_HDDL/htn-constraints-hddl.hddl" -p "$FIX_HDDL/htn-goal-constraints-hddl-problem.hddl")"
+    eq "hddl: :htn :constraints y :goal juntos, el :goal se anade al nivel raiz" \
+       "$got" "$(cat "$EXP/htn-goal-constraints.plan")"
+}
+t_lack_hddl_htn_goal() {
+    # The :htn network is satisfiable but the :goal is not reached: the inline
+    # check fails and there is no plan (the base binary planned (a o1)).
+    local got
+    got="$(plan -d "$FIX_HDDL/htn-goal-hddl.hddl" -p "$FIX_HDDL/htn-goal-hddl-noplan.hddl")"
+    lack "hddl: :goal no alcanzado por el :htn impide el plan" "$got" ":action "
+    got="$(plan -d "$FIX_HDDL/htn-constraints-hddl.hddl" -p "$FIX_HDDL/htn-goal-constraints-hddl-noplan.hddl")"
+    lack "hddl: :goal negado que la accion falsifica impide el plan" "$got" ":action "
+}
+# A durative action whose :condition is (over all ...) used to die with SIGSEGV
+# (rc 139) while parsing the domain, before any planning: TimeInterval was built
+# without the engine and setStart(double) dereferenced a null engine. The first
+# fixture also checks that the interval is respected: stop deletes the literal
+# protected by work, so the temporal network has to place stop after work.
+t_plan_over_all() {
+    local got; got="$(plan -d "$FIX_HPDL/over-all.hpdl" -p "$FIX_HPDL/over-all-problem.hpdl")"
+    eq "over all: condicion (over all ...) da su plan" \
+       "$got" "$(cat "$EXP/over-all.plan")"
+}
+t_plan_over_all_and() {
+    # (and (at start ...) (over all ...)) in the same :condition
+    local got; got="$(plan -d "$FIX_HPDL/over-all-and.hpdl" -p "$FIX_HPDL/over-all-and-problem.hpdl")"
+    eq "over all: (and (at start ...) (over all ...)) da su plan" \
+       "$got" "$(cat "$EXP/over-all-and.plan")"
+}
+t_tree_numbering() {
+    # The `-t` output is read by tools that take the task ids from the tree:
+    # pddldomains `translate plan --from siadex` numbers the children of a
+    # method in the order its network is written and checks them against the
+    # `Lista de tareas`, and takes the root tasks of the plan from the `Root:`
+    # line (pandaPIparser checks that order against the HDDL :ordering). Both
+    # have to enumerate the tasks in the order the tree prints them (the
+    # ordering order), not the declaration order.
+    local out got
+    out="$(run -t --seed 1 -d "$FIX_HDDL/print-root-order-hddl.hddl" -p "$FIX_HDDL/print-root-order-hddl-problem.hddl")"
+    has "hddl: la linea Root respeta el :ordering" "$out" "Root:1-0-"
+    got="$(plan --seed 1 -d "$FIX_HDDL/print-root-order-hddl.hddl" -p "$FIX_HDDL/print-root-order-hddl-problem.hddl")"
+    eq "hddl: las raices ordenadas dan su plan" "$got" "$(cat "$EXP/print-root-order.plan")"
+    out="$(run -t --seed 1 -d "$FIX_HDDL/print-method-order-hddl.hddl" -p "$FIX_HDDL/print-method-order-hddl-problem.hddl")"
+    has "hddl: la lista de tareas numera las subtareas en el orden de la red" \
+        "$out" "[1] <i> :unexpanded (b)"
+    has "hddl: la lista de tareas sigue el orden de la red" \
+        "$out" "[2] <i> :unexpanded (a)"
+    lack "hddl: la lista de tareas ya no usa el orden de declaracion" \
+        "$out" "[1] <i> :unexpanded (a)"
+    got="$(plan --seed 1 -d "$FIX_HDDL/print-method-order-hddl.hddl" -p "$FIX_HDDL/print-method-order-hddl-problem.hddl")"
+    eq "hddl: el metodo con :ordering invertido da su plan" "$got" "$(cat "$EXP/print-method-order.plan")"
+}
+t_plan_dup_agenda() {
+    # A parallel method network that converges on the continuation of its
+    # parent method used to push the already expanded action node of the first
+    # branch to the agenda (TaskNetwork::before() lost ordering constraints
+    # whose predecessor had a larger node index, so the continuation ran while
+    # another parallel task was pending). Selecting that node threw
+    # `Runtime error: Triying to expand an expanded task!`. Both frontends
+    # must plan the three actions in an order that respects the method.
+    local hddl hpdl out
+    hddl="$(plan -d "$FIX_HDDL/dup-agenda-hddl.hddl" -p "$FIX_HDDL/dup-agenda-hddl-problem.hddl")"
+    hpdl="$(plan -d "$FIX_HPDL/dup-agenda.hpdl" -p "$FIX_HPDL/dup-agenda-problem.hpdl")"
+    out="$(run -d "$FIX_HDDL/dup-agenda-hddl.hddl" -p "$FIX_HDDL/dup-agenda-hddl-problem.hddl")"
+    lack "hddl: la red paralela convergente no expande una tarea ya expandida" \
+       "$out" "Triying to expand an expanded task!"
+    eq "hddl: red paralela convergente da su plan" "$hddl" \
+       "$(cat "$EXP/dup-agenda.plan")"
+    eq "hddl: red paralela convergente coincide con su gemelo HPDL" "$hddl" "$hpdl"
+}
+t_plan_undo_readd() {
+    # Undoing an action whose add-effect re-added a literal that was already
+    # true (unconditional adds: what the HDDL frontend emits, and legal in
+    # HPDL too) used to delete the fact from the state: the second method of
+    # `top`, which requires it, no longer unified and the problem ended with
+    # `Empty stack`. Both frontends must plan m-good and agree.
+    local hddl hpdl
+    hddl="$(plan -d "$FIX_HDDL/undo-readd-hddl.hddl" -p "$FIX_HDDL/undo-readd-hddl-problem.hddl")"
+    hpdl="$(plan -d "$FIX_HPDL/undo-readd.hpdl" -p "$FIX_HPDL/undo-readd-problem.hpdl")"
+    eq "hddl: deshacer un add de un literal ya cierto conserva el hecho" \
+       "$hddl" "$(cat "$EXP/undo-readd.plan")"
+    eq "hddl: deshacer un add coincide con su gemelo HPDL" "$hddl" "$hpdl"
+}
+t_plan_method_no_subtasks() {
+    # A method without subtasks (no :subtasks/:ordered-subtasks field at all,
+    # the pattern of CleanShakerNull in barman-bdi) is an empty network: the
+    # native frontend fills it with the inline action like the HPDL grammar
+    # does for `:tasks ()`. Without the filler the replaced task vanished and
+    # the continuation was never unlocked: the plan came out empty (0 actions,
+    # no error).
+    local hddl hpdl
+    hddl="$(plan -d "$FIX_HDDL/method-no-subtasks-hddl.hddl" -p "$FIX_HDDL/method-no-subtasks-hddl-problem.hddl")"
+    hpdl="$(plan -d "$FIX_HPDL/method-no-subtasks.hpdl" -p "$FIX_HPDL/method-no-subtasks-problem.hpdl")"
+    eq "hddl: metodo sin subtareas no corta el plan" \
+       "$hddl" "$(cat "$EXP/method-no-subtasks.plan")"
+    eq "hddl: metodo sin subtareas coincide con su gemelo HPDL" "$hddl" "$hpdl"
 }
 t_plan_iteracion() {
     # Legitimate recursion: the task repeats with the same arguments but the
@@ -628,16 +1201,30 @@ t_sin_codigo_muerto() {
 # --------------------------------------------------------------------------
 TESTS="binario_existe ayuda sin_argumentos parse_blocks parse_move plan_blocks plan_move
 plan_hddl plan_hddl_const plan_goal_hddl plan_hddl_constraints lack_hddl_constraints
+plan_goal_or lack_goal_or plan_goal_exists lack_goal_exists
+plan_goal_check lack_goal_check goal_unsupported_error
+plan_numeric_hddl plan_numeric_arith_hddl
+plan_durative_hddl plan_durative_numeric_hddl plan_timed_initial_hddl hddl_durative_section_read
+plan_derived_hddl hddl_derived_undeclared plan_derived_numeric_hddl
+hddl_unknown_domain_section_warns
 plan_hddl_constraint_typeof lack_hddl_constraint_typeof plan_hddl_ordering_angle lack_hddl_ordering_angle
 hddl_ordering_forms plan_hddl_ordering_single_angle lack_hddl_ordering_single_angle
 plan_hddl_ordering_single_prefix lack_hddl_ordering_single_prefix hddl_ordering_problem_single
-hddl_ordering_bad_shape_warns hddl_constraint_not_unsupported_warns
+hddl_ordering_empty_no_warn hddl_ordering_bad_shape_warns hddl_constraint_boolean hddl_htn_constraints hddl_constraint_unsupported_warns
+boolean_negation_engine
+plan_hddl_when_effect hddl_when_effect_without_requirement plan_hddl_forall_effect hddl_nested_effects
+hddl_method_effect_warns hddl_unknown_fields_warn hddl_both_subtasks_error
+hddl_inline_tree
 plan_hddl_head_const lack_hddl_head_const plan_hddl_narrow_sort lack_hddl_narrow_sort
-plan_iteracion ciclo_sin_avance parse_hddl plan_bloques determinismo rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
+plan_hddl_method_param_shadow lack_hddl_method_param_shadow
+plan_hddl_htn_params lack_hddl_htn_params
+plan_hddl_types_multi lack_hddl_types_multi
+plan_hddl_htn_goal lack_hddl_htn_goal
+plan_iteracion plan_over_all plan_over_all_and ciclo_sin_avance parse_hddl plan_bloques determinismo rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
 salida_texto salida_xml salida_xml_temporal salida_json arbol arbol_hddl format_output format_output_repeat format_output_order
 panda_valida search_dfs_por_defecto search_desconocida includes_resueltos gramatica_sincronizada
 sin_python2 layout sin_flex_bison_en_cmake parser_reproducible sin_bridge sin_arbol_viejo
-sin_hpdl_anidado estandar_cpp23 sin_idioms_cpp98 sin_check_key sin_codigo_muerto"
+sin_hpdl_anidado estandar_cpp23 sin_idioms_cpp98 sin_check_key sin_codigo_muerto plan_undo_readd plan_method_no_subtasks plan_dup_agenda tree_numbering"
 
 if [ "$ONLY" = "all" ]; then
     echo "== HPDL-Planner: bateria de tests =="

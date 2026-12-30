@@ -1,0 +1,14 @@
+; HPDL twin of tests/fixtures/hddl/htn-goal-hddl.hddl: the :goal of the HDDL
+; problem is the inline task of (:tasks-goal ...) next to the network task.
+(define (domain htn-goal)
+  (:requirements :strips :htn-expansion :typing :negative-preconditions)
+  (:types thing - object)
+  (:predicates (ok ?x - thing) (p ?x - thing) (q ?x - thing))
+  (:task achieve :parameters (?x - thing)
+    (:method m-achieve
+      :tasks ((a ?x))))
+  (:action a
+    :parameters (?x - thing)
+    :precondition (ok ?x)
+    :effect (p ?x))
+)

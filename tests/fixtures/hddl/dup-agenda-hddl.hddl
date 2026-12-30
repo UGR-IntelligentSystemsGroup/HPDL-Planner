@@ -1,0 +1,29 @@
+; A method network whose parallel tasks converge on the continuation of the
+; parent method: when one of the parallel primitives is expanded its successor
+; (the continuation) is pushed to the agenda, and the continuation was expanded
+; before the remaining parallel tasks (TaskNetwork::before() gave up whenever
+; the predecessor had a larger node index than its successor). When a pending
+; parallel task was expanded afterwards, its successor was already the
+; appended primitive node of the expansion, pushed to the agenda again and
+; selected: `Runtime error: Triying to expand an expanded task!`.
+(define (domain dup-agenda-hddl)
+  (:requirements :typing :hierarchy)
+  (:types thing - object)
+  (:predicates (p ?x - thing) (q ?x - thing) (r ?x - thing))
+  (:task top :parameters (?x - thing))
+  (:task a :parameters (?x - thing))
+  (:method m-top :parameters (?x - thing)
+    :task (top ?x)
+    :precondition ()
+    :ordered-subtasks (and
+      (s1 (a ?x))
+      (s2 (b ?x))))
+  (:method m-a :parameters (?x - thing)
+    :task (a ?x)
+    :precondition ()
+    :subtasks (and
+      (t1 (x ?x))
+      (t2 (y ?x))))
+  (:action x :parameters (?x - thing) :precondition () :effect (and (p ?x)))
+  (:action y :parameters (?x - thing) :precondition () :effect (and (q ?x)))
+  (:action b :parameters (?x - thing) :precondition () :effect (and (r ?x))))

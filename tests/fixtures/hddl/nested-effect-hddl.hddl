@@ -1,0 +1,26 @@
+; Nested conditional effects: a :when inside a :forall effect. The HPDL
+; grammar accepts this nesting too. The condition is checked for every
+; candidate of the quantified type: with (p o1) (p o2) only q o1 and q o2 are
+; asserted, so b plans on o2 and ends in Empty stack on o3.
+(define (domain nested-effect)
+  (:requirements :typing :hierarchy :conditional-effects)
+  (:types thing - object)
+  (:predicates (p ?x - thing) (q ?x - thing) (done ?x - thing))
+
+  (:task t :parameters (?x - thing ?y - thing))
+
+  (:method m :parameters (?x - thing ?y - thing)
+    :task (t ?x ?y)
+    :ordered-subtasks (and
+      (s1 (a ?x))
+      (s2 (b ?y))))
+
+  (:action a
+    :parameters (?x - thing)
+    :precondition (p ?x)
+    :effect (forall (?z - thing) (when (p ?z) (q ?z))))
+
+  (:action b
+    :parameters (?y - thing)
+    :precondition (q ?y)
+    :effect (and (done ?y))))

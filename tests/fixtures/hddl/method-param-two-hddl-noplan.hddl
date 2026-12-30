@@ -1,0 +1,7 @@
+; No object satisfies the method precondition (base ?p): the two colliding
+; method parameters are locals and the network has no plan.
+(define (problem method-param-two-hddl-noplan)
+  (:domain method-param-two-hddl)
+  (:objects n1 - number c1 - colour)
+  (:htn :tasks (and (t n1 c1)))
+  (:init))

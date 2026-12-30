@@ -1,0 +1,7 @@
+; (= o1 o2) is false for two distinct objects (and no action produces
+; same o1 o2), so the goal cannot be met although r could be achieved.
+(define (problem goal-check-eq-noplan)
+  (:domain goal-check-hddl)
+  (:objects o1 o2 - thing)
+  (:init (ok o1) (ok o2))
+  (:goal (and (r o1) (= o1 o2))))

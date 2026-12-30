@@ -1,0 +1,9 @@
+; There is no object of type mode in the problem: the type guard of the :htn
+; parameter ?mode1 has no fact to match and the network has no plan.
+(define (problem htn-params-hddl-noplan)
+  (:domain htn-params-hddl)
+  (:objects d1 - image_direction s1 - satellite)
+  (:htn
+    :parameters (?direction1 - image_direction ?mode1 - mode)
+    :subtasks (and (task0 (observe ?direction1 ?mode1))))
+  (:init (pointing s1 d1)))

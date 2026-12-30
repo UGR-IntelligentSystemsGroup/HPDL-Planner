@@ -1,0 +1,27 @@
+; HDDL method :constraints is the whole boolean constraint language now:
+; (not (or (done ?x))) used to warn and be dropped, and is now conjoined to
+; the method precondition like pandaPIparser writes it. With (ok o1) alone
+; the constraint holds when the method is chosen; with (done o1) in :init it
+; does not and there is no plan.
+(define (domain constraint-not-or-hddl)
+  (:requirements :typing :hierarchy :method-preconditions :negative-preconditions :disjunctive-preconditions)
+  (:types thing - object)
+
+  (:predicates
+    (ok ?x - thing)
+    (done ?x - thing))
+
+  (:task t :parameters (?x - thing))
+
+  (:method m
+    :parameters (?x - thing)
+    :task (t ?x)
+    :subtasks (and
+      (s1 (a ?x)))
+    :constraints (not (or (done ?x))))
+
+  (:action a
+    :parameters (?x - thing)
+    :precondition (ok ?x)
+    :effect (done ?x))
+)

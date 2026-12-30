@@ -1,0 +1,7 @@
+; Nested or: the first disjunct cannot be achieved, the second is itself
+; an or whose first disjunct can.
+(define (problem goal-or-nested-1)
+  (:domain goal-boolean-hddl)
+  (:objects o1 - thing)
+  (:init (ok o1))
+  (:goal (or (dead o1) (or (r o1) (lost o1)))))

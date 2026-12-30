@@ -1,0 +1,33 @@
+; Multiple inheritance in :types (several declarations per subtype and an
+; (either ...) list), and a method parameter whose sort is narrower than the
+; task parameter's (um-translog's method_unload_top_valuable shape).
+(define (domain types-multi-hddl)
+  (:requirements :strips :typing :hierarchy :method-preconditions :negative-preconditions :equality)
+  (:types
+    Speciality Physical - object
+    Armored - Speciality
+    Vehicle - Physical
+    Truck - Vehicle
+    Package - Physical
+    Valuable - Package
+    Armored_Vehicle - Armored
+    Armored_Vehicle - Vehicle
+    Secure_Truck - (either Armored_Vehicle Truck))
+  (:predicates
+    (valuable ?x - Valuable)
+    (guarded ?x - Armored))
+  (:task unload_top :parameters (?p - Package ?v - Vehicle))
+  (:task check_guard :parameters (?a - Armored))
+  (:method m-unload_valuable
+    :parameters (?p - Valuable ?v - Armored_Vehicle)
+    :task (unload_top ?p ?v)
+    :ordered-subtasks (and (post_guard_outside ?v)))
+  (:method m-check_guard
+    :parameters (?a - Armored)
+    :task (check_guard ?a)
+    :ordered-subtasks (and (post_guard_outside ?a)))
+  (:action post_guard_outside
+    :parameters (?a - Armored)
+    :precondition ()
+    :effect (guarded ?a))
+)

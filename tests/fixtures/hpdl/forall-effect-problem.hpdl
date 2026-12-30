@@ -1,0 +1,5 @@
+(define (problem forall-effect-1)
+  (:domain forall-effect)
+  (:objects o1 o2 - thing)
+  (:init (p o1))
+  (:tasks-goal :tasks (t o1 o2)))

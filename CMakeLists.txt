@@ -112,20 +112,36 @@ if(HPDL_BUILD_TESTS)
   enable_testing()
   set(HPDL_TESTS
     binario_existe ayuda sin_argumentos parse_blocks parse_move
-    plan_blocks plan_move plan_hddl plan_hddl_const plan_goal_hddl plan_iteracion ciclo_sin_avance parse_hddl plan_bloques determinismo
-    plan_hddl_constraints lack_hddl_constraints plan_hddl_constraint_typeof lack_hddl_constraint_typeof
+    plan_blocks plan_move plan_hddl plan_hddl_const plan_goal_hddl plan_iteracion plan_over_all plan_over_all_and ciclo_sin_avance parse_hddl plan_bloques determinismo
+    plan_hddl_constraints lack_hddl_constraints
+    plan_goal_or lack_goal_or plan_goal_exists lack_goal_exists
+    plan_goal_check lack_goal_check goal_unsupported_error
+    plan_numeric_hddl plan_numeric_arith_hddl
+    plan_durative_hddl plan_durative_numeric_hddl plan_timed_initial_hddl
+    hddl_durative_section_read hddl_ordering_empty_no_warn
+    plan_derived_hddl hddl_derived_undeclared plan_derived_numeric_hddl
+    hddl_unknown_domain_section_warns
+    plan_hddl_constraint_typeof lack_hddl_constraint_typeof
     plan_hddl_ordering_angle lack_hddl_ordering_angle hddl_ordering_forms
     plan_hddl_ordering_single_angle lack_hddl_ordering_single_angle
     plan_hddl_ordering_single_prefix lack_hddl_ordering_single_prefix hddl_ordering_problem_single
-    hddl_ordering_bad_shape_warns hddl_constraint_not_unsupported_warns
+    hddl_ordering_bad_shape_warns hddl_constraint_boolean hddl_htn_constraints
+    hddl_constraint_unsupported_warns boolean_negation_engine
+    plan_hddl_when_effect hddl_when_effect_without_requirement plan_hddl_forall_effect hddl_nested_effects
+    hddl_method_effect_warns hddl_unknown_fields_warn hddl_both_subtasks_error
+    hddl_inline_tree
     plan_hddl_head_const lack_hddl_head_const plan_hddl_narrow_sort lack_hddl_narrow_sort
+    plan_hddl_method_param_shadow lack_hddl_method_param_shadow
+    plan_hddl_htn_params lack_hddl_htn_params
+    plan_hddl_types_multi lack_hddl_types_multi
+    plan_hddl_htn_goal lack_hddl_htn_goal
     rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
     salida_texto salida_xml salida_xml_temporal salida_json arbol arbol_hddl
     format_output format_output_repeat
     format_output_order panda_valida search_dfs_por_defecto search_desconocida
     includes_resueltos gramatica_sincronizada sin_python2 layout
     sin_flex_bison_en_cmake parser_reproducible sin_bridge sin_arbol_viejo
-    sin_hpdl_anidado estandar_cpp23 sin_idioms_cpp98 sin_check_key sin_codigo_muerto)
+    sin_hpdl_anidado estandar_cpp23 sin_idioms_cpp98 sin_check_key sin_codigo_muerto plan_undo_readd plan_method_no_subtasks plan_dup_agenda tree_numbering)
   foreach(t ${HPDL_TESTS})
     add_test(NAME ${t}
              COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_tests.sh"

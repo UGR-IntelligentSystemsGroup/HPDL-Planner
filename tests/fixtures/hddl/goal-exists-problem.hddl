@@ -1,0 +1,6 @@
+; (ready o2) is the only witness; o1 has (ok o1).
+(define (problem goal-exists-1)
+  (:domain goal-exists-hddl)
+  (:objects o1 o2 - thing)
+  (:init (ok o1) (ok o2) (ready o2))
+  (:goal (exists (?x - thing) (done ?x))))

@@ -1,0 +1,7 @@
+; v1 is only a Vehicle (not an Armored_Vehicle): the valuable method guard
+; type_member_Armored_Vehicle has no fact for it and there is no other method.
+(define (problem types-multi-hddl-noplan)
+  (:domain types-multi-hddl)
+  (:objects p1 - Valuable v1 - Vehicle)
+  (:htn :ordered-tasks (and (unload_top p1 v1)))
+  (:init (valuable p1)))

@@ -1,0 +1,5 @@
+(define (problem undo-readd-1)
+  (:domain undo-readd)
+  (:objects o1 - thing)
+  (:init (p o1) (q o1))
+  (:tasks-goal :tasks (top o1)))

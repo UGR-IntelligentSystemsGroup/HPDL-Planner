@@ -1,0 +1,7 @@
+; exists over a positive conjunction as body: the witness must satisfy
+; both (done ?x) and (r ?x).
+(define (problem goal-exists-and-1)
+  (:domain goal-exists-and-hddl)
+  (:objects o1 o2 - thing)
+  (:init (ok o1) (ok o2) (ready o2))
+  (:goal (exists (?x - thing) (and (done ?x) (r ?x)))))

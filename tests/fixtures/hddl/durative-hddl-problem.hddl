@@ -1,0 +1,6 @@
+; ready and stable hold initially; work takes 5 and keeps stable all along.
+(define (problem durative-hddl-1)
+  (:domain durative-hddl)
+  (:objects o1 - thing)
+  (:init (ready) (stable))
+  (:htn :tasks (and (work-it o1))))

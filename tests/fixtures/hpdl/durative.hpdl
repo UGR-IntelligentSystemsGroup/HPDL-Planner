@@ -1,0 +1,16 @@
+; HPDL twin of tests/fixtures/hddl/durative-hddl.hddl: the same durative
+; action read by the grammar. Both frontends build the same model and must
+; give the same timed plan.
+(define (domain durative)
+  (:requirements :strips :typing :durative-actions :htn-expansion)
+  (:types thing - object)
+  (:predicates (ready) (stable) (done ?x - thing))
+  (:durative-action work
+    :parameters (?x - thing)
+    :duration (= ?duration 5)
+    :condition (and (at start (ready)) (over all (stable)))
+    :effect (and (at start (not (ready))) (at end (done ?x))))
+  (:task work-it
+    :parameters (?x - thing)
+    (:method m
+       :tasks ( (work ?x) ))))

@@ -1,0 +1,25 @@
+; A negated existential constraint: (not (exists (?y - thing) (done ?y)))
+; holds while no object satisfies (done ?y) and fails as soon as one does
+; (the engine used to return an empty unifier table and evaluate it true).
+(define (domain constraint-not-exists-hddl)
+  (:requirements :typing :hierarchy :method-preconditions :negative-preconditions :existential-preconditions)
+  (:types thing - object)
+
+  (:predicates
+    (ok ?x - thing)
+    (done ?x - thing))
+
+  (:task t :parameters (?x - thing))
+
+  (:method m
+    :parameters (?x - thing)
+    :task (t ?x)
+    :subtasks (and
+      (s1 (a ?x)))
+    :constraints (not (exists (?y - thing) (done ?y))))
+
+  (:action a
+    :parameters (?x - thing)
+    :precondition (ok ?x)
+    :effect (done ?x))
+)

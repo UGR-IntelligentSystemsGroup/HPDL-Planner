@@ -1,0 +1,9 @@
+; (done o1) already holds when the method is chosen: the constraint
+; (not (or (done ?x))) is false and the method must not apply.
+(define (problem constraint-not-or-hddl-noplan)
+  (:domain constraint-not-or-hddl)
+  (:objects o1 - thing)
+  (:htn
+    :tasks (and (t o1)))
+  (:init
+    (ok o1) (done o1)))

@@ -1,0 +1,5 @@
+(define (problem dup-agenda-hddl-1)
+  (:domain dup-agenda-hddl)
+  (:objects o1 - thing)
+  (:init )
+  (:htn :ordered-tasks (and (t0 (top o1)))))

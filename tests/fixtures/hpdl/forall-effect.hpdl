@@ -1,0 +1,21 @@
+; HPDL twin of tests/fixtures/hddl/forall-effect-hddl.hddl.
+(define (domain forall-effect)
+  (:requirements :strips :htn-expansion :typing :conditional-effects)
+  (:types thing - object)
+  (:predicates (p ?x - thing) (q ?x - thing) (done ?x - thing))
+
+  (:action a
+     :parameters (?x - thing)
+     :precondition (p ?x)
+     :effect (forall (?z - thing) (q ?z)))
+
+  (:action b
+     :parameters (?y - thing)
+     :precondition (q ?y)
+     :effect (done ?y))
+
+  (:task t
+     :parameters (?x - thing ?y - thing)
+     (:method m
+        :precondition (p ?x)
+        :tasks ( (a ?x) (b ?y) ))))

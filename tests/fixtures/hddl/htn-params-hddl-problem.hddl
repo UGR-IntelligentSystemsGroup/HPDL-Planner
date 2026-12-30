@@ -1,0 +1,7 @@
+(define (problem htn-params-hddl-1)
+  (:domain htn-params-hddl)
+  (:objects d1 d2 - image_direction m1 - mode s1 - satellite)
+  (:htn
+    :parameters (?direction1 - image_direction ?mode1 - mode)
+    :subtasks (and (task0 (observe ?direction1 ?mode1))))
+  (:init (pointing s1 d2) (takes d1 m1) (takes d2 m1)))

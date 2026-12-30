@@ -1,0 +1,43 @@
+; Empty :ordering sections are an empty order, not a malformed one: the HDDL 2.1
+; corpus writes `(:htn ... :ordering ( ) :constraints ( ))`, and `(and)` with no
+; relations is the same empty order. Neither may warn `:ordering con forma
+; desconocida, se omite`. The subtasks are unordered (`:subtasks` alone), so the
+; plan is the one of the plain parallel network.
+(define (domain ordering-empty-hddl)
+  (:requirements :typing :hierarchy :method-preconditions :negative-preconditions)
+  (:types thing - object)
+
+  (:predicates
+    (start ?x - thing)
+    (ready ?x - thing)
+    (done ?x - thing))
+
+  (:task t :parameters (?x - thing))
+  (:task t-and :parameters (?x - thing))
+
+  (:method m
+    :parameters (?x - thing)
+    :task (t ?x)
+    :subtasks (and
+      (s1 (a ?x))
+      (s2 (b ?x)))
+    :ordering ())
+
+  (:method m-and
+    :parameters (?x - thing)
+    :task (t-and ?x)
+    :subtasks (and
+      (s1 (a ?x))
+      (s2 (b ?x)))
+    :ordering (and))
+
+  (:action a
+    :parameters (?x - thing)
+    :precondition (start ?x)
+    :effect (ready ?x))
+
+  (:action b
+    :parameters (?x - thing)
+    :precondition (ready ?x)
+    :effect (done ?x))
+)

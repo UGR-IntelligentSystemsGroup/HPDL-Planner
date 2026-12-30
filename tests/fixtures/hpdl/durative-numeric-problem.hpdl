@@ -1,0 +1,5 @@
+(define (problem durative-numeric-1)
+  (:domain durative-numeric)
+  (:objects o1 - thing)
+  (:init (ready o1) (= (f o1) 7))
+  (:tasks-goal :tasks (work-it o1)))

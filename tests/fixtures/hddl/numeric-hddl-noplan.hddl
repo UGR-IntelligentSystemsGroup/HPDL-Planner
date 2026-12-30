@@ -1,0 +1,7 @@
+; The fuel runs out: (>= (fuel) 5) is false from the start and nothing refills
+; it, so the action `use` is never applicable and there is no plan.
+(define (problem numeric-hddl-2)
+  (:domain numeric-hddl)
+  (:objects o1 - thing)
+  (:init (p o1) (= (fuel) 2) (= (level o1) 0))
+  (:htn :tasks (and (t o1))))

@@ -1,0 +1,7 @@
+; The :htn network achieves (p o1) and the :goal holds at the end.
+(define (problem htn-goal-hddl-1)
+  (:domain htn-goal-hddl)
+  (:objects o1 - thing)
+  (:htn :ordered-tasks (and (achieve o1)))
+  (:init (ok o1))
+  (:goal (and (p o1) (not (q o1)))))

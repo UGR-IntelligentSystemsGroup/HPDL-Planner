@@ -1,0 +1,7 @@
+; Without the base fact `p` the derived predicate `q` is false and the action
+; precondition never holds: no plan.
+(define (problem derived-hddl-2)
+  (:domain derived-hddl)
+  (:objects o1 - thing)
+  (:init)
+  (:htn :tasks (and (t o1))))

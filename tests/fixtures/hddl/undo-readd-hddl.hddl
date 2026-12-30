@@ -1,0 +1,30 @@
+; An action that adds a literal that is already true (the HDDL frontend
+; emits unconditional add-effects) must not lose the fact when its branch
+; fails and is undone: the undo of an add-effect used to delete the literal
+; unconditionally, so the second method of `top`, which requires (p ?x),
+; no longer unified and the problem ended with `Empty stack`.
+(define (domain undo-readd-hddl)
+  (:requirements :strips :typing :hierarchy)
+  (:types thing - object)
+  (:predicates (p ?x - thing) (q ?x - thing) (r ?x - thing) (z ?x - thing))
+  (:task top :parameters ())
+  (:method m-bad :parameters (?x - thing)
+    :task (top)
+    :precondition (q ?x)
+    :ordered-tasks (and (a1 (re-add ?x)) (a2 (dead ?x))))
+  (:method m-good :parameters (?x - thing)
+    :task (top)
+    :precondition (p ?x)
+    :ordered-tasks (and (a1 (other ?x))))
+  (:action re-add
+    :parameters (?x - thing)
+    :precondition (q ?x)
+    :effect (p ?x))
+  (:action dead
+    :parameters (?x - thing)
+    :precondition (z ?x)
+    :effect (z ?x))
+  (:action other
+    :parameters (?x - thing)
+    :precondition (p ?x)
+    :effect (r ?x)))

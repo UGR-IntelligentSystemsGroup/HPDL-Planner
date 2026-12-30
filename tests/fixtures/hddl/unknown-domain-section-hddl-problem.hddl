@@ -1,0 +1,5 @@
+(define (problem unknown-domain-section-hddl-1)
+  (:domain unknown-domain-section)
+  (:objects o1 - thing)
+  (:init (p o1))
+  (:htn :tasks (and (t o1))))

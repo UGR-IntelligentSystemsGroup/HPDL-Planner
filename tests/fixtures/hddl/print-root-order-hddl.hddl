@@ -1,0 +1,19 @@
+; The problem's :htn declares task0 before task1 and :ordering says task1
+; goes first. The `-t` tree prints the tasks in the ordering (task1 first), so
+; the `Root:` line must list the root ids in that same order: pddldomains
+; `translate plan --from siadex` takes the plan's root tasks from it and
+; pandaPIparser checks that order against the HDDL :ordering. It used to print
+; the declaration order (`Root:0-1-`).
+(define (domain print-root-order-hddl)
+  (:requirements :typing :hierarchy)
+  (:types thing - object)
+  (:predicates (done ?x - thing))
+  (:task t :parameters (?x - thing))
+  (:method m-t :parameters (?x - thing)
+    :task (t ?x)
+    :precondition ()
+    :ordered-subtasks (and (s1 (do ?x))))
+  (:action do
+    :parameters (?x - thing)
+    :precondition ()
+    :effect (done ?x)))

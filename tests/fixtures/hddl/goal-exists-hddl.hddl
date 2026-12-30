@@ -1,0 +1,15 @@
+; Witness problem for exists: a-do needs both (ok ?x) and (ready ?x), so
+; only the object with both facts can be the witness.
+(define (domain goal-exists-hddl)
+  (:requirements :strips :typing :hierarchy)
+  (:types thing - object)
+  (:predicates
+    (ok ?x - thing)
+    (ready ?x - thing)
+    (done ?x - thing))
+
+  (:action a-do
+    :parameters (?x - thing)
+    :precondition (and (ok ?x) (ready ?x))
+    :effect (done ?x))
+)

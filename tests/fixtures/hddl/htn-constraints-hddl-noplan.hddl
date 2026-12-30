@@ -1,0 +1,9 @@
+; o1 = o1, so the :constraints of the :htn are false and there is no plan.
+(define (problem htn-constraints-hddl-noplan)
+  (:domain htn-constraints-hddl)
+  (:objects o1 o2 - thing)
+  (:htn
+    :tasks (and (t o1))
+    :constraints (and (not (= o1 o1))))
+  (:init
+    (ok o1)))

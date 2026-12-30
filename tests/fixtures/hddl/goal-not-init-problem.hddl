@@ -1,0 +1,7 @@
+; The negated literal holds in the initial state: nothing has to be done
+; and the plan is empty.
+(define (problem goal-not-init-1)
+  (:domain goal-boolean-hddl)
+  (:objects o1 - thing)
+  (:init (ok o1))
+  (:goal (not (q o1))))

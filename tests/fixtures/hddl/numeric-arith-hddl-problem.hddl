@@ -1,0 +1,7 @@
+; fuel 2.5 >= 2.5 (numeric method constraint), level 3 + 5 <= 8 and after the
+; prepare effect level 6 > 0 and fuel 10 >= 8.
+(define (problem numeric-arith-hddl-1)
+  (:domain numeric-arith-hddl)
+  (:objects o1 - thing)
+  (:init (p o1) (= (fuel) 2.5) (= (level o1) 3) (= (limit o1) 8))
+  (:htn :tasks (and (t o1))))

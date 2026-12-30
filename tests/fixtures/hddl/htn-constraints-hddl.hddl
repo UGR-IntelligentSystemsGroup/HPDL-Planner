@@ -1,0 +1,25 @@
+; Constraints of a problem's :htn hold at the moment the initial network is
+; chosen: the frontend encodes them as the precondition of a synthetic root
+; task whose only method has the :htn tasks as subtasks.
+(define (domain htn-constraints-hddl)
+  (:requirements :typing :hierarchy :method-preconditions :negative-preconditions :equality)
+  (:types thing - object)
+
+  (:predicates
+    (ok ?x - thing)
+    (done ?x - thing))
+
+  (:task t :parameters (?x - thing))
+
+  (:method m
+    :parameters (?x - thing)
+    :task (t ?x)
+    :precondition (ok ?x)
+    :subtasks (and
+      (s1 (a ?x))))
+
+  (:action a
+    :parameters (?x - thing)
+    :precondition (ok ?x)
+    :effect (done ?x))
+)

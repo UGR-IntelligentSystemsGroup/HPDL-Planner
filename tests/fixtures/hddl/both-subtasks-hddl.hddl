@@ -1,0 +1,23 @@
+; HDDL makes :ordered-subtasks and :subtasks/:ordering alternatives: a method
+; with both is an error. The frontend used to prefer the ordered section
+; silently and plan (see tests/README.md).
+(define (domain both-subtasks)
+  (:requirements :typing :hierarchy)
+  (:types thing - object)
+  (:predicates (p ?x - thing) (ok ?x - thing))
+
+  (:task t :parameters (?x - thing))
+
+  (:method m :parameters (?x - thing)
+    :task (t ?x)
+    :precondition (p ?x)
+    :ordered-subtasks (and
+      (s1 (a ?x)))
+    :subtasks (and
+      (s1 (a ?x)))
+    :ordering (and))
+
+  (:action a
+    :parameters (?x - thing)
+    :precondition (p ?x)
+    :effect (and (ok ?x))))

@@ -1,0 +1,29 @@
+; Classic PDDL written in HDDL, solved through the (:goal ...) compiler:
+; p, q and r can each be achieved in one step from (ok ?x); dead and lost
+; are declared and never produced, so a goal asking for them cannot be met.
+(define (domain goal-boolean-hddl)
+  (:requirements :strips :typing :hierarchy :negative-preconditions :equality)
+  (:types thing - object)
+  (:predicates
+    (ok ?x - thing)
+    (p ?x - thing)
+    (q ?x - thing)
+    (r ?x - thing)
+    (dead ?x - thing)
+    (lost ?x - thing))
+
+  (:action a-p
+    :parameters (?x - thing)
+    :precondition (ok ?x)
+    :effect (p ?x))
+
+  (:action a-q
+    :parameters (?x - thing)
+    :precondition (ok ?x)
+    :effect (q ?x))
+
+  (:action a-r
+    :parameters (?x - thing)
+    :precondition (ok ?x)
+    :effect (r ?x))
+)

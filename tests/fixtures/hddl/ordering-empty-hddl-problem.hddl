@@ -1,0 +1,9 @@
+(define (problem ordering-empty-hddl-1)
+  (:domain ordering-empty-hddl)
+  (:objects o1 - thing)
+  (:htn
+    :tasks (and (t o1))
+    :ordering ()
+    :constraints ())
+  (:init
+    (start o1)))

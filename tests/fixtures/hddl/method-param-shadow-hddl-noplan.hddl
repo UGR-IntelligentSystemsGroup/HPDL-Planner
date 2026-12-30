@@ -1,0 +1,6 @@
+; No object of type number satisfies the method precondition (min ?x).
+(define (problem method-param-shadow-hddl-noplan)
+  (:domain method-param-shadow-hddl)
+  (:objects n1 - number c1 - colour)
+  (:htn :tasks (and (line c1)))
+  (:init (ok c1)))

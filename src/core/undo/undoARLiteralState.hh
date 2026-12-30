@@ -25,6 +25,15 @@ class UndoARLiteralState: public UndoElement
 	inline void setLiteral(Literal * l) {ref=l;};
 	inline Literal * getLiteral(void) const {return ref;};
 
+	/**
+	 * Literal that was in the state before this addition replaced it (0 if
+	 * the fact was not there). Undoing a re-add has to put it back: the
+	 * addition of a literal that is already true does not create the fact,
+	 * and removing the fact on backtrack would lose it.
+	 */
+	inline void setPrevious(Literal * l) {previous=l;};
+	inline Literal * getPrevious(void) const {return previous;};
+
 	virtual bool isUndoARLiteralState(void) const {return true;};
 	virtual void undo(void);
 
@@ -42,6 +51,10 @@ class UndoARLiteralState: public UndoElement
 	bool added;
 	// literal we are dealing with
 	Literal * ref;
+	// literal that was already in the state when an addition replaced it
+	Literal * previous;
+	// undo() already returned the state to its previous content
+	bool undone;
 };
 
 #endif

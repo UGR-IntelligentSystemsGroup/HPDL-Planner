@@ -218,6 +218,24 @@ public:
   void printDebug(ostream * out) const;
 
   /**
+   * Order in which the tasks of the network are printed by `print()`: a
+   * linearization that respects the ordering of the network (the tasks of a
+   * decomposition tree are written in that order). The values are 0-based
+   * indices into tasklist. Tasks that cannot be reached from node 0 are not
+   * listed.
+   */
+  vector<int> printOrder(void) const;
+
+  /**
+    @brief Same list, numbering each task with printedIds[i] (a permutation of
+    0..getNumOfNodes()-1) and writing the lines in that order. It is the
+    numbering the decomposition tree displays: the tasks of a method are
+    printed in the order of its network, which is not always the order in
+    which they were appended to the task network.
+  */
+  void printDebug(ostream * out, const vector<int> & printedIds) const;
+
+  /**
     @brief Creates an agenda from this task network
     For the algorithm to work, leave the default arguments on the
     first call.
@@ -379,6 +397,9 @@ protected:
 
 private:
   static void printTable(ostream * out, const vector<vector<int> *> * v);
+
+  /** Walks the network in the order print(out, tid, nindent) writes it. */
+  void collectPrintOrder(vector<int> & order, vector<char> & seen, int tid) const;
 
   /**
   * Tells whether the task has already been printed in the PDDL writing process.

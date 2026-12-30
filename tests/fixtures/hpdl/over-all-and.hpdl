@@ -1,0 +1,12 @@
+(define (domain over-all-and-test)
+  (:requirements :strips :typing :durative-actions :htn-expansion)
+  (:predicates (stable) (ready) (done))
+  (:durative-action work
+    :parameters ()
+    :duration (= ?duration 5)
+    :condition (and (at start (ready)) (over all (stable)))
+    :effect (and (at end (done)) (at end (not (ready)))))
+  (:task do-it
+    :parameters ()
+    (:method m
+       :tasks ((work)))))

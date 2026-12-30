@@ -1,0 +1,5 @@
+(define (problem both-subtasks-hddl-1)
+  (:domain both-subtasks)
+  (:objects o1 - thing)
+  (:init (p o1))
+  (:htn :tasks (and (t o1))))

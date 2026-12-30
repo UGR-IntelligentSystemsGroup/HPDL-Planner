@@ -1,0 +1,23 @@
+; HDDL durative actions: :duration (= ?duration 5), timed conditions
+; (at start ...) / (over all ...) and timed effects (at start ...) / (at end ...).
+; The frontend builds the same PrimitiveTask/tConstraints/TimeInterval/timed
+; effects as the HPDL grammar, and the domain becomes temporal
+; (Domain::isTimed via :durative-actions). Must plan the same as its HPDL twin
+; (tests/fixtures/hpdl/durative.hpdl), with start/end timestamps.
+(define (domain durative-hddl)
+  (:requirements :strips :typing :durative-actions :hierarchy)
+  (:types thing - object)
+  (:predicates (ready) (stable) (done ?x - thing))
+  (:task work-it :parameters (?x - thing))
+  (:method m :parameters (?x - thing)
+    :task (work-it ?x)
+    :ordered-subtasks (and (s1 (work ?x))))
+  (:durative-action work
+    :parameters (?x - thing)
+    :duration (= ?duration 5)
+    :condition (and
+      (at start (ready))
+      (over all (stable)))
+    :effect (and
+      (at start (not (ready)))
+      (at end (done ?x)))))

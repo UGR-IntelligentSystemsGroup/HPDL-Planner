@@ -142,13 +142,22 @@ UnifierTable *ExistsGoal::getUnifiers(const State * sta, const Unifier *context,
     aux = 0;
 
     bool result = !ut->isEmpty();
-    if((result && pol) || (!result && !pol)){
-        return ut;
-    }
-    else
-	delete ut;
+    if(result && pol)
+	return ut;
+    delete ut;
+    if(result && !pol)
+	return 0;
 
-    return 0; 
+    // (not (exists (?x) body)) holds when no binding of ?x satisfies the body
+    // (same as ForallGoal negated): one unifier, the context unchanged.
+    if(!result && !pol){
+	Unifier * u = context ? context->clone() : new Unifier(engine);
+	UnifierTable * ret = new UnifierTable();
+	ret->addUnifier(u);
+	return ret;
+    }
+
+    return 0;
 };
 
 

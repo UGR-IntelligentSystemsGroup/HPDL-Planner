@@ -1,0 +1,7 @@
+; Without the base fact `p` the derived predicate never holds, so `a1` (and
+; with it the network) has no applicable method: no plan.
+(define (problem derived-numeric-hddl-2)
+  (:domain derived-numeric-hddl)
+  (:objects o1 - thing)
+  (:init (= (fuel) 1))
+  (:htn :tasks (and (t o1))))

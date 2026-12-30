@@ -1,0 +1,5 @@
+(define (problem nested-effect-hddl-1)
+  (:domain nested-effect)
+  (:objects o1 o2 o3 - thing)
+  (:init (p o1) (p o2))
+  (:htn :tasks (and (t o1 o2))))

@@ -66,6 +66,8 @@ void ForallGoal::print(ostream * os, int indent) const
     PRINT_OBJECTTYPE = true;
     PRINT_DEFINEDTYPES = true;
 
+    if(!getPolarity())
+        *os << "(not ";
     *os << "(forall (";
     for_each(parameters.begin(),parameters.end(),PrintKey(os, engine));
     *os << ") " << endl;
@@ -77,12 +79,19 @@ void ForallGoal::print(ostream * os, int indent) const
 
     goal->print(os,indent + NINDENT);
     *os << s << ")";
+    if(!getPolarity())
+        *os << ")";
     if(isTimed())
         *os << ")";
 }
 
 void ForallGoal::toxml(XmlWriter * writer) const{
     writer->startTag("forall");
+
+    if(!polarity)
+        writer->addAttrib("polarity","negated");
+    else
+        writer->addAttrib("polarity","affirmed");
 
     if(isTimed())
     time->toxml(writer);

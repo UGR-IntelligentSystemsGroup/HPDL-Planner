@@ -1,0 +1,22 @@
+; A method that declares its subtasks in one order and orders them the other
+; way (`(< task1 task0)`, as m_shut_off_water in monroe does). The `-t` tree
+; writes the method network in ordering order, so the task ids of the
+; `Lista de tareas` and of the decomposition blocks have to enumerate the
+; method's children in that same order: pddldomains `translate plan --from
+; siadex` numbers the children in the order they are written in `:tasks` and
+; checks them against `Lista de tareas`. With the declaration numbering it
+; failed with `node N of the task list is not the expected one`.
+(define (domain print-method-order-hddl)
+  (:requirements :typing :hierarchy)
+  (:types thing - object)
+  (:predicates (p ?x - thing) (q ?x - thing))
+  (:task top :parameters ())
+  (:method m-top :parameters ()
+    :task (top)
+    :precondition ()
+    :subtasks (and
+      (task0 (a))
+      (task1 (b)))
+    :ordering (and (< task1 task0)))
+  (:action a :parameters () :precondition () :effect (and (p o1)))
+  (:action b :parameters () :precondition () :effect (and (q o1))))

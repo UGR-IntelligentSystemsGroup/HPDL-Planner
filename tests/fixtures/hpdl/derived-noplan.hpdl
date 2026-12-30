@@ -1,0 +1,5 @@
+(define (problem derived-2)
+  (:domain derived)
+  (:objects o1 - thing)
+  (:init)
+  (:tasks-goal :tasks (t o1)))

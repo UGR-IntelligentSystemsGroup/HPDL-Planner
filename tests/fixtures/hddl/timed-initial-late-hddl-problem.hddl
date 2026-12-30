@@ -1,0 +1,7 @@
+; (at 50 (not (p o1))) earlier than nothing: the literal is negated, so (p o1)
+; never holds at t=0 and the action cannot start; no plan.
+(define (problem timed-initial-hddl-late)
+  (:domain timed-initial-hddl)
+  (:objects o1 - thing)
+  (:init (at 0 (not (p o1))))
+  (:htn :tasks (and (go o1))))

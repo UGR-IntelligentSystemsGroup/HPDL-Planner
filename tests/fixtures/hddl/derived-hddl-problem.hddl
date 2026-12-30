@@ -1,0 +1,5 @@
+(define (problem derived-hddl-1)
+  (:domain derived-hddl)
+  (:objects o1 - thing)
+  (:init (p o1))
+  (:htn :tasks (and (t o1))))

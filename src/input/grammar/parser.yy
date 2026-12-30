@@ -3236,20 +3236,20 @@ pduration_constraints:          sdur_constraint
 
 time_specifier:                 time_point
                                 {
-                                TimeInterval * ti = new TimeInterval();
+                                TimeInterval * ti = new TimeInterval(engine);
                                 ti->setStart((Evaluable *)$1);
                                 $$ = ti;
                                 }
                                 | PDDL_OVERALL
                                 {
-                                TimeInterval * ti = new TimeInterval();
+                                TimeInterval * ti = new TimeInterval(engine);
                                 ti->setStart((double)ATSTART);
                                 ti->setEnd((double)ATEND);
                                 $$ = ti;
                                 }
                                 | PDDL_BETWEEN time_point PDDL_AND time_point
                                 {
-                                TimeInterval * ti = new TimeInterval();
+                                TimeInterval * ti = new TimeInterval(engine);
                                 ti->setStart((Evaluable *)$2);
                                 ti->setEnd((Evaluable *)$4);
                                 $$ = ti;

@@ -1,0 +1,26 @@
+; A negated conjunction constraint: (not (and (p ?x) (q ?x))) is
+; (or (not (p ?x)) (not (q ?x))), so it holds when only one of them is in
+; :init and fails when both are.
+(define (domain constraint-not-and-hddl)
+  (:requirements :typing :hierarchy :method-preconditions :negative-preconditions :disjunctive-preconditions)
+  (:types thing - object)
+
+  (:predicates
+    (ok ?x - thing)
+    (p ?x - thing)
+    (q ?x - thing))
+
+  (:task t :parameters (?x - thing))
+
+  (:method m
+    :parameters (?x - thing)
+    :task (t ?x)
+    :subtasks (and
+      (s1 (a ?x)))
+    :constraints (not (and (p ?x) (q ?x))))
+
+  (:action a
+    :parameters (?x - thing)
+    :precondition (ok ?x)
+    :effect (ok ?x))
+)

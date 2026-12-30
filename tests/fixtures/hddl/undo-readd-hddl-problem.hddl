@@ -1,0 +1,5 @@
+(define (problem undo-readd-hddl-1)
+  (:domain undo-readd-hddl)
+  (:objects o1 - thing)
+  (:init (p o1) (q o1))
+  (:htn :ordered-tasks (and (t0 (top)))))

@@ -1,0 +1,30 @@
+; Numeric expressions: arithmetic on function applications, a comparison
+; between two functions, `assign` and `scale-up`/`scale-down` effects, a
+; decimal initial value and a numeric method :constraints condition.
+(define (domain numeric-arith-hddl)
+  (:requirements :strips :typing :hierarchy :numeric-fluents :negative-preconditions :method-preconditions)
+  (:types thing - object)
+
+  (:predicates (p ?x - thing) (done ?x - thing))
+
+  (:functions (fuel) (level ?x - thing) (limit ?x - thing))
+
+  (:task t :parameters (?x - thing))
+
+  (:method m :parameters (?x - thing)
+    :task (t ?x)
+    :precondition (p ?x)
+    :constraints (>= (fuel) 2.5)
+    :ordered-subtasks (and
+      (s1 (prepare ?x))
+      (s2 (finish ?x))))
+
+  (:action prepare
+    :parameters (?x - thing)
+    :precondition (and (p ?x) (<= (+ (level ?x) 5) (limit ?x)))
+    :effect (and (assign (fuel) 10) (scale-up (level ?x) 2)))
+
+  (:action finish
+    :parameters (?x - thing)
+    :precondition (and (p ?x) (>= (fuel) (limit ?x)) (> (level ?x) 0))
+    :effect (and (done ?x) (decrease (fuel) (limit ?x)) (scale-down (level ?x) 2))))

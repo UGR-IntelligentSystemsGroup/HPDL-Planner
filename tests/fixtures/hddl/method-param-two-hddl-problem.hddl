@@ -1,0 +1,5 @@
+(define (problem method-param-two-hddl-1)
+  (:domain method-param-two-hddl)
+  (:objects n1 - number c1 - colour)
+  (:htn :tasks (and (t n1 c1)))
+  (:init (base n1)))

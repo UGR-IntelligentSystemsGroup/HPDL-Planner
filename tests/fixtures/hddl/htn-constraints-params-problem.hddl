@@ -1,0 +1,12 @@
+; :htn :parameters are the locals of the synthetic root method, so the
+; constraint can refer to the network variables (?y - thing): only o1
+; satisfies (not (= ?y o2)).
+(define (problem htn-constraints-params-1)
+  (:domain htn-constraints-hddl)
+  (:objects o1 o2 - thing)
+  (:htn
+    :parameters (?y - thing)
+    :tasks (and (t ?y))
+    :constraints (and (not (= ?y o2)) (ok ?y)))
+  (:init
+    (ok o1) (ok o2)))

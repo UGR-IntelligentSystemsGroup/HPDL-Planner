@@ -1,0 +1,21 @@
+; exists with a conjunction body: a-do marks done and a-r marks r; only o2
+; is done (it is the only ready one), so the witness for both is o2.
+(define (domain goal-exists-and-hddl)
+  (:requirements :strips :typing :hierarchy)
+  (:types thing - object)
+  (:predicates
+    (ok ?x - thing)
+    (ready ?x - thing)
+    (done ?x - thing)
+    (r ?x - thing))
+
+  (:action a-do
+    :parameters (?x - thing)
+    :precondition (and (ok ?x) (ready ?x))
+    :effect (done ?x))
+
+  (:action a-r
+    :parameters (?x - thing)
+    :precondition (ok ?x)
+    :effect (r ?x))
+)

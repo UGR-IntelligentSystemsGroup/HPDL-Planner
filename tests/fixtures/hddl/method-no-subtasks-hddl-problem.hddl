@@ -1,0 +1,5 @@
+(define (problem method-no-subtasks-hddl-1)
+  (:domain method-no-subtasks-hddl)
+  (:objects o1 - thing)
+  (:init (p o1))
+  (:htn :ordered-tasks (and (t0 (t o1)))))

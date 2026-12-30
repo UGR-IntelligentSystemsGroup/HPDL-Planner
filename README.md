@@ -142,14 +142,27 @@ fills `Domain`/`Problem`; nothing in the core changes.
 | HDDL | Internal structure |
 |---|---|
 | `(:task t :parameters (...))` + `(:method ...)` at the root | `CompoundTask` + its `Method`s |
-| `:task (t ?a ?b)` of a method | the arguments are mapped to the task's parameters |
+| `:task (t ?a ?b)` of a method | the arguments are mapped to the task's parameters; a method parameter named like a declared task parameter is a method local unless the `:task` head carries a constant at that position |
 | `:ordered-subtasks` | sequential network (`TaskNetwork::link` in a chain) |
 | `:subtasks` + `:ordering` | partial-order network (`link` for each `<`) |
 | `:subtasks` with no ordering | parallel network |
-| `(:htn :tasks ...)` in the problem | goal task network |
-| `(:goal (and ...))` in the problem | compiled task network (see below) |
-| object typing | real engine types, not flattened |
-| method with no subtasks (`:ordered-subtasks (and)`) | empty action `noop-empty` (inline) |
+| `:ordering ()` or `:ordering (and)` with no relations | empty order (no link, no warning; the HDDL 2.1 corpus writes `:ordering ( ) :constraints ( )`); a malformed `:ordering` still warns |
+| `(:htn :tasks ...)` in the problem | goal task network; its `:parameters` are locals of the synthetic root task `hddl_root` (with `:constraints` as its precondition, or just their type guards when there are no `:constraints`) |
+| `(:goal ...)` in the problem | compiled task network (see below); with `:htn` also present it is an inline check task in parallel with the `:htn` network |
+| object typing | real engine types, not flattened; `:types` keeps every parent of a type (several declarations per subtype and `(either ...)` lists) |
+| method with no subtasks (`:ordered-subtasks (and)`) | empty action `noop-empty` (inline; the `-t` tree prints it as `:inline`) |
+| `:when cond effect` in an action's `:effect` | the engine's `WhenEffect` (the condition is a goal in the action scope, the body another effect) |
+| `:forall (?v - T) effect` in an action's `:effect` | the engine's `ForallEffect` (the quantified variables with their types) |
+| `(:functions (f ?x - T) ...)` | the `PyDefFunction` the HPDL grammar declares (typed parameters, value type `number` by default, `- T` or `- (either ...)` honoured), in `ldictionary` + literal table |
+| `(>= (fuel) 5)`, `(= (f ?x) 10)`, `(+ (level ?x) 5)` | the grammar's `Evaluable` tree: `FluentLiteral`, `FluentOperator`, `FluentNumber`, `FluentVar`/`FluentConstant`, in a `ComparationGoal` |
+| `(increase|decrease|assign|scale-up|scale-down (f ...) exp)` | the engine's `FluentEffect` with the matching `FOperation` |
+| `(= (fuel-left v1) 10)` in `:init` | the engine's `Function` with the value (`setValue`), added to the initial state |
+| `(:derived (q ?x - T) <goal>)` | the engine's `Axiom` keyed by the declared predicate id, its typed parameters and the body as a `Builder::goal` (an undeclared predicate is an error) |
+| `(:durative-action a ...)` | a `PrimitiveTask` with `tConstraints` from `:duration`, the timed `:condition` subgoals and the timed `:effect`s; the domain is marked temporal (`:durative-actions`) |
+| `:duration (= ?duration e)` (also `<=`, `>=`, `<`, `>`, `(and ...)`, `()`) | the grammar's `sdur_constraint` list: `setTConstraints` of `EQ_DUR`/`LEQ_DUR`/… over the `Evaluable` of `e` (a number, arithmetic or a function application; `?start`/`?end` constraints too) |
+| `(at start G)`, `(at end G)`, `(over all G)`, `(between t1 and t2 G)` in a durative `:condition` | the inner goal with a `TimeInterval` (`Goal::setTime`): `ATSTART`/`ATEND`/numbers as the grammar's `time_point` builds them |
+| `(at start e)`, `(at end e)`, `(at <n> e)` in a durative `:effect` | the literal/numeric effect with `setTime` (`TimeStamped`), the grammar's `timed_effect` |
+| `(at 5 (p o1))`, `(between t1 and t2 (p o1))` in `:init` | the initial literal with `setTime(FluentNumber(5))`, or a `TimeLineLiteralEffect` with its interval (`(and every g)` gap); the domain becomes temporal |
 
 Two things are **not** syntax translation but engine requirements:
 
@@ -162,7 +175,66 @@ Two things are **not** syntax translation but engine requirements:
 - **`same`.** HPDL cannot express equality between objects, so `(= ?a ?b)` becomes
   `(same ?a ?b)` with `(same x x)` in `:init`.
 
-Ignored with a warning: `:constraints` (HPDL cannot express them).
+Conditional effects are not translation either: `:when` and `:forall` effects of an
+`:action` become the engine's `WhenEffect` and `ForallEffect`, so they compose inside an
+`and` and with each other (`:when` inside `:forall`, and `:forall` inside `:when` — the
+latter only in HDDL: the HPDL grammar only admits literal effects as the body of a
+`:when`). The requirement is not enforced: real HDDL corpora often omit
+`:conditional-effects`, so the domain is read anyway and one warning per kind is printed
+(`uso de :when sin declarar :conditional-effects`).
+
+**Numeric fluents** are built through the same objects as the HPDL grammar:
+`(:functions ...)` declares `PyDefFunction`s with typed parameters (value type `number`
+unless `- T`/`- (either ...)` says otherwise, a second definition with the same name and
+arity is an error), numeric expressions are `Evaluable` trees (`FluentNumber`,
+`FluentVar`/`FluentConstant`, `FluentOperator` for `+ - * / :pow :abs :sqrt`,
+`FluentLiteral` for a function application),
+comparisons in preconditions, method `:constraints` and the `:htn :constraints` become
+`ComparationGoal`s, the five numeric effects become `FluentEffect`s and `(= (f ...) n)`
+in `:init` is the engine `Function`. `:requirements` is not validated (a `:numeric-fluents`
+or `:fluents` entry is not needed and does not change anything: the engine has no flag
+for it). `:metric` stays a problem section the frontend does not read and warns
+`seccion del problema no soportada, se omite`.
+
+**Durative actions and timed initial literals** (HDDL 2.1) are read as the HPDL grammar
+reads them: `:durative-action` builds the same `PrimitiveTask` as `:action`, with
+`setTConstraints` from `:duration` (`(= ?duration e)`, `(<= ...)`, `(>= ...)`, `(< ...)`,
+`(> ...)`, `(and ...)` of them, `()` empty; `?start`/`?end` variants too), `:condition`
+subgoals wrapped in `(at start …)`/`(at end …)`/`(over all …)`/`(between t1 and t2 …)`
+turned into the inner goal plus a `TimeInterval` (`Goal::setTime`) and `:effect` entries
+wrapped in `(at start …)`/`(at end …)`/`(at <n> …)` turned into the literal or numeric
+effect with `setTime`. `:init` accepts `(at 5 (p o1))` (the literal with
+`setTime(FluentNumber(5))`) and `(between t1 and t2 [and every g] (p o1))` (a
+`TimeLineLiteralEffect`); any of them (or `:durative-actions`/`:timed-initial-literals` in
+`:requirements`) makes the domain temporal through `Domain::addRequirement(":durative-actions")`,
+which is what `Domain::isTimed()` reads. A predicate named `at` (the corpus declares
+`(at ?x - locatable ?v - location)`) is told apart by shape: the timed wrappers have the
+time point as `kids[1]` (`start`, `end`, or a number) and a list as `kids[2]`, so a plain
+`(at ?x ?l)` stays the predicate in `:init` and in a non-durative `:condition`. Timed
+wrappers are only recognised in a durative action's `:condition`/`:effect` and in `:init`;
+in a plain `:action` or a method `(at ?a)` is the predicate. A timed effect whose body is
+not a literal or a numeric effect (`(at end (and ...))`, a `:when`, a `:forall`) is an
+error, as the grammar's `timed_effect` only admits `p_effect`.
+
+**Derived predicates** are not dropped any more: `(:derived (q ?x - T) <goal>)` builds
+the engine's `Axiom` (parameters typed, body through `Builder::goal`, so the full goal
+language works in it including numeric comparisons) and adds it to the domain's axiom
+table, which is what `LiteralGoal` consults. The predicate must be declared in
+`:predicates`: an undeclared one is an error (`predicado no declarado`), and a head whose
+parameters do not match any declared literal of that name is the grammar's
+`(1) No matching predicate`.
+
+Ignored with a warning: nothing is dropped in silence. Method `:effect` and
+`:causal-links`, fields outside the known set of `:action`/`:method`/`:task`/`:htn`,
+unknown problem sections and **unknown domain sections** warn instead of being ignored,
+and a method that mixes `:ordered-subtasks` with `:subtasks`/`:ordering` is an error
+(HDDL makes them alternatives). The domain sections the frontend reads are exactly
+`:requirements`, `:types`, `:constants`, `:predicates`, `:functions`, `:derived`,
+`:action`, `:durative-action`, `:task` and `:method`: anything else, a domain-level
+`:constraints` included, warns `seccion del dominio no soportada, se omite`.
+Method `:constraints` are **not** ignored: they are a conjunct of the method
+precondition, and the problem's `:htn :constraints` go through the synthetic root task
+`hddl_root`.
 
 ### PDDL `:goal`
 
@@ -170,21 +242,43 @@ If the problem carries `(:goal ...)` instead of `(:htn ...)`, the frontend **com
 into a task network** by regression, which is the only thing the engine knows how to
 plan:
 
-- for each literal of the goal, `__goal_<k>_<predicate>` is created;
-- each task has an `already` method (its precondition is the literal itself, empty
-  network) and one method per action that produces that literal;
-- an action's method requires as **subtasks** its positive preconditions (which are
-  compiled the same way, recursively) and then the action;
-- negative preconditions cannot be "achieved": they remain as a condition.
+- for each ground positive atom, `__goal_<k>_<predicate>` is created; each such task
+  has an `already` method (its precondition is the atom itself, empty network) and one
+  method per action that produces that literal, requiring as **subtasks** the positive
+  preconditions of the action (compiled the same way, recursively) and then the action;
+- `(or a b ...)` (any arity, nested): `__goal_or_<k>` with **one method per disjunct**
+  (empty precondition, subtasks = that disjunct's network, parallel when it is a
+  conjunction);
+- `(exists (?x - T) (p ?x))` (a positive conjunction of atoms whose terms are the
+  quantified variables or constants): `__goal_exists_<k>` with one typed parameter per
+  quantified variable; its method regresses the body through synthetic
+  `__goal_v<k>_<pred>` achiever tasks whose parameters are variables (the witness), so
+  the quantifier binds it and the action is applied to it;
+- `(not (atom))`, `(= a b)`, `(not (= a b))` (and `(same a b)`): **checks**, not
+  achievements: `__goal_chk_<k>` with one method whose precondition is the literal
+  (built through `Builder::goal`, so `=` becomes `same`) and an empty (`noop-empty`,
+  inline) network.
 
-A `chain` of literals in progress cuts cycles and recursion is bounded to 6 levels
-(what cannot be compiled is left as a normal condition). Only **conjunctions of positive
-literals with constant arguments** are compiled: `not`, `or`, `forall`, `exists` and
-`imply` are skipped with a warning.
+Plain positive conjunctive goals keep the historical parallel network and names
+(`__goal_<k>_<pred>`). A goal with checks is compiled to a **chain**: achievers first,
+checks last, every step linked to the next. This relies on the engine expanding in
+network order: a task is only pushed to the agenda once its predecessors are expanded
+(`TaskNetwork::replaceTN` / `replacePrimitive` add only the successors of the replaced
+task, and `dfssearch` removes a task that has predecessors in the agenda), so the checks
+are evaluated on the final state. `not`/`=` inside an `or` is rejected (no sound
+encoding); anything else outside the list above (`forall`, `imply`, numeric comparisons,
+unknown predicates, a negated or compound formula, free variables) is an **error**
+(`parte del :goal no compilable a tareas (...)`), never a silently dropped part. A
+`chain` of literals in progress cuts cycles and recursion is bounded to 6 levels (what
+cannot be compiled is left as a normal condition).
 
 The compilation needs the action preconditions, so it is **only available with domains
 read in HDDL**; with an HPDL domain an error is emitted explaining that there the goal
-is written with `(:tasks-goal ...)`.
+is written with `(:tasks-goal ...)`. When the problem has both `:htn` and `:goal`, the
+`:htn` network is kept and the `:goal` is added in parallel as an inline check task
+(precondition = the goal formula, no effect), sibling of the `:htn` tasks or of the
+synthetic root task (the same encoding the HPDL translation uses): the check must hold
+at the end and no warning is printed.
 
 ```bash
 # domain and problem in classic PDDL/HDDL: only :goal, no :htn

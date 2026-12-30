@@ -9,6 +9,8 @@ UndoARLiteralState::UndoARLiteralState(Engine * e, Literal * l, bool v)
 {
     added=v;
     ref=l;
+    previous=0;
+    undone=false;
     time = -1;
 };
 
@@ -47,9 +49,16 @@ void UndoARLiteralState::undo(void)
     // if it was added, remove it from the state
     if(wasAdded()){
 	engine->getCurrentPlan()->deleteFromState(ref);
+	// if the addition replaced a literal that was already true, that one
+	// goes back: the fact did not come from this effect
+	if(previous){
+	    engine->getCurrentPlan()->addToState(previous);
+	    previous=0;
+	}
     }
     else 
 	engine->getCurrentPlan()->addToState(ref);
+    undone=true;
 };
 
 // If I add it, I remove it.
@@ -58,7 +67,10 @@ UndoARLiteralState::~UndoARLiteralState(void)
 {
     if(wasAdded()) {
 	if(ref){
-	    engine->getCurrentPlan()->deleteFromState(ref);
+	    // after undo() the literal is out of the state (and the one that was
+	    // there before has been put back), nothing to remove here
+	    if(!undone)
+		engine->getCurrentPlan()->deleteFromState(ref);
 	    delete ref;
 	}
 	ref =0;
@@ -67,6 +79,11 @@ UndoARLiteralState::~UndoARLiteralState(void)
 
 UndoElement * UndoARLiteralState::clone(void) const
 {
-    return new UndoARLiteralState(engine, ref->cloneL(),added);
+    UndoARLiteralState * u =
+	new UndoARLiteralState(engine, ref->cloneL(),added);
+    u->previous=previous;
+    u->undone=undone;
+    u->time=time;
+    return u;
 };
 

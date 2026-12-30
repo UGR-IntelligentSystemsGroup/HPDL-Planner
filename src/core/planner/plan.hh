@@ -106,6 +106,13 @@ class Plan : public SessionObject {
     const TaskNetwork * getTaskNetwork(void) const {return tasknetwork;};
 
     /**
+    * Ids of the tasks of the initial (goal) network in the order the
+    * decomposition tree prints them, a linearization of its ordering. It is
+    * the order of the `Root:` line of `-t`.
+    */
+    const vector<int> & getRootOrder(void) const {return rootOrder;};
+
+    /**
     * Returns the plan once we have obtained one.
     */
     const TPlan * getPlan(void) const {return &plan;};
@@ -283,6 +290,9 @@ class Plan : public SessionObject {
     along the execution in each of the nodes of the search tree. */
     vector<StackNode *> stack;
     vector<StackNode *> stack_copy; // For the decomposition tree
+
+    /** Root task ids of the initial network in print (ordering) order. */
+    vector<int> rootOrder;
 
     /** Structure to hold the temporal constraint network */
     STP * stp;

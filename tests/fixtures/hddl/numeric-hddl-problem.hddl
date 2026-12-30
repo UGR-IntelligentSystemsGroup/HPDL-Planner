@@ -1,0 +1,6 @@
+; Fuel enough for one use after the refuel: (>= (fuel) 5) holds.
+(define (problem numeric-hddl-1)
+  (:domain numeric-hddl)
+  (:objects o1 - thing)
+  (:init (p o1) (= (fuel) 10) (= (level o1) 0))
+  (:htn :tasks (and (t o1))))

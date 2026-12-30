@@ -1,0 +1,5 @@
+(define (problem htn-goal-1)
+  (:domain htn-goal)
+  (:objects o1 - thing)
+  (:init (ok o1))
+  (:tasks-goal :tasks ((achieve o1) (:inline (and (p o1) (not (q o1))) ()))))

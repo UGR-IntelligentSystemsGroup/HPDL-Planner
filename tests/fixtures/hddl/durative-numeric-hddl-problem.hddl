@@ -1,0 +1,6 @@
+; (f o1) is 7: work lasts 7.
+(define (problem durative-numeric-hddl-1)
+  (:domain durative-numeric-hddl)
+  (:objects o1 - thing)
+  (:init (ready o1) (= (f o1) 7))
+  (:htn :tasks (and (work-it o1))))

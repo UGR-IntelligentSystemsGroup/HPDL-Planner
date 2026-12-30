@@ -328,6 +328,13 @@ void PrimitiveTask::toxml(XmlWriter * writer, bool complete) const
 
 void PrimitiveTask::printHead(ostream * os) const
 {
+    if (isInline()) {
+        // an inline primitive has no name in the plan: it is printed as the
+        // `:inline` pseudo-action of the HPDL frontend, whatever the frontend
+        // called it (`noop-empty` in HDDL)
+        *os << ":action (:inline)" << endl;
+        return;
+    }
     *os << ":action (" << getName();
     for_each(parameters.begin(),parameters.end(), PrintKey(os, engine));
     *os << ")" << endl;
@@ -760,9 +767,15 @@ void PrimitiveTask::commitEffects(State * sta, VUndo * undo, const PrimitiveTask
                     /* The literal is not in the state, I add it */
                     while((j=find_if(range.first,range.second,EqualLit(l->getParameters()))) != range.second){
                         if((*j).second->isLEffect()){
+                            Literal * old = (*j).second;
                             if(((LiteralEffect *)(*j).second)->isMaintain())
                                 ((LiteralEffect *)l)->setMaintain();
                             sta->getLiteralTable()->erase(j);
+                            // the literal being replaced was the same fact:
+                            // the undo has to put it back (a literal of the
+                            // opposite sign is not the same fact)
+                            if(old != l && old->getPol() == l->getPol())
+                                ((UndoARLiteralState *) *i)->setPrevious(old);
                         }
                         range = sta->getModificableRange(l->getId());
                     }
@@ -784,9 +797,15 @@ void PrimitiveTask::commitEffects(State * sta, VUndo * undo, const PrimitiveTask
                     range = sta->getModificableRange(l->getId());
                     while((j=find_if(range.first,range.second,EqualLit(l->getParameters()))) != range.second){
                         if((*j).second->isLEffect()){
+                            Literal * old = (*j).second;
                             if(((LiteralEffect *)(*j).second)->isMaintain())
                                 ((LiteralEffect *)l)->setMaintain();
                             sta->getLiteralTable()->erase(j);
+                            // the literal being replaced was the same fact:
+                            // the undo has to put it back (a literal of the
+                            // opposite sign is not the same fact)
+                            if(old != l && old->getPol() == l->getPol())
+                                ((UndoARLiteralState *) *i)->setPrevious(old);
                         }
                         range = sta->getModificableRange(l->getId());
                     }

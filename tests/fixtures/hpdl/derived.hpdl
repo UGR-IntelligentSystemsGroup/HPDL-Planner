@@ -1,0 +1,19 @@
+; HPDL twin of tests/fixtures/hddl/derived-hddl.hddl: the same (:derived ...)
+; in the HPDL grammar (which already built the Axiom) must give the same plan.
+(define (domain derived)
+  (:requirements :strips :typing :derived-predicates :htn-expansion)
+  (:types thing - object)
+  (:predicates (p ?x - thing) (q ?x - thing) (done ?x - thing))
+
+  (:derived (q ?x - thing) (p ?x))
+
+  (:action a1
+     :parameters (?x - thing)
+     :precondition (q ?x)
+     :effect (done ?x))
+
+  (:task t
+     :parameters (?x - thing)
+     (:method m
+        :precondition ()
+        :tasks ( (a1 ?x) ))))

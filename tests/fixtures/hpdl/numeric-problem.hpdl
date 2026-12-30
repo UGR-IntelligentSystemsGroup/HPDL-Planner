@@ -1,0 +1,5 @@
+(define (problem numeric-1)
+  (:domain numeric)
+  (:objects o1 - thing)
+  (:init (p o1) (= (fuel) 10) (= (level o1) 0))
+  (:tasks-goal :tasks (t o1)))

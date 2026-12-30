@@ -1,0 +1,5 @@
+(define (problem when-effect-1)
+  (:domain when-effect)
+  (:objects o1 - thing)
+  (:init (p o1))
+  (:tasks-goal :tasks (t o1)))

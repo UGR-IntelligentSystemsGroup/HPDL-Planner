@@ -1,5 +1,7 @@
 #include "core/htn/taskheader.hh"
 #include <sstream>
+#include "core/domain/domain.hh"
+#include "core/htn/primitivetask.hh"
 
 TaskHeader::TaskHeader(Engine * e, int id, int mid)
     : SessionObject(e), Task(e, id,mid)
@@ -21,9 +23,32 @@ Expression *TaskHeader::clone(void) const
  return new TaskHeader(engine, this);
 };
 
+bool TaskHeader::isInlineTask() const
+{
+    if (!engine || !engine->getDomain())
+        return false;
+    Domain * d = engine->getDomain();
+    TaskTableRange r = d->getTaskRange(id);
+    for (tasktablecit i = r.first; i != r.second; ++i) {
+        const PrimitiveTask * pt = dynamic_cast<const PrimitiveTask *>((*i).second);
+        if (pt && pt->isInline())
+            return true;
+    }
+    return false;
+}
+
 void TaskHeader::print(ostream * os,int indent) const
 {
 	string s(indent,' ');
+
+	if (isInlineTask()) {
+		// an empty method network is filled with the inline filler action
+		// (`noop-empty` in the HDDL frontend): write it as the HPDL frontend
+		// writes an empty `:inline` task, so the tree does not show an action
+		// that is not in the plan
+		*os << s << "(:inline ())" << endl;
+		return;
+	}
 
 	*os << s << "(" << getName();
 	for_each(parameters.begin(),parameters.end(), PrintKey(os, engine));

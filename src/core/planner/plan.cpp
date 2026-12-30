@@ -174,6 +174,13 @@ void Plan::init(void) {
     stack.push_back(new StackNode(engine));
     // Copy the goal task network
     tasknetwork = problem->getInitialGoal()->clone();
+    // Root tasks in the order the decomposition tree prints them (a
+    // linearization of the ordering of the goal network)
+    rootOrder = tasknetwork->printOrder();
+    for (int j = 0; j < tasknetwork->getNumOfNodes(); j++) {
+        if (find(rootOrder.begin(), rootOrder.end(), j) == rootOrder.end())
+            rootOrder.push_back(j);
+    }
     // initialise the agenda
     tasknetwork->initializeAgenda(&(stack.front()->agenda), -1);
 }
@@ -195,6 +202,16 @@ int Plan::deleteFromState(int id, const KeyList * params) {
 int Plan::deleteFromState(const Literal * l) {
     ISTable_mrange r = state->getModificableRange(l->getId());
     isit i, e = r.second;
+    // the literal of the undo entry is the one to remove: another literal
+    // with the same predicate and arguments can be in the state at the same
+    // time (an effect that deletes and adds the same fact, or a deleted one
+    // put back by an earlier undo) and deleting that one would leave the
+    // undo entry's literal in the state for its destructor to free
+    for (i = r.first; i != e; i++)
+        if ((*i).second == l) {
+            state->deleteLiteral(i);
+            return 0;
+        }
     for (i = r.first; i != e; i++)
         if (unify(engine, l->getParameters(), (*i).second->getParameters())) {
             if (l->getPol() == (*i).second->getPol()) {
@@ -309,6 +326,54 @@ bool Plan::solve(void) {
         plan.clear();
         return false;
     } else {
+        // Numbering of the tasks in the decomposition tree of `-t`.
+        //
+        // The engine numbers tasks by append order (which is the task list
+        // order), but a method's tasks are printed in the order of its network
+        // tree, a linearization of its ordering: when the two differ (HDDL
+        // :subtasks with a :ordering, or a [ ] parallel network) the ids of a
+        // method's children are permuted so that the tree, the `Lista de
+        // tareas` and the `Root:` line enumerate the tasks in the same order.
+        // The plan is not changed, only the ids written.
+        vector<int> printed;
+        int nTasks = tasknetwork->getNumOfNodes();
+        printed.resize(nTasks);
+        for (int k = 0; k < nTasks; k++)
+            printed[k] = k;
+        if (FLAG_TREE) {
+            for (int i = 0; i < (int) stack_copy.size(); i++) {
+                int mpos = stack_copy.at(i)->mpos;
+                if (mpos == -1 || stack_copy.at(i)->explored.empty())
+                    continue;
+                if (i + 1 >= (int) stack_copy.size())
+                    continue;
+                TaskNetwork * mn = stack_copy.at(i)->methods->at(mpos)->getTaskNetwork();
+                int s = mn ? mn->getNumOfNodes() : 0;
+                // the tasks of the expansion were appended at the old size of
+                // the context it created (the next entry of stack_copy)
+                int offset = stack_copy.at(i + 1)->oldsize;
+                if (s <= 0 || offset < 0 || offset + s > nTasks)
+                    continue;
+                vector<int> order = mn->printOrder();
+                vector<char> assigned(s, 0);
+                int next = 0;
+                for (size_t k = 0; k < order.size(); k++) {
+                    int idx = order[k];
+                    if (idx < 0 || idx >= s || assigned[idx])
+                        continue;
+                    assigned[idx] = 1;
+                    printed[offset + idx] = offset + next;
+                    next++;
+                }
+                for (int idx = 0; idx < s; idx++) {
+                    if (assigned[idx])
+                        continue;
+                    assigned[idx] = 1;
+                    printed[offset + idx] = offset + next;
+                    next++;
+                }
+            }
+        }
         // For the Decomposition Tree
         for (int i=0; i<stack_copy.size(); i++) {
             int mpos = stack_copy.at(i)->mpos;
@@ -321,7 +386,7 @@ bool Plan::solve(void) {
 
                     *errStream() 
                         << "Tarea:"
-                        << stack_copy.at(i)->explored.at(explored_size-1).first
+                        << printed[stack_copy.at(i)->explored.at(explored_size-1).first]
                         << endl;
                 }
                     
@@ -356,7 +421,7 @@ bool Plan::solve(void) {
             }
             *errStream() << "===" << endl;
         
-            tasknetwork->printDebug(errStream());
+            tasknetwork->printDebug(errStream(), printed);
             *errStream() << "###" << endl;
         }
 
