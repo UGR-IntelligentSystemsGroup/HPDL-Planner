@@ -1,0 +1,28 @@
+; A method parameter named like a declared task parameter is a local variable
+; of the method, not that task parameter, unless the :task head carries a
+; constant at that position. Mirrors colouring's next_line (task line declares
+; ?c - colour, the method declares ?c - number and calls (line ?oldcol)).
+(define (domain method-param-shadow-hddl)
+  (:requirements :strips :typing :hierarchy :method-preconditions)
+  (:types number colour - object)
+  (:predicates (min ?x - number) (done ?x - number) (ok ?c - colour) (used ?c - colour))
+  (:task line :parameters (?c - colour))
+  (:task stepping :parameters (?x - number))
+  (:method next_line
+    :parameters (?c - number ?oldcol - colour)
+    :task (line ?oldcol)
+    :precondition (min ?c)
+    :subtasks (and (stepping ?c)))
+  (:method m-stepping
+    :parameters (?x - number)
+    :task (stepping ?x)
+    :subtasks (and (do_step ?x)))
+  (:action do_step
+    :parameters (?x - number)
+    :precondition (min ?x)
+    :effect (done ?x))
+  (:action set_colour
+    :parameters (?c - colour)
+    :precondition (ok ?c)
+    :effect (used ?c))
+)

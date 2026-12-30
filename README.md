@@ -142,7 +142,7 @@ fills `Domain`/`Problem`; nothing in the core changes.
 | HDDL | Internal structure |
 |---|---|
 | `(:task t :parameters (...))` + `(:method ...)` at the root | `CompoundTask` + its `Method`s |
-| `:task (t ?a ?b)` of a method | the arguments are mapped to the task's parameters |
+| `:task (t ?a ?b)` of a method | the arguments are mapped to the task's parameters; a method parameter named like a declared task parameter is a method local unless the `:task` head carries a constant at that position |
 | `:ordered-subtasks` | sequential network (`TaskNetwork::link` in a chain) |
 | `:subtasks` + `:ordering` | partial-order network (`link` for each `<`) |
 | `:subtasks` with no ordering | parallel network |

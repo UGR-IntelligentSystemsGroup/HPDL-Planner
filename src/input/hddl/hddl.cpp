@@ -3155,14 +3155,17 @@ public:
             // constants in the :task head: (= ?atParam c) goes to the precondition
             vector<pair<size_t, string> > headConsts;
             // :task arguments -> task parameters
+            set<int> headConstPos;
             for (size_t pos = 0; pos + 1 < taskHead.kids.size() && pos < base.size(); pos++) {
                 const Node & arg = taskHead.kids[pos + 1];
                 if (arg.list)
                     continue;
                 if (isVariableName(arg.atom))
                     sc.vars[arg.atom] = base[pos];
-                else
+                else {
                     headConsts.push_back(make_pair(pos, arg.atom));
+                    headConstPos.insert((int) pos);
+                }
             }
             // the method's own parameters (those the task does not provide)
             vector<pkey> locals;
@@ -3191,6 +3194,8 @@ public:
                         // argument is a constant is that task parameter, not a
                         // local variable
                         for (size_t pos = 0; pos < decl.size() && pos < base.size(); pos++) {
+                            if (!headConstPos.count((int) pos))
+                                continue;
                             if (decl[pos] != ps[k].name)
                                 continue;
                             bound = base[pos];

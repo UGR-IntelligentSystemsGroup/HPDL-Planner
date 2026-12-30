@@ -47,7 +47,10 @@ uses**. Typing is native (no flattened `type_member_*` predicates needed).
 - A constant in the `:task` head, `(:task (t c))`, adds `(same ?atParam c)` to the
   method precondition and binds the matching method parameter to the task parameter;
   a method parameter whose sort is narrower than the task parameter's adds a
-  `(type_member_<sort> ?atParam)` guard at the start of the precondition.
+  `(type_member_<sort> ?atParam)` guard at the start of the precondition. The
+  declared-name fallback for a method parameter only applies when the `:task` head
+  carries a constant at that position; otherwise a method parameter named like a
+  declared task parameter is a method local (as in colouring's `next_line`).
 - `(:htn :tasks ...)` → the problem's goal task network. Its `:constraints C`
   hold when the initial network is chosen; they are encoded as the precondition
   of the only method of a synthetic root compound task `hddl_root` whose

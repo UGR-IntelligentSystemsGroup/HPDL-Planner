@@ -648,6 +648,26 @@ t_lack_hddl_narrow_sort() {
     local got; got="$(plan -d "$FIX_HDDL/narrow-sort-hddl.hddl" -p "$FIX_HDDL/narrow-sort-hddl-noplan.hddl")"
     lack "hddl: tipo del parametro del metodo mas estrecho impide el plan" "$got" ":action "
 }
+t_plan_hddl_method_param_shadow() {
+    # A method parameter whose name matches a declared task parameter is a
+    # method local unless the :task head passes a constant at that position
+    # (colouring's next_line shape). The two-parameter fixture collides with
+    # two declared names at different positions.
+    local got
+    got="$(plan -d "$FIX_HDDL/method-param-shadow-hddl.hddl" -p "$FIX_HDDL/method-param-shadow-hddl-problem.hddl")"
+    eq "hddl: parametro del metodo que oculta el nombre de un parametro de la tarea es local, con plan" \
+       "$got" "$(cat "$EXP/method-param-shadow-hddl.plan")"
+    got="$(plan -d "$FIX_HDDL/method-param-two-hddl.hddl" -p "$FIX_HDDL/method-param-two-hddl-problem.hddl")"
+    eq "hddl: dos parametros del metodo que ocultan nombres de la tarea, con plan" \
+       "$got" "$(cat "$EXP/method-param-two-hddl.plan")"
+}
+t_lack_hddl_method_param_shadow() {
+    local got
+    got="$(plan -d "$FIX_HDDL/method-param-shadow-hddl.hddl" -p "$FIX_HDDL/method-param-shadow-hddl-noplan.hddl")"
+    lack "hddl: parametro del metodo local sin precondicion no da plan" "$got" ":action "
+    got="$(plan -d "$FIX_HDDL/method-param-two-hddl.hddl" -p "$FIX_HDDL/method-param-two-hddl-noplan.hddl")"
+    lack "hddl: dos parametros locales sin precondicion no dan plan" "$got" ":action "
+}
 # A durative action whose :condition is (over all ...) used to die with SIGSEGV
 # (rc 139) while parsing the domain, before any planning: TimeInterval was built
 # without the engine and setStart(double) dereferenced a null engine. The first
@@ -1072,6 +1092,7 @@ plan_hddl_when_effect hddl_when_effect_without_requirement plan_hddl_forall_effe
 hddl_method_effect_warns hddl_unknown_fields_warn hddl_both_subtasks_error
 hddl_inline_tree
 plan_hddl_head_const lack_hddl_head_const plan_hddl_narrow_sort lack_hddl_narrow_sort
+plan_hddl_method_param_shadow lack_hddl_method_param_shadow
 plan_iteracion plan_over_all plan_over_all_and ciclo_sin_avance parse_hddl plan_bloques determinismo rechaza_goal_plano rechaza_sintaxis rechaza_dominio_incorrecto
 salida_texto salida_xml salida_xml_temporal salida_json arbol arbol_hddl format_output format_output_repeat format_output_order
 panda_valida search_dfs_por_defecto search_desconocida includes_resueltos gramatica_sincronizada
