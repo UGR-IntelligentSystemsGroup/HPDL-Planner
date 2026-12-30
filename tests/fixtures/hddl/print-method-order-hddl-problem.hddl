@@ -1,0 +1,5 @@
+(define (problem print-method-order-hddl-1)
+  (:domain print-method-order-hddl)
+  (:objects o1 - thing)
+  (:init )
+  (:htn :ordered-tasks (and (t0 (top)))))

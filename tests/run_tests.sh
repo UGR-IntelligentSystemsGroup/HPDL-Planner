@@ -740,6 +740,29 @@ t_plan_over_all_and() {
     eq "over all: (and (at start ...) (over all ...)) da su plan" \
        "$got" "$(cat "$EXP/over-all-and.plan")"
 }
+t_tree_numbering() {
+    # The `-t` output is read by tools that take the task ids from the tree:
+    # pddldomains `translate plan --from siadex` numbers the children of a
+    # method in the order its network is written and checks them against the
+    # `Lista de tareas`, and takes the root tasks of the plan from the `Root:`
+    # line (pandaPIparser checks that order against the HDDL :ordering). Both
+    # have to enumerate the tasks in the order the tree prints them (the
+    # ordering order), not the declaration order.
+    local out got
+    out="$(run -t --seed 1 -d "$FIX_HDDL/print-root-order-hddl.hddl" -p "$FIX_HDDL/print-root-order-hddl-problem.hddl")"
+    has "hddl: la linea Root respeta el :ordering" "$out" "Root:1-0-"
+    got="$(plan --seed 1 -d "$FIX_HDDL/print-root-order-hddl.hddl" -p "$FIX_HDDL/print-root-order-hddl-problem.hddl")"
+    eq "hddl: las raices ordenadas dan su plan" "$got" "$(cat "$EXP/print-root-order.plan")"
+    out="$(run -t --seed 1 -d "$FIX_HDDL/print-method-order-hddl.hddl" -p "$FIX_HDDL/print-method-order-hddl-problem.hddl")"
+    has "hddl: la lista de tareas numera las subtareas en el orden de la red" \
+        "$out" "[1] <i> :unexpanded (b)"
+    has "hddl: la lista de tareas sigue el orden de la red" \
+        "$out" "[2] <i> :unexpanded (a)"
+    lack "hddl: la lista de tareas ya no usa el orden de declaracion" \
+        "$out" "[1] <i> :unexpanded (a)"
+    got="$(plan --seed 1 -d "$FIX_HDDL/print-method-order-hddl.hddl" -p "$FIX_HDDL/print-method-order-hddl-problem.hddl")"
+    eq "hddl: el metodo con :ordering invertido da su plan" "$got" "$(cat "$EXP/print-method-order.plan")"
+}
 t_plan_dup_agenda() {
     # A parallel method network that converges on the continuation of its
     # parent method used to push the already expanded action node of the first
@@ -1201,7 +1224,7 @@ plan_iteracion plan_over_all plan_over_all_and ciclo_sin_avance parse_hddl plan_
 salida_texto salida_xml salida_xml_temporal salida_json arbol arbol_hddl format_output format_output_repeat format_output_order
 panda_valida search_dfs_por_defecto search_desconocida includes_resueltos gramatica_sincronizada
 sin_python2 layout sin_flex_bison_en_cmake parser_reproducible sin_bridge sin_arbol_viejo
-sin_hpdl_anidado estandar_cpp23 sin_idioms_cpp98 sin_check_key sin_codigo_muerto plan_undo_readd plan_method_no_subtasks plan_dup_agenda"
+sin_hpdl_anidado estandar_cpp23 sin_idioms_cpp98 sin_check_key sin_codigo_muerto plan_undo_readd plan_method_no_subtasks plan_dup_agenda tree_numbering"
 
 if [ "$ONLY" = "all" ]; then
     echo "== HPDL-Planner: bateria de tests =="

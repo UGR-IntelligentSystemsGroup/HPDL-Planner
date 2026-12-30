@@ -1,0 +1,9 @@
+(define (problem print-root-order-hddl-1)
+  (:domain print-root-order-hddl)
+  (:objects o1 o2 - thing)
+  (:init )
+  (:htn
+    :tasks (and
+      (task0 (t o1))
+      (task1 (t o2)))
+    :ordering (and (< task1 task0))))

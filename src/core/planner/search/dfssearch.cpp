@@ -46,11 +46,13 @@ bool DepthFirstSearch::search(Plan * plan)
 
     StackNode * next;
 
-    // Root task IDs
+    // Root task IDs, in the order the decomposition tree expands them (a
+    // linearization of the ordering of the initial task network)
     if (FLAG_TREE) {
         *plan->errStream() << "Root:";
-        for (int j = 0; j != (int) tasknetwork->tasklist.size(); j++) {
-            *plan->errStream() << j << "-";
+        const vector<int> & roots = plan->getRootOrder();
+        for (size_t j = 0; j != roots.size(); j++) {
+            *plan->errStream() << roots[j] << "-";
         }
     }
 
