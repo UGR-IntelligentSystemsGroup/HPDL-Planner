@@ -157,6 +157,11 @@ fills `Domain`/`Problem`; nothing in the core changes.
 | `(increase|decrease|assign|scale-up|scale-down (f ...) exp)` | the engine's `FluentEffect` with the matching `FOperation` |
 | `(= (fuel-left v1) 10)` in `:init` | the engine's `Function` with the value (`setValue`), added to the initial state |
 | `(:derived (q ?x - T) <goal>)` | the engine's `Axiom` keyed by the declared predicate id, its typed parameters and the body as a `Builder::goal` (an undeclared predicate is an error) |
+| `(:durative-action a ...)` | a `PrimitiveTask` with `tConstraints` from `:duration`, the timed `:condition` subgoals and the timed `:effect`s; the domain is marked temporal (`:durative-actions`) |
+| `:duration (= ?duration e)` (also `<=`, `>=`, `<`, `>`, `(and ...)`, `()`) | the grammar's `sdur_constraint` list: `setTConstraints` of `EQ_DUR`/`LEQ_DUR`/… over the `Evaluable` of `e` (a number, arithmetic or a function application; `?start`/`?end` constraints too) |
+| `(at start G)`, `(at end G)`, `(over all G)`, `(between t1 and t2 G)` in a durative `:condition` | the inner goal with a `TimeInterval` (`Goal::setTime`): `ATSTART`/`ATEND`/numbers as the grammar's `time_point` builds them |
+| `(at start e)`, `(at end e)`, `(at <n> e)` in a durative `:effect` | the literal/numeric effect with `setTime` (`TimeStamped`), the grammar's `timed_effect` |
+| `(at 5 (p o1))`, `(between t1 and t2 (p o1))` in `:init` | the initial literal with `setTime(FluentNumber(5))`, or a `TimeLineLiteralEffect` with its interval (`(and every g)` gap); the domain becomes temporal |
 
 Two things are **not** syntax translation but engine requirements:
 
@@ -188,8 +193,27 @@ comparisons in preconditions, method `:constraints` and the `:htn :constraints` 
 in `:init` is the engine `Function`. `:requirements` is not validated (a `:numeric-fluents`
 or `:fluents` entry is not needed and does not change anything: the engine has no flag
 for it). `:metric` stays a problem section the frontend does not read and warns
-`seccion del problema no soportada, se omite`. Durative actions and timed initial
-literals are a separate piece of work and are not implemented by this frontend.
+`seccion del problema no soportada, se omite`.
+
+**Durative actions and timed initial literals** (HDDL 2.1) are read as the HPDL grammar
+reads them: `:durative-action` builds the same `PrimitiveTask` as `:action`, with
+`setTConstraints` from `:duration` (`(= ?duration e)`, `(<= ...)`, `(>= ...)`, `(< ...)`,
+`(> ...)`, `(and ...)` of them, `()` empty; `?start`/`?end` variants too), `:condition`
+subgoals wrapped in `(at start …)`/`(at end …)`/`(over all …)`/`(between t1 and t2 …)`
+turned into the inner goal plus a `TimeInterval` (`Goal::setTime`) and `:effect` entries
+wrapped in `(at start …)`/`(at end …)`/`(at <n> …)` turned into the literal or numeric
+effect with `setTime`. `:init` accepts `(at 5 (p o1))` (the literal with
+`setTime(FluentNumber(5))`) and `(between t1 and t2 [and every g] (p o1))` (a
+`TimeLineLiteralEffect`); any of them (or `:durative-actions`/`:timed-initial-literals` in
+`:requirements`) makes the domain temporal through `Domain::addRequirement(":durative-actions")`,
+which is what `Domain::isTimed()` reads. A predicate named `at` (the corpus declares
+`(at ?x - locatable ?v - location)`) is told apart by shape: the timed wrappers have the
+time point as `kids[1]` (`start`, `end`, or a number) and a list as `kids[2]`, so a plain
+`(at ?x ?l)` stays the predicate in `:init` and in a non-durative `:condition`. Timed
+wrappers are only recognised in a durative action's `:condition`/`:effect` and in `:init`;
+in a plain `:action` or a method `(at ?a)` is the predicate. A timed effect whose body is
+not a literal or a numeric effect (`(at end (and ...))`, a `:when`, a `:forall`) is an
+error, as the grammar's `timed_effect` only admits `p_effect`.
 
 **Derived predicates** are not dropped any more: `(:derived (q ?x - T) <goal>)` builds
 the engine's `Axiom` (parameters typed, body through `Builder::goal`, so the full goal
@@ -205,8 +229,8 @@ unknown problem sections and **unknown domain sections** warn instead of being i
 and a method that mixes `:ordered-subtasks` with `:subtasks`/`:ordering` is an error
 (HDDL makes them alternatives). The domain sections the frontend reads are exactly
 `:requirements`, `:types`, `:constants`, `:predicates`, `:functions`, `:derived`,
-`:action`, `:task` and `:method`: anything else, a domain-level `:constraints` or a
-`(:durative-action ...)` included, warns `seccion del dominio no soportada, se omite`.
+`:action`, `:durative-action`, `:task` and `:method`: anything else, a domain-level
+`:constraints` included, warns `seccion del dominio no soportada, se omite`.
 Method `:constraints` are **not** ignored: they are a conjunct of the method
 precondition, and the problem's `:htn :constraints` go through the synthetic root task
 `hddl_root`.

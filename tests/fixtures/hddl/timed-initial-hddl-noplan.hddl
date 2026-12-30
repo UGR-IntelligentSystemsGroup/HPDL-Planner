@@ -1,0 +1,6 @@
+; Same problem without the timed literal: (p o1) never holds.
+(define (problem timed-initial-hddl-noplan)
+  (:domain timed-initial-hddl)
+  (:objects o1 - thing)
+  (:init)
+  (:htn :tasks (and (go o1))))

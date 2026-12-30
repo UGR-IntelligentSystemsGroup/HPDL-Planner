@@ -40,6 +40,9 @@
 #include "core/lang/effects/literaleffect.hh"
 #include "core/lang/effects/foralleffect.hh"
 #include "core/lang/effects/wheneffect.hh"
+#include "core/lang/effects/timeLineLitEffect.hh"
+#include "core/constraints/timeInterval.hh"
+#include "core/constraints/timeStamped.hh"
 #include "core/lang/fluentConstant.hh"
 #include "core/lang/fluentLiteral.hh"
 #include "core/lang/fluentNumber.hh"
@@ -188,6 +191,11 @@ const set<string> & actionFields() {
     return f;
 }
 
+const set<string> & durativeActionFields() {
+    static const set<string> f = { ":parameters", ":duration", ":condition", ":effect" };
+    return f;
+}
+
 const set<string> & methodFields() {
     static const set<string> f = { ":task",        ":parameters", ":precondition",
                                    ":constraints", ":subtasks",   ":ordered-subtasks",
@@ -217,13 +225,13 @@ const set<string> & problemSections() {
  * Sections of a domain `define` the frontend reads. It is exactly the list of
  * `findSection`/`findSections` calls of `loadDomain`: anything else is a
  * section the model does not carry, so it is reported instead of being
- * dropped in silence (a `:durative-action` or a domain-level `:constraints`
- * included).
+ * dropped in silence (a domain-level `:constraints`, included).
  */
 const set<string> & domainSections() {
-    static const set<string> f = { ":requirements", ":types",   ":constants", ":predicates",
-                                   ":functions",    ":derived", ":action",    ":task",
-                                   ":method" };
+    static const set<string> f = { ":requirements",   ":types",    ":constants",
+                                   ":predicates",     ":functions", ":derived",
+                                   ":action",         ":durative-action",
+                                   ":task",           ":method" };
     return f;
 }
 
@@ -2060,6 +2068,77 @@ public:
         return makeLiteral(n, sc, polarity);
     }
 
+    /**
+     * Timed initial literal of `:init`, the grammar's `init_el` rules:
+     *   (at <number> L)                -> literal with `setTime(FluentNumber(t))`
+     *   (between t1 and t2 [and every g] L) -> TimeLineLiteralEffect with interval
+     * The literal `at` of the domain (`(at package-0 city-loc-1)`) is not one
+     * of them: its second argument is a term and its third a term, not a number
+     * and a list.
+     */
+    bool timedInitialLiteral(const Node & n, Scope * sc, Literal ** out) {
+        *out = 0;
+        if (!n.list || n.kids.size() < 3 || n.kids[0].list)
+            return false;
+        string h = head(n);
+        if (h == "at") {
+            if (n.kids.size() != 3 || !isNumber(n.kids[1]) || !n.kids[2].list)
+                return false;
+            Literal * l = initialLiteral(n.kids[2], sc);
+            if (l) {
+                LiteralEffect * le = dynamic_cast<LiteralEffect *>(l);
+                if (!le) {
+                    diag->error("literal inicial temporal no soportado: " + sexp::dump(n));
+                    delete l;
+                    return true;
+                }
+                le->setTime(new FluentNumber(engine, atof(n.kids[1].atom.c_str())));
+                dom->addRequirement(":durative-actions");
+                *out = le;
+            }
+            return true;
+        }
+        if (h == "between") {
+            // (between t1 and t2 [and every g] L)
+            size_t i = 1;
+            if (n.kids.size() < 5 || !isNumber(n.kids[i]) || n.kids[i + 1].list ||
+                n.kids[i + 1].atom != "and" || !isNumber(n.kids[i + 2]))
+                return false;
+            int t1 = atoi(n.kids[i].atom.c_str());
+            int t2 = atoi(n.kids[i + 2].atom.c_str());
+            i += 3;
+            int gap = 0;
+            if (i + 2 < n.kids.size() && !n.kids[i].list && n.kids[i].atom == "and") {
+                if (n.kids[i + 1].list || n.kids[i + 1].atom != "every" ||
+                    !isNumber(n.kids[i + 2]))
+                    return false;
+                gap = atoi(n.kids[i + 2].atom.c_str());
+                i += 3;
+            }
+            if (i + 1 != n.kids.size() || !n.kids[i].list)
+                return false;
+            Literal * l = initialLiteral(n.kids[i], sc);
+            if (l) {
+                LiteralEffect * le = dynamic_cast<LiteralEffect *>(l);
+                if (!le) {
+                    diag->error("literal inicial temporal no soportado: " + sexp::dump(n));
+                    delete l;
+                    return true;
+                }
+                TimeLineLiteralEffect * tl = new TimeLineLiteralEffect(
+                    engine, le->getId(), le->getMetaId(), le->getParameters(),
+                    le->getPolarity());
+                delete le;
+                tl->setInterval(t1, t2);
+                tl->setGap(gap);
+                dom->addRequirement(":durative-actions");
+                *out = tl;
+            }
+            return true;
+        }
+        return false;
+    }
+
     /// Numeric initial fact `(= (fuel-left v1) 10)` of a problem's `:init`.
     Literal * numericInitial(const Node & n, Scope * sc) {
         if (n.kids.size() != 3 || !n.kids[1].list || !isNumber(n.kids[2])) {
@@ -2167,6 +2246,308 @@ public:
             lit = &tmp;
         }
         return makeLiteral(*lit, sc, polarity);
+    }
+
+    // --- durative actions -------------------------------------------------
+    /// One `sdur_constraint` of the grammar: `(= ?duration e)`, `(<= ...)`,
+    /// `(>= ...)`, `(< ...)` or `(> ...)`. The variable is `?duration` and,
+    /// as in the grammar's `simple_duration_constraint`, also `?start` and
+    /// `?end` (the STARTVAR/ENDVAR tokens).
+    bool durationConstraint(const Node & n, Scope * sc, TCTR * out) {
+        // (= ?duration e), (<= ...), (>= ...), (< ...), (> ...): the operator,
+        // the duration variable and one fluent_exp
+        if (!n.list || n.kids.size() != 3 || n.kids[0].list || n.kids[1].list) {
+            diag->error("restriccion de duracion mal formada: " + sexp::dump(n));
+            return false;
+        }
+        string op = n.kids[0].atom;
+        int cmp = op == "=" ? 0 : op == "<=" ? 1 : op == ">=" ? 2 : op == "<" ? 3 : op == ">" ? 4 : -1;
+        if (cmp < 0) {
+            diag->error("operador de duracion desconocido: " + sexp::dump(n));
+            return false;
+        }
+        string var = n.kids[1].atom;
+        TComparator tc;
+        if (var == "?duration") {
+            static const TComparator durs[] = { EQ_DUR, LEQ_DUR, GEQ_DUR, LESS_DUR, GRE_DUR };
+            tc = durs[cmp];
+        }
+        else if (var == "?start") {
+            static const TComparator starts[] = { EQ_START, LEQ_START, GEQ_START, LESS_START,
+                                                  GRE_START };
+            tc = starts[cmp];
+        }
+        else if (var == "?end") {
+            static const TComparator ends[] = { EQ_END, LEQ_END, GEQ_END, LESS_END, GRE_END };
+            tc = ends[cmp];
+        }
+        else {
+            diag->error("variable de duracion desconocida: " + sexp::dump(n));
+            return false;
+        }
+        Evaluable * e = evaluable(n.kids[2], sc);
+        if (!e)
+            return false;
+        *out = make_pair(tc, e);
+        return true;
+    }
+
+    /// `:duration` of a durative action: the grammar's `pduration_constraints`,
+    /// one `sdur_constraint`, `(and sdur_constraint_list)` or `()` (empty).
+    vector<TCTR> * durationConstraints(const Node & n, Scope * sc) {
+        vector<TCTR> * v = new vector<TCTR>;
+        if (!n.list) {
+            diag->error("duracion mal formada: " + sexp::dump(n));
+            delete v;
+            return 0;
+        }
+        if (n.kids.empty())
+            return v;
+        if (head(n) == "and") {
+            for (size_t k = 1; k < n.kids.size(); k++) {
+                TCTR c;
+                if (!durationConstraint(n.kids[k], sc, &c)) {
+                    delete v;
+                    return 0;
+                }
+                v->push_back(c);
+            }
+            return v;
+        }
+        TCTR c;
+        if (!durationConstraint(n, sc, &c)) {
+            delete v;
+            return 0;
+        }
+        v->push_back(c);
+        return v;
+    }
+
+    /// `start`, `end` or a number as the `FluentNumber` the grammar's
+    /// `time_point` builds (ATSTART/ATEND or the value); 0 if it is none.
+    Evaluable * pointName(const Node & v) {
+        if (v.list)
+            return 0;
+        if (v.atom == "start")
+            return new FluentNumber(engine, (double) ATSTART);
+        if (v.atom == "end")
+            return new FluentNumber(engine, (double) ATEND);
+        if (isNumber(v))
+            return new FluentNumber(engine, atof(v.atom.c_str()));
+        return 0;
+    }
+
+    /**
+     * Reads the time point at `kids[*i]` (advancing `*i` past it):
+     * `at start`, `at end`, `at <number>` or a bare number. In the HPDL grammar
+     * `at start` is one lexer token; in an S expression it is two atoms.
+     */
+    bool timePointAt(const vector<Node> & kids, size_t * i, Evaluable ** out) {
+        if (*i >= kids.size())
+            return false;
+        const Node & k = kids[*i];
+        if (!k.list && k.atom == "at") {
+            if (*i + 1 >= kids.size() || kids[*i + 1].list)
+                return false;
+            const Node & v = kids[*i + 1];
+            if (out) {
+                *out = pointName(v);
+                if (!*out)
+                    return false;
+            }
+            else if (v.atom != "start" && v.atom != "end" && !isNumber(v)) {
+                return false;
+            }
+            *i += 2;
+            return true;
+        }
+        if (isNumber(k)) {
+            *i += 1;
+            if (out)
+                *out = new FluentNumber(engine, atof(k.atom.c_str()));
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * True when `n` is one of the timed wrappers of the grammar:
+     * `(at start X)`, `(at end X)`, `(at <number> X)`, `(over all X)` and
+     * `(between t1 and t2 X)`. A predicate named `at` (the corpus has
+     * `(at ?x - locatable ?v - location)`) is not one of them: its second
+     * argument is a term, not a list with the time point as its first one.
+     */
+    bool timedShape(const Node & n) {
+        if (!n.list || n.kids.empty() || n.kids[0].list)
+            return false;
+        const string & h = n.kids[0].atom;
+        if (h == "at") {
+            if (n.kids.size() != 3 || n.kids[1].list || !n.kids[2].list)
+                return false;
+            const string & t = n.kids[1].atom;
+            return t == "start" || t == "end" || isNumber(n.kids[1]);
+        }
+        if (h == "over")
+            return n.kids.size() == 3 && !n.kids[1].list && n.kids[1].atom == "all" &&
+                   n.kids[2].list;
+        if (h == "between") {
+            if (n.kids.size() < 5)
+                return false;
+            size_t i = 1;
+            if (!timePointAt(n.kids, &i, 0))
+                return false;
+            if (i >= n.kids.size() || n.kids[i].list || n.kids[i].atom != "and")
+                return false;
+            i++;
+            if (!timePointAt(n.kids, &i, 0))
+                return false;
+            return i + 1 == n.kids.size() && n.kids[i].list;
+        }
+        return false;
+    }
+
+    /// Parses the time point at `kids[*i]` as the grammar's `time_point`
+    /// does: `FluentNumber` with ATSTART/ATEND, or the number itself.
+    Evaluable * timePoint(const vector<Node> & kids, size_t * i) {
+        Evaluable * e = 0;
+        if (!timePointAt(kids, i, &e))
+            return 0;
+        return e;
+    }
+
+    /**
+     * Time interval of the timed wrapper `n` and its body goal.
+     *
+     * Built exactly as the grammar's `time_specifier`/`time_point`:
+     *   (at start G)  -> start = FluentNumber(ATSTART), no end
+     *   (at end G)    -> start = FluentNumber(ATEND), no end
+     *   (at <n> G)    -> start = <n>, no end
+     *   (over all G)  -> start = ATSTART, end = ATEND
+     *   (between t1 and t2 G) -> start = t1, end = t2
+     */
+    bool timedParts(const Node & n, TimeInterval ** ti, Node * body) {
+        *ti = 0;
+        const string & h = n.kids[0].atom;
+        if (h == "at") {
+            // (at start G) / (at end G) / (at <number> G): the head of the
+            // wrapper is the `at` of the time point itself
+            Evaluable * t = pointName(n.kids[1]);
+            if (!t)
+                return false;
+            *body = n.kids[2];
+            *ti = new TimeInterval(engine);
+            (*ti)->setStart(t);
+            return true;
+        }
+        if (h == "over") {
+            *body = n.kids[2];
+            *ti = new TimeInterval(engine);
+            (*ti)->setStart((double) ATSTART);
+            (*ti)->setEnd((double) ATEND);
+            return true;
+        }
+        if (h == "between") {
+            size_t i = 1;
+            Evaluable * t1 = timePoint(n.kids, &i);
+            if (!t1)
+                return false;
+            i++; // the `and`
+            Evaluable * t2 = timePoint(n.kids, &i);
+            if (!t2) {
+                delete t1;
+                return false;
+            }
+            *body = n.kids[i];
+            *ti = new TimeInterval(engine);
+            (*ti)->setStart(t1);
+            (*ti)->setEnd(t2);
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * `:condition` of a durative action: the grammar's `goal_def`, a
+     * conjunction that may hold `timed_goal`s `(at start G)`, `(at end G)`,
+     * `(over all G)` or `(between t1 and t2 G)`, each one the inner goal built
+     * by `Builder::goal` with the `TimeInterval` attached (`Goal::setTime`).
+     * Timed goals are read here only, not in `Builder::goal`: in a plain
+     * `:action` or a method `(at ?a)` stays the predicate it is.
+     */
+    Goal * durativeCondition(const Node & n, Scope * sc) {
+        if (!n.list || n.kids.empty())
+            return 0;
+        if (head(n) == "and") {
+            AndGoal * ag = new AndGoal(engine);
+            for (size_t k = 1; k < n.kids.size(); k++) {
+                Goal * g = durativeCondition(n.kids[k], sc);
+                if (g)
+                    ag->addGoalByRef(g);
+            }
+            return ag;
+        }
+        if (timedShape(n)) {
+            TimeInterval * ti = 0;
+            Node body;
+            if (!timedParts(n, &ti, &body)) {
+                delete ti;
+                diag->error("condicion temporal mal formada: " + sexp::dump(n));
+                return 0;
+            }
+            Goal * g = goal(body, sc);
+            if (!g) {
+                delete ti;
+                return 0;
+            }
+            g->setTime(ti);
+            return g;
+        }
+        return goal(n, sc);
+    }
+
+    /**
+     * `:effect` of a durative action: `and` of the grammar's `c_effect`s,
+     * where `(at start e)`, `(at end e)` and `(at <number> e)` are the
+     * `timed_effect` rule: the ordinary literal or numeric effect with its
+     * time set (`TimeStamped::setTime`). `(over all ...)` and
+     * `(between ...)` are not timed effects in the grammar and are rejected.
+     */
+    Effect * durativeEffect(const Node & n, Scope * sc) {
+        if (!n.list || n.kids.empty())
+            return 0;
+        if (head(n) == "and") {
+            AndEffect * ae = new AndEffect(engine);
+            for (size_t k = 1; k < n.kids.size(); k++) {
+                Effect * e = durativeEffect(n.kids[k], sc);
+                if (e)
+                    ae->addEffectByRef(e);
+            }
+            return ae;
+        }
+        if (head(n) == "at" && timedShape(n)) {
+            Evaluable * t = pointName(n.kids[1]);
+            if (!t)
+                return 0;
+            Effect * e = effect(n.kids[2], sc);
+            if (!e) {
+                delete t;
+                return 0;
+            }
+            if (LiteralEffect * le = dynamic_cast<LiteralEffect *>(e))
+                le->setTime(t);
+            else if (FluentEffect * fe = dynamic_cast<FluentEffect *>(e))
+                fe->setTime(t);
+            else {
+                // the grammar's timed_effect is `(time_point p_effect)`: a
+                // nested `and`, `when` or `forall` has no time stamp
+                delete e;
+                delete t;
+                diag->error("efecto temporal no soportado: " + sexp::dump(n));
+                return 0;
+            }
+            return e;
+        }
+        return effect(n, sc);
     }
 
     // --- task networks ----------------------------------------------------
@@ -2605,17 +2986,33 @@ public:
         }
     }
 
+    /**
+     * `:action` and `:durative-action`, both as a `PrimitiveTask` of the same
+     * kind (the grammar's `durative_action_def` builds the same object, plus
+     * the duration constraints). A durative action differs in three fields:
+     *   - `:duration` -> `setTConstraints` (`sdur_constraint` list);
+     *   - `:condition` -> `setPrecondition` with the timed subgoals
+     *     (`at start`, `at end`, `over all`, `between`);
+     *   - `:effect` -> `setEffect` with timed effects.
+     * A durative action also makes the domain temporal: the engine
+     * only knows through `Domain::isTimed()`, which requires
+     * `:durative-actions` in the requirements (`Domain::addRequirement`).
+     */
     void buildActions(const vector<Node> & body) {
-        const char * keys[] = { ":action", 0 };
+        const char * keys[] = { ":action", ":durative-action", 0 };
         for (int k = 0; keys[k]; k++) {
+            bool durative = string(keys[k]) == ":durative-action";
             vector<const Node *> acts = findSections(body, keys[k]);
             for (size_t a = 0; a < acts.size(); a++) {
                 const Node & sec = *acts[a];
                 string name = sec.kids.size() > 1 ? sec.kids[1].atom : "";
                 map<string, Node> f = fieldsOf(sec, 2);
-                warnUnknownFields(sec, 2, actionFields(), "accion " + name);
+                warnUnknownFields(sec, 2, durative ? durativeActionFields() : actionFields(),
+                                  string(durative ? "accion durativa " : "accion ") + name);
                 int id = nameId(name);
                 PrimitiveTask * task = new PrimitiveTask(engine, id, newMeta(name));
+                if (durative)
+                    dom->addRequirement(":durative-actions");
                 Scope sc;
                 map<string, Node>::const_iterator pit = f.find(":parameters");
                 if (pit != f.end()) {
@@ -2633,13 +3030,30 @@ public:
                         task->addParameter(v);
                     }
                 }
-                map<string, Node>::const_iterator g = f.find(":precondition");
-                if (g != f.end()) {
-                    actPre[id] = g->second;
-                    task->setPrecondition(goal(g->second, &sc));
+                if (durative) {
+                    map<string, Node>::const_iterator d = f.find(":duration");
+                    if (d != f.end()) {
+                        vector<TCTR> * tc = durationConstraints(d->second, &sc);
+                        if (tc)
+                            task->setTConstraints(tc);
+                    }
+                    map<string, Node>::const_iterator c = f.find(":condition");
+                    if (c != f.end()) {
+                        actPre[id] = c->second;
+                        task->setPrecondition(durativeCondition(c->second, &sc));
+                    }
+                    map<string, Node>::const_iterator e = f.find(":effect");
+                    task->setEffect(e == f.end() ? 0 : durativeEffect(e->second, &sc));
                 }
-                g = f.find(":effect");
-                task->setEffect(g == f.end() ? 0 : effect(g->second, &sc));
+                else {
+                    map<string, Node>::const_iterator g = f.find(":precondition");
+                    if (g != f.end()) {
+                        actPre[id] = g->second;
+                        task->setPrecondition(goal(g->second, &sc));
+                    }
+                    g = f.find(":effect");
+                    task->setEffect(g == f.end() ? 0 : effect(g->second, &sc));
+                }
                 dom->addTask(task);
             }
         }
@@ -3039,14 +3453,20 @@ bool loadDomain(const std::string & text, const std::string & origin, Domain * d
     b.buildDerived(findSections(body, ":derived"));
     // The requirements are not validated, but :conditional-effects is read to
     // warn (once per domain) when a :when/:forall effect uses it undeclared.
+    // :durative-actions and :timed-initial-literals are passed to the engine:
+    // it only knows a domain is temporal through Domain::isTimed(), which
+    // Domain::addRequirement sets for :durative-actions (:timed-initial-literals
+    // implies it, see Domain::hasRequirement).
     const Node * reqSec = findSection(body, ":requirements");
     if (reqSec) {
         for (size_t k = 1; k < reqSec->kids.size(); k++) {
-            if (!reqSec->kids[k].list &&
-                sexp::lower(reqSec->kids[k].atom) == ":conditional-effects") {
+            if (reqSec->kids[k].list)
+                continue;
+            string req = sexp::lower(reqSec->kids[k].atom);
+            if (req == ":conditional-effects")
                 b.conditionalEffects = true;
-                break;
-            }
+            else if (req == ":durative-actions" || req == ":timed-initial-literals")
+                domain->addRequirement(":durative-actions");
         }
     }
     b.buildActions(body);
@@ -3162,7 +3582,12 @@ bool loadProblem(const std::string & text, const std::string & origin, Problem *
             if (!lit.list || lit.kids.empty())
                 continue;
             Builder::Scope sc;
-            Literal * initLit = b.initialLiteral(initSec->kids[k], &sc);
+            Literal * initLit = 0;
+            // timed initial literals first: `(at 500 (p o))` and
+            // `(between t1 and t2 (p o))` are shape-checked against the
+            // predicate `at` the corpus also declares
+            if (!b.timedInitialLiteral(lit, &sc, &initLit))
+                initLit = b.initialLiteral(lit, &sc);
             if (initLit)
                 problem->addToInitialState(initLit);
         }

@@ -1,0 +1,21 @@
+; HPDL twin of tests/fixtures/hddl/timed-initial-hddl.hddl. The HPDL
+; grammar's init_el has no `(at n (lit))` form that parses (its number_time_point
+; branch fails with a syntax error on `(at 5 (p o1))`), so the twin uses
+; `(between 5 and 500 (p o1))`, which parses and builds the
+; TimeLineLiteralEffect of the grammar.
+(define (domain timed-initial)
+  (:requirements :strips :typing :timed-initial-literals :htn-expansion)
+  (:types thing - object)
+  (:predicates (p ?x - thing) (q ?x - thing) (done ?x - thing))
+  (:action a
+    :parameters (?x - thing)
+    :precondition (p ?x)
+    :effect (q ?x))
+  (:action b
+    :parameters (?x - thing)
+    :precondition (q ?x)
+    :effect (done ?x))
+  (:task go
+    :parameters (?x - thing)
+    (:method m
+       :tasks ( (a ?x) (b ?x) ))))

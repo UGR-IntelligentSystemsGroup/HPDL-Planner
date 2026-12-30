@@ -1,0 +1,6 @@
+; stable does not hold: the (over all (stable)) condition of work fails.
+(define (problem durative-hddl-noplan)
+  (:domain durative-hddl)
+  (:objects o1 - thing)
+  (:init (ready))
+  (:htn :tasks (and (work-it o1))))

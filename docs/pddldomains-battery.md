@@ -206,7 +206,16 @@ and `tests/test_siadex.py` itself. Run it directly from the repository root.
   parse errors. Both are reported as results (`error` / `parse-error`), not as
   checks passed. The SIGSEGV is fixed afterwards (commit `03cacee`, see the
   `(over all ...)` note below); the `error` rows of the CSV are the measurement
-  before the fix.
+  before the fix. The native HDDL frontend now reads `:durative-action` and
+  `:timed-initial-literals` as the HPDL grammar does (commit
+  `feat(hddl): durative actions and timed initial literals`), so those
+  `hddl-native` rows no longer fail with `red de tareas mal definida` nor warn
+  `seccion del dominio no soportada, se omite`; the CSV rows are the measurement
+  before that change. Measured with the native frontend (`--seed 1`, `-v0`,
+  90 s timeout): `hddl-2.1/transport/p01` plans in 0.06 s (8 actions, the same
+  action sequence as the translated HPDL) and `hddl-2.1/satellite/p01` ends in
+  `[Error]: Empty stack` in 0.03 s, which is also what the translated HPDL gives
+  with the same seed and timeout (0.02 s).
 - **`hpdl+/` collections**: HPDL+ is out of SIADEX's language; the translator
   itself refuses them (`:htn-expansion cannot be translated`, or a name with
   `[`, `!`), so they are `unsupported`.

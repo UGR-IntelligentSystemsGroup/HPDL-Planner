@@ -1,0 +1,6 @@
+; (p o1) becomes true at t=5: the plan starts at 5.
+(define (problem timed-initial-hddl-1)
+  (:domain timed-initial-hddl)
+  (:objects o1 - thing)
+  (:init (at 5 (p o1)))
+  (:htn :tasks (and (go o1))))

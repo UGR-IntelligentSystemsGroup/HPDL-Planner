@@ -77,6 +77,31 @@ uses**. Typing is native (no flattened `type_member_*` predicates needed).
   (the whole goal language, numeric comparisons included). An undeclared predicate is an
   error (`predicado no declarado: ...`), as is a head that matches no declared literal
   (`(1) No matching predicate`).
+- `(:durative-action a :parameters ... :duration D :condition C :effect E)` builds the
+  same `PrimitiveTask` as `:action` plus the grammar's `durative_action_def` pieces:
+  - `:duration` -> `setTConstraints`, the `sdur_constraint` list `(= ?duration e)`,
+    `(<= ...)`, `(>= ...)`, `(< ...)`, `(> ...)` (`?start`/`?end` variants too), inside
+    `(and ...)` or `()` (empty), over the numeric `Evaluable` of `e` (`FluentNumber`,
+    arithmetic, `FluentLiteral`); the operators are the `*_DUR`/`*_START`/`*_END`
+    constants of `core/htn/primitivetask.hh`;
+  - `:condition` -> `setPrecondition`, where `(at start G)`, `(at end G)`,
+    `(over all G)` and `(between t1 and t2 G)` build the inner goal through
+    `Builder::goal` and attach a `TimeInterval` (`Goal::setTime`) with `ATSTART`/`ATEND`
+    (or the number) as `FluentNumber`, the grammar's `timed_goal`/`time_specifier`;
+  - `:effect` -> `setEffect`, where `(at start e)`, `(at end e)` and `(at <n> e)` are the
+    literal or `FluentEffect` of `e` with `setTime` (`TimeStamped`), the grammar's
+    `timed_effect`; an `(and ...)` nests them. A timed body that is not a literal or a
+    numeric effect (`(at end (and ...))`, `:when`, `:forall`) is an error.
+  - The domain is marked temporal: `:durative-actions`/`:timed-initial-literals` in
+    `:requirements` (or a durative action / timed initial literal read) calls
+    `Domain::addRequirement(":durative-actions")`, which sets `Domain::isTimed()`.
+  - Timed wrappers are only recognised in a durative action's `:condition`/`:effect` and
+    in `:init`; the predicate `at` of the corpus (`(at ?x - locatable ?v - location)`) is
+    told apart by shape (`kids[1]` is `start`, `end` or a number and `kids[2]` a list),
+    so `(at ?x ?l)` stays a literal.
+- `(:init (at 5 (p o1)))` -> the literal with `setTime(new FluentNumber(engine, 5))`;
+  `(:init (between t1 and t2 [and every g] (p o1)))` -> a `TimeLineLiteralEffect` with
+  `setInterval(t1, t2)` and `setGap(g)` (the grammar's `init_el` timed branches).
 - Two engine requirements injected, not syntax: `(type_member_<type> ?v)` guards
   at the start of the precondition (plus their `:init` facts) and
   `(= ?a ?b)` → `(same ?a ?b)`.
@@ -94,8 +119,8 @@ declaring `:conditional-effects` warn once per kind (`uso de :when sin declarar
 
 Nothing is dropped in silence. A top-level section of the domain outside the set the
 frontend reads (`:requirements`, `:types`, `:constants`, `:predicates`, `:functions`,
-`:derived`, `:action`, `:task`, `:method`) warns `seccion del dominio no soportada, se
-omite: <dump>`: a domain `:constraints`, a `:durative-action` or an invented section.
+`:derived`, `:action`, `:durative-action`, `:task`, `:method`) warns `seccion del dominio
+no soportada, se omite: <dump>`: a domain `:constraints` or an invented section.
 Every keyword field a section does not read is reported: a method `:effect` (the SHOP2 pre-effect) warns `metodo m: efecto de
 metodo no soportado, se omite: <dump>`, `:causal-links` warns `metodo m:
 :causal-links no soportado, se omite`, and any other field outside the known set

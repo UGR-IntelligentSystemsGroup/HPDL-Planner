@@ -1,0 +1,19 @@
+; Timed initial literal: (:init ... (at 5 (p o1))) is the grammar's timed
+; init_el: the literal gets setTime(FluentNumber(5)) and the domain becomes
+; temporal. The action can only run from t=5, when (p o1) holds.
+(define (domain timed-initial-hddl)
+  (:requirements :strips :typing :timed-initial-literals :hierarchy)
+  (:types thing - object)
+  (:predicates (p ?x - thing) (q ?x - thing) (done ?x - thing))
+  (:task go :parameters (?x - thing))
+  (:method m :parameters (?x - thing)
+    :task (go ?x)
+    :ordered-subtasks (and (s1 (a ?x)) (s2 (b ?x))))
+  (:action a
+    :parameters (?x - thing)
+    :precondition (p ?x)
+    :effect (q ?x))
+  (:action b
+    :parameters (?x - thing)
+    :precondition (q ?x)
+    :effect (done ?x)))

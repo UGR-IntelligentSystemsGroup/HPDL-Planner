@@ -1,0 +1,17 @@
+; Numeric duration: :duration (= ?duration (f ?x)) is a fluent_exp of the
+; numeric frontend (FluentLiteral over the declared function), evaluated by
+; the engine when the action is scheduled. Must agree with the HPDL twin.
+(define (domain durative-numeric-hddl)
+  (:requirements :strips :typing :durative-actions :numeric-fluents :hierarchy)
+  (:types thing - object)
+  (:predicates (ready ?x - thing) (done ?x - thing))
+  (:functions (f ?x - thing))
+  (:task work-it :parameters (?x - thing))
+  (:method m :parameters (?x - thing)
+    :task (work-it ?x)
+    :ordered-subtasks (and (s1 (work ?x))))
+  (:durative-action work
+    :parameters (?x - thing)
+    :duration (= ?duration (f ?x))
+    :condition (at start (ready ?x))
+    :effect (at end (done ?x))))
